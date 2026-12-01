@@ -38,13 +38,12 @@ ThisBuild / develocityConfiguration ~= { previous =>
     .withTestRetry(
       previous.testRetry
         .withMaxRetries(if (isCI) 2 else 0)
-        .withFlakyTestPolicy(FlakyTestPolicy.DoNotFail)
     )
 }
 ```
 
 With several CI variables: `val isCI = Seq("A", "B").exists(sys.env.contains)`.
-`FlakyTestPolicy.Fail` when fail on flaky tests is asked for.
+Add `.withFlakyTestPolicy(FlakyTestPolicy.Fail)` only when fail on flaky tests is asked for: `DoNotFail` is the default.
 
 ## Temporary flaky test
 
@@ -68,7 +67,7 @@ class TemporaryFlakyTest extends AnyFunSuite {
 }
 ```
 
-The marker is relative to the directory the tests run in: the sbt root, or the project's directory when `Test / fork` is on. Adapt to the framework the project uses (MUnit, JUnit, Specs2, ...).
+The marker is relative to the directory the tests run in: the sbt root, or the project's directory when `Test / fork` is on. Adapt to the framework the project uses (MUnit `munit.FunSuite` with `fail(...)`, JUnit 4 through junit-interface, Specs2, ...), keeping the class name.
 
 ## Verify
 
@@ -77,11 +76,11 @@ rm -f target/temporary-flaky-test.marker <project dir>/target/temporary-flaky-te
 <CI_VAR>=true sbt "<project>/testOnly *TemporaryFlakyTest"
 ```
 
-`<project>` is the project id, e.g. `root` for `lazy val root = (project in file("."))`. Expect the test failed, then `All tests passed after retry, indicating that some tests are flaky.` and `[success]` (or `[error]` with fail on flaky tests). The Build Scan shows it as FLAKY.
+`<project>` is the project id, e.g. `root` for `lazy val root = (project in file("."))`. Expect the test failed, then `All tests passed after retry, indicating that some tests are flaky.` and `[success]`. With fail on flaky tests, `[error]` after `This build is configured to reject flaky tests.` The Build Scan shows it as FLAKY.
 
 ```
 rm -f target/temporary-flaky-test.marker <project dir>/target/temporary-flaky-test.marker
 env -u <CI_VAR> sbt "<project>/testOnly *TemporaryFlakyTest"
 ```
 
-Expect `[error]`: no retry.
+Expect `[error] Failed: Total 1, Failed 1`: no retry. junit-interface prints `[error] Test ... failed` lines on the passing CI run too, so they prove nothing.

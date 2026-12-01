@@ -41,7 +41,7 @@ When non-interactive, never ask the user or wait for an answer. Wherever the ste
 
 ## 1. Detect the build tools
 
-If a Git URL was given, clone it into a scratch directory and work there. If a folder was given, work in it.
+If a Git URL was given, clone it into a scratch directory and work there. If a folder was given, work in it, but look up to the repository root for the CI pipelines (step 4) and the contribution rules (step 7).
 
 Look for these markers at the root, then in sub-directories (skip `node_modules`, `build`, `target`, `bazel-*`, `.venv` and other generated directories):
 
@@ -54,7 +54,7 @@ Look for these markers at the root, then in sub-directories (skip `node_modules`
 | `pyproject.toml`, `setup.cfg`, `pytest.ini`, `tox.ini` or `requirements*.txt`, with pytest tests | Python | `python.md` |
 | `MODULE.bazel`, `WORKSPACE`, `WORKSPACE.bazel`                    | Bazel  | `bazel.md`  |
 
-A nested `pom.xml` or `build.gradle` that belongs to a build found higher up is a module of it, not a separate build.
+A nested `pom.xml`, `build.gradle(.kts)` or `settings.gradle(.kts)` that belongs to a build found higher up (a module, an included build such as `build-logic`) is part of it, not a separate build.
 
 Tell the user which build tools were found, where, and by which marker. Unless non-interactive, ask which ones to configure, all by default.
 
@@ -94,7 +94,7 @@ After a horizontal rule (`---`), show exactly:
 - A test that passes on retry <passes | fails> the build
 ```
 
-Add a line per existing retry mechanism replaced, and per build skipped with the reason.
+Add a line per existing retry mechanism replaced, and per build or module skipped with the reason (e.g. TestNG under Maven).
 Unless non-interactive, let the user change these values before going on.
 
 ## 6. Configure and verify
@@ -103,10 +103,12 @@ For each build:
 
 ### 6.1 Configure
 
-Apply the configuration from `references/<tool>.md` with the inputs. Follow how the project already configures its tests:
+Apply the configuration from `references/<tool>.md` with the inputs.
 
-- the convention plugin or the shared script that configures the test tasks, else the root build file (Gradle)
-- the parent POM the modules inherit from (Maven)
+Keep the diff minimal: configure each build once, in the one shared place that reaches all its tests, never module by module when such a place exists. Touch a module only to remove a retry mechanism it has, or when no shared place reaches it. Do not reformat, reorder or reword anything else. The shared place:
+
+- the root build file, else the convention plugin every project with tests applies, as `references/gradle.md` decides (Gradle)
+- the parent POM every module inherits from, usually the root `pom.xml` (Maven)
 - the `ThisBuild` settings in `build.sbt` (sbt)
 - the test runner configuration file the project already has (npm)
 - the place the project already declares its test dependencies and pytest options (Python)
@@ -117,24 +119,29 @@ When fail on flaky tests is asked for and `references/<tool>.md` says the tool c
 
 ### 6.2 Verify
 
-Prove the retry works with a temporary flaky test: it fails on its first attempt and passes on the next, as shown in `references/<tool>.md`. Put it next to the existing tests of one module, in their language and framework.
+Prove the retry works with a temporary flaky test: it fails on its first attempt and passes on the next, as shown in `references/<tool>.md`. Put one next to the existing tests, in their language and framework, for each kind of test task (e.g. Gradle `test` and `integrationTest`, Surefire and Failsafe) and each test framework the build uses, one module each.
 
-Install the dependencies first, as CI does (`npm ci`, a virtual environment with the test requirements, ...). The builds publish Build Scans with the access key the developer already has; when one is missing, ask for it to be set in `DEVELOCITY_ACCESS_KEY`, never for its value.
+Install the dependencies first, as CI does (`npm ci`, a virtual environment with the test requirements, ...).
+The builds publish Build Scans with the access key the developer already has: Gradle reads `~/.gradle/develocity/keys.properties`, Maven `~/.m2/.develocity/keys.properties`, the others only `DEVELOCITY_ACCESS_KEY` (Bazel: the developer's git-ignored `develocity.bazelrc`). When none is set, ask the user to set it, never for its value; non-interactive, verify from the console only and say so in the pull request. Never write a key to a file, and never show output that could hold one.
 
 Run the tests of that module, as shown in `references/<tool>.md`, starting from a clean state each time (the marker removed):
 
 1. With `<CI_VAR>` set: the test is retried and reported as flaky. The build passes, or fails when fail on flaky tests is on. Take the Build Scan link from the output.
 2. Without `<CI_VAR>`: the test is not retried and the build fails.
 
-With API access (a key with the "Access build data via the API" permission), confirm the flaky outcome on the server: `GET <server>/api/tests/build/<Build Scan ID>?testOutcomes=flaky`, with the key as a bearer token sent through stdin (`printf 'Authorization: Bearer %s\n' "$KEY" | curl -s -H @- ...`), lists the temporary test. Otherwise rely on the console output and say so in the pull request.
+When fail on flaky tests is on, both runs fail: tell them apart with the lines given in `references/<tool>.md`, and with the API below.
+
+With API access (a key with the "Access build data via the API" permission), confirm the flaky outcome on the server: `GET <server>/api/tests/build/<Build Scan ID>?testOutcomes=flaky`, with the key as a bearer token sent through stdin (`printf 'Authorization: Bearer %s\n' "$KEY" | curl -s -H @- ...`), lists the temporary test: grep the response for its class name, as the nesting depends on the framework. Otherwise rely on the console output and say so in the pull request.
 
 When a run does not behave as expected, fix the configuration and run again. When the build tool is not available locally, say so in the pull request instead of claiming it was checked.
 
-Then, before moving to the next build, delete the temporary test, its marker and its build outputs (compiled classes, `__pycache__`, test reports), and check `git status`: only configuration files are left to commit.
+Then, before moving to the next build, delete the temporary test, its marker and its build outputs when they are not git-ignored, and check `git status`: only configuration files are left to commit.
+
+Finally, run the build's usual test command once with `<CI_VAR>` set and once without (e.g. `./gradlew check`, `./mvnw verify`): both pass.
 
 ## 7. Pull request
 
-Never commit on the default or integration branch. Use the repository's branch naming, else `enable-test-retry`. Read the target's pull request template, `CONTRIBUTING.md` and `AI_POLICY.md` first, and follow them: title linting, a tracker, a DCO sign-off (`git commit -s`). When they ask for a tracking reference and none was given, offer to file one, show its title and body, and wait.
+Never commit on the default or integration branch. Use the repository's branch naming, else `enable-test-retry` (`enable-test-retry-<folder>` for a folder input). Title, also the commit subject: `Enable test retry on CI to detect flaky tests`. Read the target's pull request template, `CONTRIBUTING.md` and `AI_POLICY.md` first, and follow them: title linting, a tracker, a DCO sign-off (`git commit -s`). When they ask for a tracking reference and none was given, offer to file one, show its title and body, and wait.
 
 Keep the description short:
 

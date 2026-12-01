@@ -16,15 +16,14 @@ Any Bazel version Develocity supports. Fail on flaky tests: Bazel has no option 
 ## Existing retry mechanisms
 
 - `--flaky_test_attempts` in `.bazelrc` or the CI command: when it applies to every build, move it under the CI config below with the max retries.
-- `flaky = True` on test targets: Bazel already reruns them up to 3 times on every build. Leave them alone and mention them in the pull request; the flag below takes over on CI.
+- `flaky = True` on test targets: Bazel already reruns them up to 3 attempts on every build. Leave them alone and mention them in the pull request; on CI, the flag below sets the attempts of every target, those included.
 
 ## Configuration
 
 `.bazelrc` cannot read the environment: CI is whatever passes `--config=ci`. Reuse the `ci` config when the project has one (the `develocity-onboarding` skill adds `common:ci`), else create it:
 
 ```
-# Retry failing tests on CI only: 2 retries, so 3 attempts.
-test:ci --flaky_test_attempts=3
+test:ci --flaky_test_attempts=<max retries + 1>
 ```
 
 Then check that every CI command running `bazel test` passes `--config=ci`, whether or not an access key is set: the `develocity-onboarding` skill only adds it when `DEVELOCITY_ACCESS_KEY` is set, so builds without a key would not retry. Add it unconditionally to the test command, in the pipeline or the script it calls:
@@ -72,6 +71,6 @@ bazel test --test_env=TEMPORARY_FLAKY_TEST_MARKER=<scratch dir>/temporary-flaky-
 ```
 
 `<scratch dir>` is any absolute directory the test can write to. The first passes, with the target `FLAKY, failed in 1 out of 2`. The second fails: no retry.
-The tests API does not return Bazel builds, so the console output is the evidence. Bazel prints the Build Scan link even when the upload fails: add `--bes_upload_mode=wait_for_upload_complete` to see upload errors.
-Locally, put the `--bes_header` in the git-ignored `develocity.bazelrc` rather than on the command line, so the key stays out of the process list.
+The tests API does not accept the invocation ID in Bazel's Build Scan link (404 when this skill was tested), so the console output is the evidence. Bazel prints the Build Scan link even when the upload fails: add `--bes_upload_mode=wait_for_upload_complete` to see upload errors.
+Locally, the Build Scan is published only when the developer's own git-ignored `develocity.bazelrc` holds the `--bes_header`. Never write or pass the key yourself: without that file, verify from the console only and say so.
 Remove the target, its script, and any `rules_shell` dependency added for it.

@@ -28,25 +28,52 @@ Tested frameworks: JUnit 4, JUnit 5, Spock 2, TestNG 7. Anything on the JUnit Pl
 
 ## Configuration
 
-Configure every `Test` task with `tasks.withType<Test>().configureEach`, where the project already configures its test tasks:
+Configure every `Test` task with `tasks.withType<Test>().configureEach`, once, in the first of these that applies:
 
-1. the convention plugin that configures them (`build-logic`, `buildSrc`), if there is one. Projects that do not apply it get the same block in their own build file.
-2. else the root build file, in `allprojects { }` (or `subprojects { }` when the root project has no tests)
+1. the root build file, in `allprojects { }` (`subprojects { }` when the root project has no tests). Create it when there is none. A single block there reaches every project, whatever plugins they apply.
+2. with project isolation on (`org.gradle.unsafe.isolated-projects=true`), where `allprojects` is not allowed: `gradle.lifecycle.beforeProject { }` in the settings file, next to the `develocity` block (Gradle 8.8+). Below Gradle 8.8, the convention plugin every project with tests applies.
+
+Add to an existing `allprojects`/`subprojects` block or `tasks.withType<Test>().configureEach` when there is one, rather than opening a new one.
+
+Leave the projects' own `Test` configuration alone, except to remove a retry mechanism.
 
 Read the environment through `providers`, so the configuration cache keeps working. Gradle below 6.1 has no `providers.environmentVariable`: use `System.getenv("<CI_VAR>") != null`.
 
-Kotlin, in a build file:
+Kotlin, in the root build file:
+
+```kotlin
+allprojects {
+    tasks.withType<Test>().configureEach {
+        develocity.testRetry {
+            maxRetries.set(providers.environmentVariable("<CI_VAR>").map { 2 }.orElse(0))
+        }
+    }
+}
+```
+
+Kotlin, in a project build file:
 
 ```kotlin
 tasks.withType<Test>().configureEach {
     develocity.testRetry {
         maxRetries.set(providers.environmentVariable("<CI_VAR>").map { 2 }.orElse(0))
-        failOnPassedAfterRetry.set(false)
     }
 }
 ```
 
-Kotlin, in a precompiled convention plugin, where the `develocity` accessor of `Test` is not generated:
+Kotlin, in the settings file, with project isolation:
+
+```kotlin
+gradle.lifecycle.beforeProject {
+    tasks.withType<Test>().configureEach {
+        extensions.getByType<com.gradle.develocity.agent.gradle.test.DevelocityTestConfiguration>().testRetry {
+            maxRetries.set(providers.environmentVariable("<CI_VAR>").map { 2 }.orElse(0))
+        }
+    }
+}
+```
+
+Kotlin, in a precompiled convention plugin (Gradle below 8.8 with project isolation), where the `develocity` accessor of `Test` is not generated:
 
 ```kotlin
 import com.gradle.develocity.agent.gradle.test.DevelocityTestConfiguration
@@ -54,7 +81,6 @@ import com.gradle.develocity.agent.gradle.test.DevelocityTestConfiguration
 tasks.withType<Test>().configureEach {
     extensions.getByType<DevelocityTestConfiguration>().testRetry {
         maxRetries.set(providers.environmentVariable("<CI_VAR>").map { 2 }.orElse(0))
-        failOnPassedAfterRetry.set(false)
     }
 }
 ```
@@ -67,23 +93,24 @@ dependencies {
 }
 ```
 
-Groovy:
+Groovy, in the root build file (in a convention plugin or a project build file, without `allprojects`):
 
 ```groovy
-tasks.withType(Test).configureEach {
-    develocity.testRetry {
-        maxRetries = providers.environmentVariable('<CI_VAR>').map { 2 }.orElse(0)
-        failOnPassedAfterRetry = false
+allprojects {
+    tasks.withType(Test).configureEach {
+        develocity.testRetry {
+            maxRetries = providers.environmentVariable('<CI_VAR>').map { 2 }.orElse(0)
+        }
     }
 }
 ```
 
 With several CI variables: `providers.environmentVariable("A").orElse(providers.environmentVariable("B")).map { 2 }.orElse(0)`.
-`failOnPassedAfterRetry` is `true` when fail on flaky tests is asked for.
+Add `failOnPassedAfterRetry.set(true)` (`failOnPassedAfterRetry = true`) only when fail on flaky tests is asked for: `false` is the default.
 
 ## Temporary flaky test
 
-Retries run in a new test JVM, so the state goes in a marker file. JUnit 5:
+Retries run in a new test JVM, so the state goes in a marker file. For an `integrationTest` suite, put it in `src/integrationTest/java` and run `:<module>:integrationTest`. JUnit 5:
 
 ```java
 package <package of the existing tests>;
@@ -109,7 +136,24 @@ class TemporaryFlakyTest {
 }
 ```
 
-The test runs in the project directory, so the marker lands in its `build` directory. Adapt to JUnit 4 (`org.junit.Test`, `org.junit.Assert.fail`, public class), Spock or TestNG when that is what the module uses.
+The test runs in the project directory, so the marker lands in its `build` directory. Keep the class name `TemporaryFlakyTest`, so the filters below match. JUnit 4: `org.junit.Test`, `org.junit.Assert.fail`, a public class and method. TestNG: `org.testng.annotations.Test`, `org.testng.Assert.fail`, public. Spock:
+
+```groovy
+class TemporaryFlakyTest extends spock.lang.Specification {
+    def "fails on first attempt"() {
+        given:
+        def marker = java.nio.file.Paths.get("build", "temporary-flaky-test.marker")
+        def firstAttempt = java.nio.file.Files.notExists(marker)
+        if (firstAttempt) {
+            java.nio.file.Files.createDirectories(marker.parent)
+            java.nio.file.Files.createFile(marker)
+        }
+
+        expect:
+        !firstAttempt
+    }
+}
+```
 
 ## Verify
 
@@ -118,7 +162,7 @@ rm -f <module>/build/temporary-flaky-test.marker
 <CI_VAR>=true ./gradlew :<module>:test --tests '*TemporaryFlakyTest' --rerun
 ```
 
-Expect `TemporaryFlakyTest > failsOnFirstAttempt() FAILED`, `2 tests completed, 1 failed` and `BUILD SUCCESSFUL` (or `BUILD FAILED` with fail on flaky tests): the passing attempt is not printed. The Build Scan shows the test as FLAKY.
+Expect a `TemporaryFlakyTest > ... FAILED` line (its form depends on the framework), `2 tests completed, 1 failed` and `BUILD SUCCESSFUL`: the passing attempt is not printed. With fail on flaky tests, `BUILD FAILED` with `There were failing tests.`, like the local run: only `2 tests completed` against `1 test completed` tells them apart, and the tests API (`flaky`, 2 executions). The Build Scan shows the test as FLAKY.
 
 ```
 rm -f <module>/build/temporary-flaky-test.marker

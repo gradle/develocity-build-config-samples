@@ -29,7 +29,7 @@ Fail on flaky tests: none of these runners can fail a test that passes on retry.
 
 ### Jest
 
-`jest.retryTimes` is called from a file of `setupFilesAfterEnv`. Add it to the existing one, else create `jest.retry.js` next to the Jest config and list it there (`jest.config.*` or the `jest` key of `package.json`), keeping the existing entries:
+`jest.retryTimes` is called from a file of `setupFilesAfterEnv`. Add it to the existing one, else create `jest.retry.js` next to the Jest config (next to `package.json` when the config is its `jest` key) and list it there (`jest.config.*` or the `jest` key of `package.json`), keeping the existing entries:
 
 ```js
 if (process.env['<CI_VAR>'] !== undefined) {
@@ -51,7 +51,7 @@ In a JavaScript config (`.mocharc.js`, `.mocharc.cjs`):
 retries: process.env['<CI_VAR>'] !== undefined ? 2 : 0,
 ```
 
-A JSON or YAML config cannot read the environment: pass `--retries 2` where CI runs the tests, e.g. `npm test -- --retries 2` in the pipeline, and say so in the pull request.
+A JSON or YAML config cannot read the environment: pass `--retries 2` where CI runs the tests, e.g. `npm test -- --retries 2` in the pipeline, rather than converting the config. CI is then the pipeline itself, not `<CI_VAR>`: say so in the pull request. Verify the CI case with the same flag: `npx mocha --retries 2 <file>`.
 
 ### Cypress
 
@@ -92,4 +92,4 @@ env -u <CI_VAR> NODE_OPTIONS='-r @gradle-tech/develocity-agent/preload' npx jest
 
 (`npx mocha <file>`, `npx cypress run --spec <file>` for the others.)
 
-The first passes, the test retried once, and the agent prints a Build Scan link where the test is FLAKY. The second fails: no retry.
+The first passes, and the agent prints a Build Scan link where the test is FLAKY. The second fails: no retry. Jest prints `RETRY 1`; Mocha with only the Develocity reporter prints nothing but the link, so check the exit code and the tests API.

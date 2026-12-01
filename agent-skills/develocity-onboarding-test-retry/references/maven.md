@@ -19,7 +19,7 @@ The retry is Surefire's and Failsafe's `rerunFailingTestsCount`: a failing test 
 The version used is the one in the effective POM, which comes from Maven's super POM when the project does not set it:
 
 ```
-./mvnw -B -q help:effective-pom -Doutput=/dev/stdout | grep -A1 -E 'maven-(surefire|failsafe)-plugin</artifactId>' | grep '<version>' | sort -u
+./mvnw -B -q help:effective-pom -Doutput=/dev/stdout | grep -A1 -E 'maven-(surefire|failsafe)-plugin</artifactId>' | grep '<version>' | tr -d ' ' | sort -u
 ```
 
 Below the minimum, say which version to upgrade to, and upgrade it in the parent POM's `pluginManagement` once the user agrees.
@@ -27,7 +27,7 @@ Below the minimum, say which version to upgrade to, and upgrade it in the parent
 ## Existing retry mechanisms
 
 - `rerunFailingTestsCount` in a plugin `configuration`: a value there wins over the properties below. Remove it, or replace it with `${surefire.rerunFailingTestsCount}` (`${failsafe.rerunFailingTestsCount}` for Failsafe), so the CI profile drives it.
-- `surefire.rerunFailingTestsCount` or `failsafe.rerunFailingTestsCount` in `<properties>`: they retry local builds too. Move them to the CI profile below with the max retries.
+- `surefire.rerunFailingTestsCount` or `failsafe.rerunFailingTestsCount` in `<properties>`: they retry local builds too. Remove them: the CI profile below sets the max retries instead.
 - `-Dsurefire.rerunFailingTestsCount=...` in the CI pipeline: remove it, the profile replaces it.
 - A JUnit `@RetryingTest` or a custom extension on specific tests: leave them alone and mention them in the pull request.
 
@@ -62,7 +62,7 @@ When fail on flaky tests is asked for, add to the same `<properties>`:
 Add the profile to an existing `<profiles>` block when there is one. A profile activates on a single property, so with several CI variables add one profile per variable, `ci-test-retry-<provider>`, with the same properties.
 Leave out the Failsafe properties when no module uses Failsafe.
 
-Modules that do not inherit from that parent get the profile in their own POM.
+When the root `pom.xml` is only an aggregator, use the top-most parent the modules share instead. Only modules no shared parent reaches get the profile in their own POM. Never repeat it in modules that inherit it.
 
 ## Temporary flaky test
 
@@ -101,11 +101,17 @@ rm -f <module>/target/temporary-flaky-test.marker
 <CI_VAR>=true ./mvnw -B -pl <module> -am test -Dtest=TemporaryFlakyTest -Dsurefire.failIfNoSpecifiedTests=false
 ```
 
-Expect `Flakes: 1` in the Surefire summary and `BUILD SUCCESS` (or `BUILD FAILURE` with fail on flaky tests). The Build Scan shows the test as FLAKY.
+Expect `Flakes: 1` in the Surefire summary and `BUILD SUCCESS`. With fail on flaky tests, `BUILD FAILURE` with `There is 1 flake and failOnFlakeCount is set to 1.` The Build Scan shows the test as FLAKY.
 
 ```
 rm -f <module>/target/temporary-flaky-test.marker
 env -u <CI_VAR> ./mvnw -B -pl <module> -am test -Dtest=TemporaryFlakyTest -Dsurefire.failIfNoSpecifiedTests=false
 ```
 
-Expect `BUILD FAILURE`: no retry. Without `mvnw`, use `mvn`.
+Expect `BUILD FAILURE` with `There are test failures.`: no retry. Without `mvnw`, use `mvn`.
+
+Failsafe: name the test `TemporaryFlakyIT`, in `src/test/java` of a module using Failsafe, and run:
+
+```
+<CI_VAR>=true ./mvnw -B -pl <module> -am verify -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=TemporaryFlakyIT -Dfailsafe.failIfNoSpecifiedTests=false
+```
