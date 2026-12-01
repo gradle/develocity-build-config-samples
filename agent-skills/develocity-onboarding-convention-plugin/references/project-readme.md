@@ -1,6 +1,6 @@
 # Project README
 
-Write `README.md` at the root of the project from this template. Fill every `<...>`, keep only the Gradle or Maven parts the project has (with one tool, drop its `###` heading too, and its half of `1.+ and (,2.0.0)`), and drop a section that has nothing to say. For both, the Develocity and Common Custom User Data lines of "What it configures" name both tools and their versions. It is read by the people who maintain the project and by the teams whose builds apply it: plain sentences, no marketing.
+Write `README.md` at the root of the project from this template. Fill every `<...>`, keep only the Gradle or Maven parts the project has (with one tool, drop its `###` heading too, and its half of `1.+ and (,2.0.0)`), and drop a section that has nothing to say. In "What it configures", keep the Common Custom User Data plugin link, the extension link, or both, as the project has them, and no versions. It is read by the people who maintain the project and by the teams whose builds apply it: plain sentences, no marketing.
 
 ````markdown
 # <artifact ID>
