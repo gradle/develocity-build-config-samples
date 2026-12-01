@@ -23,6 +23,13 @@ Where to read the store:
 
 A Build Scan cannot show the store: it is published before the store runs.
 
+**Run 1 has to be green.** A run whose build steps fail stores nothing, whatever the cause. When it
+fails for a reason outside the change (a flaky test, a lost runner, a failure that is red on the base
+branch too), re-run it, after asking: the first green run is run 1. The repository's own gates (a
+CLA or DCO check, a required approval) are separate checks and do not stop the store. If no run of
+the job can go green on the pull request, verify on the default branch after the merge (*Forks*,
+below), and say so.
+
 ## Run 2: a re-run
 
 Re-run the same job on the same commit. **Ask the user first**: a re-run shows on the pull request

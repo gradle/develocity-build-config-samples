@@ -105,5 +105,5 @@ cache. The secret's value depends on the tool, see its authentication docs:
 
 Unless the server allows anonymous publishing, nothing publishes until it exists.
 
-Once Build Scans arrive, [`develocity-artifact-setup-cache`](../develocity-artifact-setup-cache)
+Once Build Scans arrive, [`develocity-onboarding-artifact-setup-cache`](../develocity-onboarding-artifact-setup-cache)
 turns on the Develocity Artifact Cache and Setup Cache in the same CI.

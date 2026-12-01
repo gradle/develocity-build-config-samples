@@ -1,4 +1,4 @@
-# develocity-artifact-setup-cache
+# develocity-onboarding-artifact-setup-cache
 
 An agent skill, in the [Agent Skills](https://agentskills.io) format, that opens a pull request to
 turn on the [Develocity Artifact Cache and Setup Cache](https://docs.develocity.ai/artifact-cache/)
@@ -22,17 +22,17 @@ From a clone of this repository, symlink it. The link follows the checkout, so p
 skill:
 
 ```bash
-ln -s "$(git rev-parse --show-toplevel)/agent-skills/develocity-artifact-setup-cache" \
-  ~/.claude/skills/develocity-artifact-setup-cache
+ln -s "$(git rev-parse --show-toplevel)/agent-skills/develocity-onboarding-artifact-setup-cache" \
+  ~/.claude/skills/develocity-onboarding-artifact-setup-cache
 ```
 
 Without cloning, download just the skill directory. Run it again to update:
 
 ```bash
-mkdir -p ~/.claude/skills && rm -rf ~/.claude/skills/develocity-artifact-setup-cache && \
+mkdir -p ~/.claude/skills && rm -rf ~/.claude/skills/develocity-onboarding-artifact-setup-cache && \
   curl -sL https://codeload.github.com/gradle/develocity-build-config-samples/tar.gz/main \
   | tar -xz -C ~/.claude/skills --strip-components=2 \
-    develocity-build-config-samples-main/agent-skills/develocity-artifact-setup-cache
+    develocity-build-config-samples-main/agent-skills/develocity-onboarding-artifact-setup-cache
 ```
 
 ## Use
@@ -49,7 +49,7 @@ Or from anywhere, with a repository URL, which it clones into a scratch director
 Enable the Develocity Artifact Cache for https://github.com/acme/widget, using the Edge at https://edge.example.com
 ```
 
-Agents with slash commands can also call it by name, e.g. `/develocity-artifact-setup-cache` in
+Agents with slash commands can also call it by name, e.g. `/develocity-onboarding-artifact-setup-cache` in
 Claude Code.
 
 The skill never asks for an access key: it routes the one CI already has from onboarding.

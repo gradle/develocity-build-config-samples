@@ -1,5 +1,5 @@
 ---
-name: develocity-artifact-setup-cache
+name: develocity-onboarding-artifact-setup-cache
 description: Turns on the Develocity Artifact Cache and Setup Cache in CI for a repository that is already onboarded to Develocity. Finds the CI jobs and the tools they run, checks the server, Edge and runner prerequisites, wires the cache into each job (the GitHub Action, the Jenkins plugin, or the CLI's restore and store on any other CI), opens a pull request, and confirms from CI output and Build Scans that the caches are populated and hit. Use when asked to enable, set up or roll out the Artifact Cache, the Setup Cache or dependency caching on CI for a project that already publishes Build Scans.
 license: Apache-2.0
 compatibility: Needs git and network access. The GitHub CLI (gh) is optional; it is only used for GitHub repositories. actionlint and shellcheck are used when installed.
@@ -74,6 +74,12 @@ Notes
 - Never ask for, read, or write an access key. Onboarding already put one in CI; this skill routes it to the cache.
 - If a repository URL was given instead of a local path, clone it into a scratch directory and work there.
 - The pull request target is a repository and a base branch, both passed explicitly when the pull request is opened (step 7).
+- **Detect first, then ask once.** Read everything the repository and CI configuration show (steps 1
+  and 2) before asking anything. Then put every open question of steps 2 to 5 in one message: the
+  jobs, the prerequisites gate, the Edge, runner labels that could be either kind, Docker, the
+  Jenkins plugin. Give each the detected facts and a recommended answer. The server's public
+  `/info/version` shows no release version, so the version stays a question. Ask again only about
+  what the answers change.
 
 ## 1. Check the repository is onboarded
 
@@ -135,15 +141,15 @@ proves the wiring (step 8). Leave out by default, and say why:
 
 **Stop when no job runs a supported tool**, and say which tools were found. The CLI detects tools
 per job, not per build tool: an sbt or Bazel repository whose jobs run npm, pip, SonarScanner or
-Docker still qualifies. Otherwise ask the user to confirm the jobs.
+Docker still qualifies. Otherwise the user confirms the jobs in the single round of questions.
 
 ## 3. Prerequisites and topology
 
 ### The gate
 
 Most prerequisites live on the server and cannot be read from the repository. Read the current
-requirements page, then put each item to the user: yes, no, or unknown. The page wins over this table
-where they differ.
+requirements page, then put each item to the user, in the single round of questions (*Inputs*,
+notes): yes, no, or unknown. The page wins over this table where they differ.
 
 | Requirement | Without it |
 | --- | --- |
@@ -227,11 +233,16 @@ them:
 - **Order**: checkout, then whatever sets the tool homes (`setup-gradle`, a `GRADLE_USER_HOME`
   export), then restore, then the build, then store. The Setup Cache restores into the checkout, so
   the checkout comes first.
-- **Store only after a successful build.** A failed build leaves partial caches behind.
+- **Store only after the build steps succeeded.** A failed build leaves partial caches behind. With
+  the GitHub Action and the Jenkins plugin that means a green job, so a run that fails for any
+  reason, a flaky test included, stores nothing; `references/verification.md` says what to do then.
 - **A cache problem never fails a job.** A missing key (forks), a failed CLI download, an
   unreachable Edge: log it and carry on.
 - **One cache per directory.** Remove the provider's own caching of the directories the CLI covers
   (each reference lists them) and name each removal in the pull request. Caches of anything else stay.
+  The CLI covers a tool's directory only when the **Artifact Cache** is on and the job's tool is at
+  or above its minimum version (`references/tools.md`): the Setup Cache alone replaces no dependency
+  cache, and a tool the CLI skips keeps its cache.
   Builds that get no credential (fork pull requests, GitLab merge requests without the protected
   variable) then have no cache at all: when the repository has them, ask whether to keep the
   provider's cache for those builds only (`references/github-actions.md`, *Forks*), and name the
@@ -403,8 +414,9 @@ add the results to the pull request description, and update it only on the user'
   adds around it (the download, the key derivation, the store) must degrade the same way. The one
   exception is a downloaded CLI that does not match its pinned SHA-256: that stops the job, as the
   GitHub Action's does, by design. Never weaken that check.
-- **Store only after a successful build**, and only from the jobs the user chose.
-- **Existing caching is removed only for the directories the CLI covers**, and each removal is named
-  in the pull request.
+- **Store only after the build steps succeeded**, and only from the jobs the user chose. A failed
+  run stores nothing; verification then waits for a green one.
+- **Existing caching is removed only for the directories the CLI covers** (Artifact Cache on, tool at
+  or above its minimum version), and each removal is named in the pull request.
 - **Hits are reported as confirmed only with numbers.** Savings are not this skill's claim; the
   "Dependency Caching" dashboard measures them over time.
