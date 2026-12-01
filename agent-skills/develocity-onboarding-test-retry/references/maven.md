@@ -108,7 +108,7 @@ rm -f <module>/target/temporary-flaky-test.marker
 env -u <CI_VAR> ./mvnw -B -pl <module> -am test -Dtest=TemporaryFlakyTest -Dsurefire.failIfNoSpecifiedTests=false
 ```
 
-Without API access, the test report shows the retry: `<module>/target/surefire-reports/TEST-<package>.TemporaryFlakyTest.xml` (`failsafe-reports` for Failsafe) has a `<flakyFailure>` in the test case.
+The test report shows the retry: `<module>/target/surefire-reports/TEST-<package>.TemporaryFlakyTest.xml` (`failsafe-reports` for Failsafe) has a `<flakyFailure>` in the test case.
 
 Expect `BUILD FAILURE` with `There are test failures.`: no retry. Without `mvnw`, use `mvn`.
 

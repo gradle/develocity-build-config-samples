@@ -2,7 +2,7 @@
 
 Manual: https://docs.develocity.ai/python/current/python-agent/#detecting-flaky-tests
 
-The agent (beta) reports the retries of the [pytest-retry](https://pypi.org/project/pytest-retry/) plugin. A test that fails, then passes, is FLAKY in the Build Scan and the tests API. Python tests are not in the cross-build Tests Dashboard.
+The agent (beta) reports the retries of the [pytest-retry](https://pypi.org/project/pytest-retry/) plugin. A test that fails, then passes, is FLAKY in the Build Scan. Python tests are not in the cross-build Tests Dashboard.
 
 ## Connected to Develocity
 
@@ -61,4 +61,4 @@ Run pytest the way CI does (`uv run pytest`, `poetry run pytest`, or `python -m 
 env -u <CI_VAR> python -m pytest <path to the temporary test>
 ```
 
-The first passes, with the test retried once (pytest-retry prints `1 passed, 1 retried`, enough without API access), and the agent prints a Build Scan link where the test is FLAKY. The second fails: no retry.
+The first passes, with the test retried once (pytest-retry prints `1 passed, 1 retried`), and the agent prints a Build Scan link where the test is FLAKY. The second fails: no retry.

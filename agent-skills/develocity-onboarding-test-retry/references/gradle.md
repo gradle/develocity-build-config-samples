@@ -162,13 +162,13 @@ rm -f <module>/build/temporary-flaky-test.marker
 <CI_VAR>=true ./gradlew :<module>:test --tests '*TemporaryFlakyTest' --rerun
 ```
 
-Expect a `TemporaryFlakyTest > ... FAILED` line (its form depends on the framework), `2 tests completed, 1 failed` and `BUILD SUCCESSFUL`: the passing attempt is not printed. With fail on flaky tests, `BUILD FAILED` with `There were failing tests.`, like the local run: only `2 tests completed` against `1 test completed` tells them apart, and the tests API (`flaky`, 2 executions). The Build Scan shows the test as FLAKY.
+Expect a `TemporaryFlakyTest > ... FAILED` line (its form depends on the framework), `2 tests completed, 1 failed` and `BUILD SUCCESSFUL`: the passing attempt is not printed. With fail on flaky tests, `BUILD FAILED` with `There were failing tests.`, like the local run: only `2 tests completed` against `1 test completed` tells them apart, and the test report below.
 
 ```
 rm -f <module>/build/temporary-flaky-test.marker
 env -u <CI_VAR> ./gradlew :<module>:test --tests '*TemporaryFlakyTest' --rerun
 ```
 
-Without API access, the test report shows the retry: `<module>/build/test-results/<task>/TEST-<package>.TemporaryFlakyTest.xml` has `tests="2" failures="1"` and the test case twice, first with a `<failure>`, then without.
+The test report shows the retry: `<module>/build/test-results/<task>/TEST-<package>.TemporaryFlakyTest.xml` has `tests="2" failures="1"` and the test case twice, first with a `<failure>`, then without.
 
 Expect `1 test completed, 1 failed` and `BUILD FAILED`: no retry. `--rerun` needs Gradle 7.6; below, use `--rerun-tasks`. When the build sets `<CI_VAR>` itself in the shell (e.g. `GITHUB_ACTIONS` on a GitHub runner), unset all of them.

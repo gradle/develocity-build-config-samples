@@ -129,9 +129,9 @@ Run the tests of that module, as shown in `references/<tool>.md`, starting from 
 1. With `<CI_VAR>` set: the test is retried and reported as flaky. The build passes, or fails when fail on flaky tests is on. Take the Build Scan link from the output.
 2. Without `<CI_VAR>`: the test is not retried and the build fails.
 
-When fail on flaky tests is on, both runs fail: tell them apart with the lines given in `references/<tool>.md`, and with the API below.
+When fail on flaky tests is on, both runs fail: tell them apart with the lines given in `references/<tool>.md`.
 
-With API access (a key with the "Access build data via the API" permission), confirm the flaky outcome on the server: `GET <server>/api/tests/build/<Build Scan ID>?testOutcomes=flaky`, with the key as a bearer token sent through stdin (`printf 'Authorization: Bearer %s\n' "$KEY" | curl -s -H @- ...`), lists the temporary test: grep the response for its class name, as the nesting depends on the framework. Without API access (no key, an invalid one, no permission), verify from the local test reports and the console instead, as `references/<tool>.md` shows, and say so in the pull request. In every case, the same test passing with `<CI_VAR>` and failing without it shows the retry happened.
+The evidence is local: the test report and the console, as `references/<tool>.md` shows, plus the same test passing with `<CI_VAR>` and failing without it. No Develocity API call is needed. The Build Scan link of the CI run goes in the pull request, so the reviewer can see the test as FLAKY in Develocity; when no Build Scan was published (no access key), say so.
 
 When a run does not behave as expected, fix the configuration and run again. When the build tool is not available locally, say so in the pull request instead of claiming it was checked.
 

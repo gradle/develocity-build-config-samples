@@ -83,6 +83,6 @@ rm -f target/temporary-flaky-test.marker <project dir>/target/temporary-flaky-te
 env -u <CI_VAR> sbt "<project>/testOnly *TemporaryFlakyTest"
 ```
 
-Without API access, use the console: the XML report in `target/test-reports` only keeps the last attempt.
+The console is the evidence: the XML report in `target/test-reports` only keeps the last attempt.
 
 Expect `[error] Failed: Total 1, Failed 1`: no retry. junit-interface prints `[error] Test ... failed` lines on the passing CI run too, so they prove nothing.
