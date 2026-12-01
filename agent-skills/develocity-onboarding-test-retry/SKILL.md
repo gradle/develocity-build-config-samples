@@ -8,7 +8,7 @@ compatibility: Needs git and the project's build tools. The GitHub CLI (gh) is o
 # Develocity test retry
 
 Enable test retry on a project and hand the result over as a pull request.
-A test that fails, then passes on retry in the same build, is reported as FLAKY in the Build Scan and, except for Python, in the Tests Dashboard.
+A test that fails, then passes on retry in the same build, is reported as FLAKY in the Build Scan and, for Gradle and Maven, in the Tests Dashboard.
 
 Guide: https://docs.develocity.ai/current/guides/flaky-test-detection-guide/
 
@@ -18,14 +18,14 @@ The snippets in `references/` are examples: never copy their comments into the p
 
 ## Inputs
 
-| Input                | Default                                         | Example                                                          |
-| -------------------- | ----------------------------------------------- | ---------------------------------------------------------------- |
-| Repository           | the current directory                           | a local path or a Git URL (cloned to a scratch directory)        |
-| Max retries          | 2                                               | N (retries after the first failure, not attempts)                |
-| Fail on flaky tests  | no: a test that passes on retry passes the build | yes                                                              |
-| CI condition         | the one the Develocity configuration already uses, else step 4 | `GITHUB_ACTIONS`                                  |
-| Tracking reference   | none                                            | an issue or ticket the pull request must cite                    |
-| Non-interactive      | no                                              | yes (never asks, see Non-interactive mode)                       |
+| Input                | Default                                                        | Example                                                          |
+| -------------------- | -------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Repository           | the current directory                                          | a local path or a Git URL (cloned to a scratch directory)        |
+| Max retries          | 2                                                              | N (retries after the first failure, not attempts)                |
+| Fail on flaky tests  | no: a test that passes on retry passes the build               | yes                                                              |
+| CI condition         | the one the Develocity configuration already uses, else step 4 | `GITHUB_ACTIONS`                                                 |
+| Tracking reference   | none                                                           | an issue or ticket the pull request must cite                    |
+| Non-interactive      | no                                                             | yes (never asks, see Non-interactive mode)                       |
 
 Retries only happen on CI. A local build runs each test once, as before.
 
@@ -44,14 +44,14 @@ If a Git URL was given, clone it into a scratch directory and work there. If a f
 
 Look for these markers at the root, then in sub-directories (skip `node_modules`, `build`, `target`, `bazel-*`, `.venv` and other generated directories):
 
-| Marker                                                            | Tool   | Reference   |
-| ----------------------------------------------------------------- | ------ | ----------- |
-| `settings.gradle(.kts)`, `build.gradle(.kts)`                     | Gradle | `gradle.md` |
-| `pom.xml`                                                         | Maven  | `maven.md`  |
-| `build.sbt`                                                       | sbt    | `sbt.md`    |
-| `package.json` with a `test` script or a Jest, Mocha or Cypress dependency | npm | `npm.md` |
+| Marker                                                                                           | Tool   | Reference   |
+| ------------------------------------------------------------------------------------------------ | ------ | ----------- |
+| `settings.gradle(.kts)`, `build.gradle(.kts)`                                                    | Gradle | `gradle.md` |
+| `pom.xml`                                                                                        | Maven  | `maven.md`  |
+| `build.sbt`                                                                                      | sbt    | `sbt.md`    |
+| `package.json` with a `test` script or a Jest, Mocha or Cypress dependency                       | npm    | `npm.md`    |
 | `pyproject.toml`, `setup.cfg`, `pytest.ini`, `tox.ini` or `requirements*.txt`, with pytest tests | Python | `python.md` |
-| `MODULE.bazel`, `WORKSPACE`, `WORKSPACE.bazel`                    | Bazel  | `bazel.md`  |
+| `MODULE.bazel`, `WORKSPACE`, `WORKSPACE.bazel`                                                   | Bazel  | `bazel.md`  |
 
 A nested `pom.xml`, `build.gradle(.kts)` or `settings.gradle(.kts)` that belongs to a build found higher up (a module, an included build such as `build-logic`) is part of it, not a separate build.
 
@@ -134,8 +134,7 @@ Never commit on the default or integration branch. Use the repository's branch n
 Keep the description short:
 
 ```
-Retries failed tests on CI, so flaky tests show up in Develocity.
-
+Changes:
 - <build tool (path)>: <file changed>, up to <N> retries on CI (<CI_VAR>)
 - <existing retry mechanism replaced, one line each>
 - A test that passes on retry <passes | fails> the build
