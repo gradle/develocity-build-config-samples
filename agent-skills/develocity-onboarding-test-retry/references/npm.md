@@ -92,4 +92,4 @@ env -u <CI_VAR> NODE_OPTIONS='-r @gradle-tech/develocity-agent/preload' npx jest
 
 (`npx mocha <file>`, `npx cypress run --spec <file>` for the others.)
 
-The first passes, and the agent prints a Build Scan link where the test is FLAKY. The second fails: no retry. Jest prints `RETRY 1`; Mocha with only the Develocity reporter prints nothing but the link, so check the exit code and the tests API.
+The first passes, and the agent prints a Build Scan link where the test is FLAKY. The second fails: no retry. Jest prints `RETRY 1`. Mocha with only the Develocity reporter prints nothing but the link: without API access, the exit codes (0 on CI, 1 locally) are the only evidence.

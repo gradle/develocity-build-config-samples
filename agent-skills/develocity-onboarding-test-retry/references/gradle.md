@@ -169,4 +169,6 @@ rm -f <module>/build/temporary-flaky-test.marker
 env -u <CI_VAR> ./gradlew :<module>:test --tests '*TemporaryFlakyTest' --rerun
 ```
 
+Without API access, the test report shows the retry: `<module>/build/test-results/<task>/TEST-<package>.TemporaryFlakyTest.xml` has `tests="2" failures="1"` and the test case twice, first with a `<failure>`, then without.
+
 Expect `1 test completed, 1 failed` and `BUILD FAILED`: no retry. `--rerun` needs Gradle 7.6; below, use `--rerun-tasks`. When the build sets `<CI_VAR>` itself in the shell (e.g. `GITHUB_ACTIONS` on a GitHub runner), unset all of them.

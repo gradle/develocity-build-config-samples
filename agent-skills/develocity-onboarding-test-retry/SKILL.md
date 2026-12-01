@@ -131,7 +131,7 @@ Run the tests of that module, as shown in `references/<tool>.md`, starting from 
 
 When fail on flaky tests is on, both runs fail: tell them apart with the lines given in `references/<tool>.md`, and with the API below.
 
-With API access (a key with the "Access build data via the API" permission), confirm the flaky outcome on the server: `GET <server>/api/tests/build/<Build Scan ID>?testOutcomes=flaky`, with the key as a bearer token sent through stdin (`printf 'Authorization: Bearer %s\n' "$KEY" | curl -s -H @- ...`), lists the temporary test: grep the response for its class name, as the nesting depends on the framework. Otherwise rely on the console output and say so in the pull request.
+With API access (a key with the "Access build data via the API" permission), confirm the flaky outcome on the server: `GET <server>/api/tests/build/<Build Scan ID>?testOutcomes=flaky`, with the key as a bearer token sent through stdin (`printf 'Authorization: Bearer %s\n' "$KEY" | curl -s -H @- ...`), lists the temporary test: grep the response for its class name, as the nesting depends on the framework. Without API access (no key, an invalid one, no permission), verify from the local test reports and the console instead, as `references/<tool>.md` shows, and say so in the pull request. In every case, the same test passing with `<CI_VAR>` and failing without it shows the retry happened.
 
 When a run does not behave as expected, fix the configuration and run again. When the build tool is not available locally, say so in the pull request instead of claiming it was checked.
 

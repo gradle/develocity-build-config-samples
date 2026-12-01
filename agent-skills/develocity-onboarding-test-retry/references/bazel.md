@@ -71,6 +71,6 @@ bazel test --test_env=TEMPORARY_FLAKY_TEST_MARKER=<scratch dir>/temporary-flaky-
 ```
 
 `<scratch dir>` is any absolute directory the test can write to. The first passes, with the target `FLAKY, failed in 1 out of 2`. The second fails: no retry.
-The tests API does not accept the invocation ID in Bazel's Build Scan link (404 when this skill was tested), so the console output is the evidence. Bazel prints the Build Scan link even when the upload fails: add `--bes_upload_mode=wait_for_upload_complete` to see upload errors.
+`bazel-testlogs/<package>/temporary_flaky_test/test_attempts/` keeps the log of the failed attempt. The tests API does not accept the invocation ID in Bazel's Build Scan link (404 when this skill was tested), so the console output is the evidence. Bazel prints the Build Scan link even when the upload fails: add `--bes_upload_mode=wait_for_upload_complete` to see upload errors.
 Locally, the Build Scan is published only when the developer's own git-ignored `develocity.bazelrc` holds the `--bes_header`. Never write or pass the key yourself: without that file, verify from the console only and say so.
 Remove the target, its script, and any `rules_shell` dependency added for it.
