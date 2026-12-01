@@ -70,8 +70,8 @@ Stop when no build tool is left.
 
 ## 3. Existing retry mechanisms
 
-Look for a retry mechanism the build already has: `references/<tool>.md` lists what to look for and how to reconcile it.
-Tell the user what was found and, unless non-interactive, ask before replacing it. When the user wants to keep it, leave that build alone and say so in the pull request.
+Look for a retry mechanism each build tool already has: `references/<tool>.md` lists what to look for and how to reconcile it.
+Tell the user what was found and, unless non-interactive, ask before replacing it. When the user wants to keep it, leave that build tool alone and say so in the pull request.
 
 ## 4. CI condition
 
@@ -121,7 +121,7 @@ The evidence is local: the test report and the console, as `references/<tool>.md
 
 When a run does not behave as expected, fix the configuration and run again. When the build tool is not available locally, say so in the pull request instead of claiming it was checked.
 
-Then, before moving to the next build, delete the temporary test, its marker and its build outputs when they are not git-ignored, and check `git status`: only configuration files are left to commit.
+Then, before moving to the next build tool, delete the temporary test, its marker and its build outputs when they are not git-ignored, and check `git status`: only configuration files are left to commit.
 
 Finally, run the build's usual test command once with `<CI_VAR>` set and once without (e.g. `./gradlew check`, `./mvnw verify`): both pass.
 
@@ -142,7 +142,7 @@ Checked with a temporary flaky test, not part of this change:
 - <build tool>: retried and reported as flaky on CI (<Build Scan link>), not retried locally
 ```
 
-Add what could not be done, e.g. fail on flaky tests not supported by a tool, a build tool not available locally, a CI variable that is a guess, a build skipped. Nothing else.
+Add what could not be done, e.g. fail on flaky tests not supported by a tool, a build tool not available locally, a CI variable that is a guess, a build tool or module skipped with the reason (e.g. TestNG under Maven). Nothing else.
 
 Show the user the diff, branch, title and description, and push and create the pull request only once they agree.
 Then wait for the checks, as in the `develocity-onboarding` skill: fix what the change broke, and report the rest.
