@@ -110,7 +110,7 @@ Prove the retry works with a temporary flaky test: it fails on its first attempt
 Install the dependencies first, as CI does (`npm ci`, a virtual environment with the test requirements, ...).
 The builds publish Build Scans with the access key the developer already has: Gradle reads `~/.gradle/develocity/keys.properties`, Maven `~/.m2/.develocity/keys.properties`, sbt `~/.sbt/1.0/.develocity/keys.properties`, all of them and npm and Python `DEVELOCITY_ACCESS_KEY` (Bazel: the developer's git-ignored `develocity.bazelrc`). When none holds a key for the server, ask the user to set one, never for its value, and never copy a key from one of these files into another tool's environment; non-interactive, verify from the console only and say so in the pull request. Never write a key to a file, and never show output that could hold one.
 
-Run the tests of that module, as shown in `references/<tool>.md`, starting from a clean state each time (the marker removed):
+Run the tests of that module, as shown in `references/<tool>.md`. The temporary tests clean up after themselves, so no command removes anything between runs. When the CI run passes without a retry, an interrupted run left a marker behind: delete that one file and run again.
 
 Running "the CI way" means with `<CI_VAR>` set, or with what stands for it: `--config=ci` for Bazel, `--retries <max retries>` for a Mocha JSON or YAML config.
 
@@ -123,7 +123,7 @@ The evidence is local: the test report and the console, as `references/<tool>.md
 
 When a run does not behave as expected, fix the configuration and run again. When the build tool is not available locally, use the project's wrapper, or a launcher that installs nothing in the project (`npx --yes @bazel/bazelisk`, which honours `.bazelversion`); when none works, say so in the pull request instead of claiming it was checked.
 
-Then, before moving to the next build tool, delete the temporary test, its marker and its build outputs when they are not git-ignored, and check `git status`: only configuration files are left to commit.
+Then, before moving to the next build tool, delete the files you created (the temporary test, and its build outputs when they are not git-ignored), each by its path inside the repository, never with a wildcard or a recursive delete, and check `git status`: only configuration files are left to commit.
 
 Finally, run the build's usual test command once the CI way and once the local way (e.g. `./gradlew check`, `./mvnw verify`): both pass.
 

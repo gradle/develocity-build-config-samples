@@ -83,21 +83,23 @@ class TemporaryFlakyTest {
     @Test
     void failsOnFirstAttempt() throws Exception {
         Path marker = Paths.get("target", "temporary-flaky-test.marker");
-        if (Files.notExists(marker)) {
+        if (Files.deleteIfExists(marker)) {
+            return; // the retry: passes, and leaves nothing behind
+        }
+        if (System.getenv("<CI_VAR>") != null) {
             Files.createDirectories(marker.getParent());
             Files.createFile(marker);
-            fail("Fails on the first attempt only");
         }
+        fail("Fails on the first attempt only");
     }
 }
 ```
 
-Surefire runs the tests in the module directory, so the marker lands in its `target` directory. Adapt to JUnit 4 (`org.junit.Test`, `org.junit.Assert.fail`, public class) when that is what the module uses.
+Surefire runs the tests in the module directory, so the marker lands in its `target` directory. It is only created on CI, and the retry deletes it, so no run leaves it behind. Adapt to JUnit 4 (`org.junit.Test`, `org.junit.Assert.fail`, public class) when that is what the module uses.
 
 ## Verify
 
 ```
-rm -f <module>/target/temporary-flaky-test.marker
 <CI_VAR>=true ./mvnw -B -pl <module> -am test -Dtest=TemporaryFlakyTest -Dsurefire.failIfNoSpecifiedTests=false
 ```
 
@@ -106,7 +108,6 @@ Expect `Flakes: 1` in the Surefire summary and `BUILD SUCCESS`. With fail on fla
 The test report shows the retry: `<module>/target/surefire-reports/TEST-<package>.TemporaryFlakyTest.xml` (`failsafe-reports` for Failsafe) has a `<flakyFailure>` in the test case.
 
 ```
-rm -f <module>/target/temporary-flaky-test.marker
 env -u <CI_VAR> ./mvnw -B -pl <module> -am test -Dtest=TemporaryFlakyTest -Dsurefire.failIfNoSpecifiedTests=false
 ```
 
@@ -115,9 +116,7 @@ Expect `BUILD FAILURE` with `There are test failures.`: no retry. Without `mvnw`
 Failsafe: name the test `TemporaryFlakyIT`, in `src/test/java` of a module using Failsafe, and run:
 
 ```
-rm -f <module>/target/temporary-flaky-test.marker
 <CI_VAR>=true ./mvnw -B -pl <module> -am verify -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=TemporaryFlakyIT -Dfailsafe.failIfNoSpecifiedTests=false
-rm -f <module>/target/temporary-flaky-test.marker
 env -u <CI_VAR> ./mvnw -B -pl <module> -am verify -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=TemporaryFlakyIT -Dfailsafe.failIfNoSpecifiedTests=false
 ```
 

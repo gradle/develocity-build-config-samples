@@ -110,7 +110,7 @@ Add `failOnPassedAfterRetry.set(true)` (`failOnPassedAfterRetry = true`) only wh
 
 ## Temporary flaky test
 
-Retries run in a new test JVM, so the state goes in a marker file. For an `integrationTest` suite, put it in `src/integrationTest/java` and run `:<module>:integrationTest`. JUnit 5:
+Retries run in a new test JVM, so the state goes in a marker file. The test cleans up after itself: the marker is only created on CI, and the retry deletes it, so no run leaves it behind. For an `integrationTest` suite, put it in `src/integrationTest/java` and run `:<module>:integrationTest`. JUnit 5:
 
 ```java
 package <package of the existing tests>;
@@ -127,11 +127,14 @@ class TemporaryFlakyTest {
     @Test
     void failsOnFirstAttempt() throws Exception {
         Path marker = Paths.get("build", "temporary-flaky-test.marker");
-        if (Files.notExists(marker)) {
+        if (Files.deleteIfExists(marker)) {
+            return; // the retry: passes, and leaves nothing behind
+        }
+        if (System.getenv("<CI_VAR>") != null) {
             Files.createDirectories(marker.getParent());
             Files.createFile(marker);
-            fail("Fails on the first attempt only");
         }
+        fail("Fails on the first attempt only");
     }
 }
 ```
@@ -143,14 +146,14 @@ class TemporaryFlakyTest extends spock.lang.Specification {
     def "fails on first attempt"() {
         given:
         def marker = java.nio.file.Paths.get("build", "temporary-flaky-test.marker")
-        def firstAttempt = java.nio.file.Files.notExists(marker)
-        if (firstAttempt) {
+        def retry = java.nio.file.Files.deleteIfExists(marker)
+        if (!retry && System.getenv("<CI_VAR>") != null) {
             java.nio.file.Files.createDirectories(marker.parent)
             java.nio.file.Files.createFile(marker)
         }
 
         expect:
-        !firstAttempt
+        retry
     }
 }
 ```
@@ -158,7 +161,6 @@ class TemporaryFlakyTest extends spock.lang.Specification {
 ## Verify
 
 ```
-rm -f <module>/build/temporary-flaky-test.marker
 <CI_VAR>=true ./gradlew :<module>:test --tests '*TemporaryFlakyTest' --rerun
 ```
 
@@ -167,7 +169,6 @@ Expect a `TemporaryFlakyTest > ... FAILED` line (its form depends on the framewo
 The test report shows the retry: `<module>/build/test-results/<task>/TEST-<package>.TemporaryFlakyTest.xml` has `tests="2" failures="1"` and the test case twice, first with a `<failure>`, then without.
 
 ```
-rm -f <module>/build/temporary-flaky-test.marker
 env -u <CI_VAR> ./gradlew :<module>:test --tests '*TemporaryFlakyTest' --rerun
 ```
 

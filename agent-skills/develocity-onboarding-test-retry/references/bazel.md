@@ -38,7 +38,7 @@ Repeating `--config=ci` makes Bazel warn that the config was expanded twice: whe
 
 ## Temporary flaky test
 
-Attempts run in fresh sandboxes, so the marker goes outside of it, in a path given by the command line. With a shell test, in the `BUILD` file of an existing test package:
+Attempts run in fresh sandboxes, so the marker goes outside of it, in a path given on the command line of the CI run only. The retry deletes it, so no run leaves it behind. With a shell test, in the `BUILD` file of an existing test package:
 
 ```python
 sh_test(
@@ -54,20 +54,22 @@ On Bazel 8+, `sh_test` needs `load("@rules_shell//shell:sh_test.bzl", "sh_test")
 
 ```bash
 #!/usr/bin/env bash
-if [[ ! -f "$TEMPORARY_FLAKY_TEST_MARKER" ]]; then
-  touch "$TEMPORARY_FLAKY_TEST_MARKER"
-  echo "Fails on the first attempt only"
-  exit 1
+if [[ -n "${TEMPORARY_FLAKY_TEST_MARKER:-}" && -f "$TEMPORARY_FLAKY_TEST_MARKER" ]]; then
+  rm "$TEMPORARY_FLAKY_TEST_MARKER" # the retry: passes, and leaves nothing behind
+  exit 0
 fi
+if [[ -n "${TEMPORARY_FLAKY_TEST_MARKER:-}" ]]; then
+  touch "$TEMPORARY_FLAKY_TEST_MARKER"
+fi
+echo "Fails on the first attempt only"
+exit 1
 ```
 
 ## Verify
 
 ```
-rm -f <scratch dir>/temporary-flaky-test.marker
 bazel test --config=ci --test_env=TEMPORARY_FLAKY_TEST_MARKER=<scratch dir>/temporary-flaky-test.marker //<package>:temporary_flaky_test
-rm -f <scratch dir>/temporary-flaky-test.marker
-bazel test --test_env=TEMPORARY_FLAKY_TEST_MARKER=<scratch dir>/temporary-flaky-test.marker //<package>:temporary_flaky_test
+bazel test //<package>:temporary_flaky_test
 ```
 
 `<scratch dir>` is any absolute directory the test can write to. The first passes, with the target `FLAKY, failed in 1 out of 2`. The second fails: no retry.
