@@ -1,0 +1,71 @@
+# develocity-onboarding-convention-plugin
+
+An agent skill, in the [Agent Skills](https://agentskills.io) format, that creates an organization's Develocity convention Gradle plugin, Maven extension, or both. Every build of the organization applies it, instead of carrying its own copy of the Develocity configuration.
+
+The result is a standalone project, with publishing, versioning, release notes, build and release pipelines and a README, committed in a new local Git repository, ready to push to the organization's source control.
+
+## Install
+
+```bash
+ln -s "$(git rev-parse --show-toplevel)/agent-skills/develocity-onboarding-convention-plugin" \
+  ~/.claude/skills/develocity-onboarding-convention-plugin
+```
+
+## Use
+
+```
+Create a Develocity convention plugin for Acme
+```
+
+With inputs:
+
+```
+Create a Develocity convention plugin and extension for Gradle and Maven, group com.acme, artifact acme-develocity-conventions,
+server https://develocity.acme.com, GitHub Actions, published to https://repo.acme.com/releases with ACME_REPO_USERNAME and ACME_REPO_PASSWORD
+```
+
+## Inputs
+
+The skill asks for each one that was not given. Non-interactive, it stops and lists the missing ones.
+
+| Input                  | Default                       | Example                                                   |
+| ---------------------- | ----------------------------- | --------------------------------------------------------- |
+| Build tools            | asked                         | Gradle, Maven, or both                                    |
+| Group ID               | asked                         | `com.acme`                                                |
+| Artifact ID            | asked                         | `acme-develocity-conventions`                             |
+| Develocity URL         | asked                         | `https://develocity.acme.com`                             |
+| CI provider            | asked                         | GitHub Actions, GitLab CI, Jenkins                        |
+| CI variable            | the CI provider's             | `GITHUB_ACTIONS`                                          |
+| Extra Build Scan data  | asked                         | the team, from `ACME_TEAM`                                |
+| Publication repository | asked                         | `https://repo.acme.com/releases`                          |
+| Credential variables   | asked                         | `ACME_REPO_USERNAME`, `ACME_REPO_PASSWORD`                |
+| Repository mirrors     | the public repositories       | the organization's mirror of Maven Central                |
+| Target directory       | `./<artifact ID>`             | a path                                                    |
+| Non-interactive        | no                            | yes                                                       |
+
+The skill never asks for a credential or an access key: the project only names the variables that hold them.
+
+## Process
+
+1. Collect the inputs
+2. Fetch the `convention-develocity-*` sample from this repository's `main`
+3. Name and configure it: IDs, Java package, server, CI detection
+4. Add the extra Build Scan data
+5. Add publishing, the version `1.0.0`, `CHANGELOG.md` and `release.sh`
+6. Add the build and release pipelines, and the README
+7. Build it, publish it to a scratch local repository, and run the example builds the CI way and the local way
+8. Commit it in a new Git repository, and explain how to push and release it
+
+## Output
+
+| Build tools | Sample                                                         | Artifacts                                                     |
+| ----------- | -------------------------------------------------------------- | ------------------------------------------------------------- |
+| Gradle      | `convention-develocity-gradle-plugin` (Gradle 5.0 and newer)   | the plugin, and its plugin marker                             |
+| Maven       | `convention-develocity-maven-extension`                        | the extension                                                 |
+| Both        | `convention-develocity-shared`                                 | a common module, the plugin and its marker, the extension     |
+
+| CI provider          | Pipelines                                  |
+| -------------------- | ------------------------------------------ |
+| GitHub Actions       | build, and release with a GitHub release   |
+| GitLab CI, Jenkins   | build, and release, not tested yet         |
+| Others               | the commands, in the project README        |

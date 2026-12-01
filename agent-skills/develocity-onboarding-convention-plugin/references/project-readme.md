@@ -1,0 +1,102 @@
+# Project README
+
+Write `README.md` at the root of the project from this template. Fill every `<...>`, keep only the Gradle or Maven parts the project has, and drop a section that has nothing to say. It is read by the people who maintain the project and by the teams whose builds apply it: plain sentences, no marketing.
+
+````markdown
+# <artifact ID>
+
+The <Organization> Develocity convention <plugin | extension | plugin and extension>. It holds the Develocity configuration of every <Organization> build in one place: a build applies it, and gets the configuration below, instead of carrying its own copy.
+
+## What it configures
+
+- The [Develocity <Gradle plugin | Maven extension>](<docs link>) <version>, connected to <Develocity URL>.
+- [Common Custom User Data](https://github.com/gradle/common-custom-user-data-<gradle-plugin | maven-extension>) <version>, which adds CI, Git and environment data to every Build Scan.
+- Build Scans are published for every build. They upload in the background, except on CI, where `<CI_VAR>` is set.
+- The local build cache is on. The remote build cache on <Develocity URL> is read by every build, and written by CI builds only.
+- <one line per extra Build Scan item: name, source, when, searchable or not>
+
+## Using it
+
+Each build needs an access key to publish Build Scans to <Develocity URL>: on CI, set `DEVELOCITY_ACCESS_KEY` from a secret; locally, run `./gradlew provisionDevelocityAccessKey` (Gradle) or `./mvnw develocity:provision-access-key` (Maven) once.
+
+### Gradle
+
+Gradle 5.0 or newer. In `settings.gradle(.kts)`, for Gradle 6.0 and newer:
+
+```kotlin
+pluginManagement {
+    repositories {
+        maven { url = uri("<publication repository>") }
+        gradlePluginPortal()
+    }
+}
+
+plugins {
+    id("<plugin ID>") version "1.+"
+}
+```
+
+<When the publication repository needs credentials to read, show the `credentials` block with the variables builds use.>
+
+For Gradle 5, apply it in the root `build.gradle(.kts)` instead, with a static version (`1.0.0`).
+
+Remove any Develocity, Gradle Enterprise or Common Custom User Data plugin and `develocity { }` block the build applies itself: the convention plugin replaces them.
+
+### Maven
+
+Maven 3.3.1 or newer. In `.mvn/extensions.xml`:
+
+```xml
+<extensions>
+    <extension>
+        <groupId><group ID></groupId>
+        <artifactId><Maven artifact ID></artifactId>
+        <version>(,2.0.0)</version>
+    </extension>
+</extensions>
+```
+
+Maven resolves core extensions from the plugin repositories: <publication repository> must be one, in `settings.xml` or through the organization's mirror.
+
+Remove any `develocity-maven-extension`, `gradle-enterprise-maven-extension` or `common-custom-user-data-maven-extension` from `.mvn/extensions.xml`, and `.mvn/develocity.xml`: the convention extension replaces them.
+
+### Versions
+
+`1.+` and `(,2.0.0)` pick up every `1.x` release without a change in the builds. Only the release pipeline publishes to <publication repository>, so a build never gets an unreleased version. A breaking change is released as `2.0.0`, and each build moves to `2.+` or `(,3.0.0)` when it is ready.
+
+## Building
+
+JDK 17 or newer.
+
+```bash
+<build command>
+```
+
+`examples/` holds <a Gradle build | a Maven build | a Gradle and a Maven build> that apply<ies> the <plugin | extension> from the local Maven repository:
+
+```bash
+<examples command>
+```
+
+## Changing the configuration
+
+<Where the configuration is: the class and method to edit, e.g. `DevelocityConventions.configureDevelocity` in `<artifact ID>-common`.> Extra Build Scan data goes in `CaptureOrganizationalMetadataAction`.
+
+The [Develocity <Gradle plugin | Maven extension> user manual](<docs link>) lists everything that can be configured.
+
+## Releasing
+
+1. Set the new version in `<gradle.properties | pom.xml>`: a patch or minor version for compatible changes, a major version for breaking ones.
+2. Add its notes under `## <version>` at the top of `CHANGELOG.md`.
+3. Merge to `main`, then run the <Release workflow | release job | build with RELEASE checked>.
+
+The pipeline publishes to <publication repository> with `<USERNAME_VAR>` and `<PASSWORD_VAR>`, <CI secrets | CI/CD variables | the `organization-repository` Jenkins credential>, then tags the commit `v<version>`<, and creates the release with its notes>. It stops when the version is already released or has no notes.
+
+<For another CI provider: run `./release.sh` with both variables set, then tag the commit `v$(cat release-version.txt)` and push the tag.>
+
+## Content
+
+- <one line per directory or file at the root: what it is>
+````
+
+Docs links: `https://docs.develocity.ai/gradle/current/gradle-plugin/` and `https://docs.develocity.ai/maven/current/maven-extension/`.

@@ -1,0 +1,126 @@
+---
+name: develocity-onboarding-convention-plugin
+description: Creates an organization-wide Develocity convention Gradle plugin, Maven extension, or both, as a standalone project ready to push to the organization's source control. Applies the Develocity and Common Custom User Data plugins with the organization's server, CI detection and extra Build Scan data, and adds publishing to the organization's repository, versioning, release notes, build and release pipelines, and a README. Use when asked to create a convention plugin or extension that holds an organization's Develocity configuration in one place.
+license: Apache-2.0
+compatibility: Needs git, curl, a JDK 17 or newer, and network access to github.com, Maven Central and the Gradle Plugin Portal (or their mirrors).
+---
+
+# Develocity convention plugin
+
+Create a project that holds an organization's Develocity configuration in one place: a Gradle plugin, a Maven extension, or both. Every build of the organization then applies it instead of carrying its own copy of the configuration.
+
+The project starts from the `convention-develocity-*` samples of [develocity-build-config-samples](https://github.com/gradle/develocity-build-config-samples), taken from `main` at run time so that the Develocity and Common Custom User Data versions are the latest ones. The skill then adds what the samples leave to the organization: names, server, CI detection, extra Build Scan data, publishing, versioning, release notes, pipelines and README.
+
+The result is a new local Git repository with one commit. The skill never pushes it: the user pushes it to their organization's source control.
+
+## Inputs
+
+| Input                  | Default                                              | Example                                                                 |
+| ---------------------- | ---------------------------------------------------- | ----------------------------------------------------------------------- |
+| Build tools            | asked                                                | Gradle, Maven, or both                                                  |
+| Group ID               | asked                                                | `com.acme`                                                              |
+| Artifact ID            | asked                                                | `acme-develocity-conventions`                                           |
+| Develocity URL         | asked                                                | `https://develocity.acme.com`                                           |
+| CI provider            | asked                                                | GitHub Actions, GitLab CI, Jenkins                                      |
+| CI variable            | the CI provider's, from `references/ci-providers.md` | `GITHUB_ACTIONS`                                                        |
+| Extra Build Scan data  | asked                                                | team from `ACME_TEAM`, cost center from a system property               |
+| Publication repository | asked                                                | `https://repo.acme.com/artifactory/libs-release-local`                  |
+| Credential variables   | asked                                                | `ACME_REPO_USERNAME`, `ACME_REPO_PASSWORD`                              |
+| Repository mirrors     | the public repositories                              | the organization's mirror of Maven Central and the Gradle Plugin Portal |
+| Target directory       | `./<artifact ID>`                                    | a path                                                                  |
+| Non-interactive        | no                                                   | yes (never asks, see Non-interactive mode)                              |
+
+Never ask for, read or write a credential or an access key: the project only names the variables that hold them, and CI supplies them.
+
+## Non-interactive mode
+
+When non-interactive, never ask the user or wait for an answer:
+
+- Step 1: when an input without a default is missing, stop before creating anything and list the missing inputs. Extra Build Scan data defaults to none.
+- Step 8: show the summary, then stop.
+
+## 1. Collect the inputs
+
+Ask for each input that was not given, all in one message, with its example. Then check them:
+
+- Group ID: a valid Java package name (`com.acme`). It is also the Java package, with `-` replaced by `_`.
+- Artifact ID: lowercase letters, digits and `-`.
+- Develocity URL: `https://`, no trailing `/`.
+- CI provider: GitHub Actions, GitLab CI or Jenkins get both pipelines (`references/ci-pipelines.md`). Another provider gets the commands in the README instead, and the user writes the pipeline.
+- Credential variables: names only, e.g. `ACME_REPO_USERNAME`. With GitHub Packages as the publication repository (`https://maven.pkg.github.com/<owner>/<repo>`), they are `GITHUB_ACTOR` and `GITHUB_TOKEN`, and nothing else is needed.
+- Target directory: it must not exist, or be empty.
+
+For the extra Build Scan data, ask what the organization wants on every Build Scan beyond what Common Custom User Data captures (CI links, Git data, OS, IDE), and how to get it. `references/build-scan-data.md` lists the questions and the code. When the user has nothing to add, leave the sample's commented example out of the project.
+
+The names used everywhere below:
+
+| Name                | Gradle                                   | Maven                                   | Both                                               |
+| ------------------- | ---------------------------------------- | --------------------------------------- | -------------------------------------------------- |
+| `<package>`         | the group ID                             | the group ID                            | the group ID                                       |
+| Gradle plugin ID    | `<group ID>.<artifact ID>`               |                                         | `<group ID>.<artifact ID>`                         |
+| Artifacts           | `<artifact ID>`, and the plugin marker   | `<artifact ID>`                         | `<artifact ID>-common`, `<artifact ID>-gradle-plugin`, `<artifact ID>-maven-extension` |
+| Reference           | `references/gradle.md`                   | `references/maven.md`                   | `references/shared.md`                             |
+
+## 2. Fetch the sample
+
+Download `main` once, and extract only the sample directory the reference names:
+
+```bash
+mkdir -p <scratch dir>/samples
+curl -sSfL https://codeload.github.com/gradle/develocity-build-config-samples/tar.gz/refs/heads/main \
+  | tar -xz -C <scratch dir>/samples --strip-components=1 \
+    develocity-build-config-samples-main/<sample directory>
+```
+
+Copy the files into the target directory as the reference says. Keep the wrapper files (`gradlew`, `gradle/wrapper/`, `mvnw`, `.mvn/wrapper/`) and their executable bit.
+
+## 3. Name and configure
+
+Apply `references/<gradle | maven | shared>.md`: the group and artifact IDs, the Java package, the plugin ID, the Develocity URL, the CI variable and the repository mirrors.
+
+Every `CHANGE ME` comment of the sample is a decision: make it with the inputs, then remove the comment. Keep the sample's other comments.
+
+## 4. Extra Build Scan data
+
+Implement each item in `CaptureOrganizationalMetadataAction`, as `references/build-scan-data.md` shows.
+
+## 5. Publishing, versioning and release notes
+
+Apply `references/release.md`: publishing to the publication repository with the credential variables, the version `1.0.0` in one place, `CHANGELOG.md` with the notes of `1.0.0`, and `release.sh`, which publishes a version once its notes are written.
+
+## 6. Pipelines and README
+
+Add the build and release pipelines of the CI provider from `references/ci-pipelines.md`, and write `README.md` from `references/project-readme.md`.
+
+## 7. Verify
+
+Use a scratch local repository, so nothing lands in the user's `~/.m2`: pass `-Dmaven.repo.local=<scratch dir>/m2` to every command below, including the examples.
+
+1. Build and publish locally, as the reference shows. Both must pass.
+2. Run each example build the CI way (`<CI_VAR>` set) and the local way (no `<CI_VAR>`), with the commands of the reference. Expect:
+   - both ways: `Publishing Build Scan to Develocity...` and a Build Scan link on the Develocity URL, which proves the plugin or extension is applied and points at the right server. The link is published only when the developer has an access key for that server; without one, the upload error names the server, which proves the same.
+   - CI way only: a remote build cache store attempt on `<Develocity URL>/cache/`, e.g. `Could not store entry ... response status 403` when the developer may not write to the cache, which proves the CI variable is read.
+3. Check the extra Build Scan data: with an access key, open the Build Scan and check the values; without one, say they were not checked.
+4. The release checks of `references/release.md`.
+5. No sample leftovers: `grep -rIl -E 'myorg|CHANGE ME|develocity-samples' <target directory>` finds nothing.
+
+When a step fails, fix the project and run it again. Never pass an access key on the command line, and never print one.
+
+Then remove the build outputs, run `git init -b main`, and commit everything with the message `Create the <artifact ID> Develocity convention plugin` (`extension` for Maven, `plugin and extension` for both). Check `git status` is clean and that no build output, `release-notes.md` or credential was committed.
+
+## 8. Hand over
+
+Show the user:
+
+- the project tree, and what each part is for
+- the verification results
+- the variables to define as CI secrets: the credential variables, and nothing for GitHub Packages
+- how to push it: create an empty repository in their source control, then `git remote add origin <url>` and `git push -u origin main`
+- how to release `1.0.0`: run the release pipeline once the secrets are defined
+- what to do in each build of the organization, from the README's usage section
+
+## Rules
+
+- Never push, create a remote repository or publish an artifact: the user does that.
+- Never ask for, print or write a credential or an access key.
+- Keep the Develocity and Common Custom User Data versions of the sample.
