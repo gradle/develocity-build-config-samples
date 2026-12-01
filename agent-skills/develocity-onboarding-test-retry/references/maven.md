@@ -111,7 +111,7 @@ The test report shows the retry: `<module>/target/surefire-reports/TEST-<package
 env -u <CI_VAR> ./mvnw -B -pl <module> -am test -Dtest=TemporaryFlakyTest -Dsurefire.failIfNoSpecifiedTests=false
 ```
 
-Expect `BUILD FAILURE` with `There are test failures.`: no retry. Without `mvnw`, use `mvn`.
+Expect `BUILD FAILURE` with `There are test failures.`, the failure listed once with no `Run 2:` line, and no `<rerunFailure>` in the report: no retry. A retried test that keeps failing shows `Run 1:`, `Run 2:`, ... and a `<rerunFailure>` per retry. Without `mvnw`, use `mvn`.
 
 Failsafe: name the test `TemporaryFlakyIT`, in `src/test/java` of a module using Failsafe, and run:
 
@@ -120,4 +120,4 @@ Failsafe: name the test `TemporaryFlakyIT`, in `src/test/java` of a module using
 env -u <CI_VAR> ./mvnw -B -pl <module> -am verify -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=TemporaryFlakyIT -Dfailsafe.failIfNoSpecifiedTests=false
 ```
 
-Expect the same as with Surefire: `Flakes: 1` and `BUILD SUCCESS`, then `BUILD FAILURE` with `There are test failures.`. The report is in `failsafe-reports`.
+Expect the same as with Surefire: `Flakes: 1` and `BUILD SUCCESS`, then `BUILD FAILURE` with `There are test failures.` and no `Run 2:` line. The report is in `failsafe-reports`.

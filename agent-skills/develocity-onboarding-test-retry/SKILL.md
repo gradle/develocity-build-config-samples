@@ -93,7 +93,7 @@ Apply the configuration from `references/<tool>.md` with the inputs.
 
 Keep the diff minimal: configure each build once, in the one shared place that reaches all its tests, never module by module when such a place exists. Touch a module only to remove a retry mechanism it has, or when no shared place reaches it. Do not reformat, reorder or reword anything else. The shared place:
 
-- the root build file, else the convention plugin every project with tests applies, as `references/gradle.md` decides (Gradle)
+- the convention plugin the projects with tests apply, else the root build file, as `references/gradle.md` decides (Gradle)
 - the parent POM every module inherits from, usually the root `pom.xml` (Maven)
 - the `ThisBuild` settings in `build.sbt` (sbt)
 - the test runner configuration file the project already has (npm)
@@ -108,14 +108,14 @@ When fail on flaky tests is asked for and `references/<tool>.md` says the tool c
 Prove the retry works with a temporary flaky test: it fails on its first attempt and passes on the next, as shown in `references/<tool>.md`. Put one next to the existing tests, in their language and framework, for each kind of test task (e.g. Gradle `test` and `integrationTest`, Surefire and Failsafe) and each test framework the build uses, one module each, plus each module whose retry mechanism was replaced.
 
 Install the dependencies first, as CI does (`npm ci`, a virtual environment with the test requirements, ...).
-The builds publish Build Scans with the access key the developer already has: Gradle reads `~/.gradle/develocity/keys.properties`, Maven `~/.m2/.develocity/keys.properties`, sbt `~/.sbt/1.0/.develocity/keys.properties`, all of them and npm and Python `DEVELOCITY_ACCESS_KEY` (Bazel: the developer's git-ignored `develocity.bazelrc`). When none holds a key for the server, ask the user to set one, never for its value, and never copy a key from one of these files into another tool's environment; non-interactive, verify from the console only and say so in the pull request. Never write a key to a file, and never show output that could hold one.
+The builds publish Build Scans with the access key the developer already has. Every tool but Bazel reads `DEVELOCITY_ACCESS_KEY`. Gradle also reads `~/.gradle/develocity/keys.properties`, Maven `~/.m2/.develocity/keys.properties`, and sbt `~/.sbt/1.0/.develocity/keys.properties`, where `develocityProvisionAccessKey` stores it. npm and Python read a keys file only when their Develocity configuration names one, e.g. `fromPropertiesFile(inGradleUserHome())`. Bazel reads the developer's git-ignored `develocity.bazelrc`. When none holds a key for the server, ask the user to set one, never for its value, and never copy a key from one of these files into another tool's environment; non-interactive, verify from the console only and say so in the pull request. Never write a key to a file, and never show output that could hold one.
 
 Run the tests of that module, as shown in `references/<tool>.md`. The temporary tests clean up after themselves, so no command removes anything between runs. When the CI run passes without a retry, an interrupted run left a marker behind: delete that one file and run again.
 
 Running "the CI way" means with `<CI_VAR>` set, or with what stands for it: `--config=ci` for Bazel, `--retries <max retries>` for a Mocha JSON or YAML config.
 
 1. The CI way: the test is retried and reported as flaky. The build passes, or fails when fail on flaky tests is on. Take the Build Scan link from the output.
-2. The local way, without any of these: the test is not retried and the build fails.
+2. The local way, without any of these: the test is not retried and the build fails. The temporary test fails on every attempt there, so a failed build alone does not prove there was no retry: check for the single-attempt evidence given in `references/<tool>.md`.
 
 When fail on flaky tests is on, both runs fail: tell them apart with the lines given in `references/<tool>.md`.
 

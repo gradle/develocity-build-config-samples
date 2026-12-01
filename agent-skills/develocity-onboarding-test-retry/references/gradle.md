@@ -30,10 +30,11 @@ Tested frameworks: JUnit 4, JUnit 5, Spock 2, TestNG 7. Anything on the JUnit Pl
 
 Configure every `Test` task with `tasks.withType<Test>().configureEach`, once, in the first of these that applies:
 
-1. the root build file, in `allprojects { }` (`subprojects { }` when the root project has no tests). Create it when there is none. A single block there reaches every project, whatever plugins they apply.
-2. with project isolation on (`org.gradle.unsafe.isolated-projects=true`), where `allprojects` is not allowed: `gradle.lifecycle.beforeProject { }` in the settings file, next to the `develocity` block (Gradle 8.8+). Below Gradle 8.8, the convention plugin every project with tests applies.
+1. a convention plugin (in `build-logic`, `buildSrc` or another included build) applied by the projects with tests: the one that already configures their `Test` tasks, else the shared one they all apply. When they apply different convention plugins with no shared one, each of those that projects with tests apply. This follows the project's own pattern, and works with project isolation.
+2. without a convention plugin, the root build file, in `allprojects { }` (`subprojects { }` when the root project has no tests). Create it when there is none. A single block there reaches every project, whatever plugins they apply.
+3. without a convention plugin and with project isolation on (`org.gradle.unsafe.isolated-projects=true`), where `allprojects` is not allowed: `gradle.lifecycle.beforeProject { }` in the settings file, next to the `develocity` block (Gradle 8.8+).
 
-In that place, add to an existing `allprojects`/`subprojects` block or `tasks.withType<Test>().configureEach` when there is one, rather than opening a new one. A block elsewhere, e.g. in a convention plugin when the root build file is the place, does not count.
+In that place, add to an existing `tasks.withType<Test>().configureEach` or `allprojects`/`subprojects` block when there is one, rather than opening a new one.
 
 Leave the projects' own `Test` configuration alone, except to remove a retry mechanism.
 
@@ -73,7 +74,7 @@ gradle.lifecycle.beforeProject {
 }
 ```
 
-Kotlin, in a precompiled convention plugin (Gradle below 8.8 with project isolation), where the `develocity` accessor of `Test` is not generated:
+Kotlin, in a precompiled convention plugin, where the `develocity` accessor of `Test` is not generated:
 
 ```kotlin
 import com.gradle.develocity.agent.gradle.test.DevelocityTestConfiguration
@@ -85,7 +86,7 @@ tasks.withType<Test>().configureEach {
 }
 ```
 
-The convention plugin build then needs the plugin to compile against, in `build-logic/build.gradle.kts`, with the version the settings file applies:
+The convention plugin build then needs the plugin to compile against, in its build file (e.g. `build-logic/build.gradle.kts`), with the version the settings file applies, unless it already has it:
 
 ```kotlin
 dependencies {
@@ -93,7 +94,7 @@ dependencies {
 }
 ```
 
-Groovy, in the root build file (in a convention plugin or a project build file, without `allprojects`):
+Groovy, in the root build file (in a convention plugin or a project build file, without `allprojects`; Groovy resolves `develocity` at run time, so no dependency is needed):
 
 ```groovy
 allprojects {
