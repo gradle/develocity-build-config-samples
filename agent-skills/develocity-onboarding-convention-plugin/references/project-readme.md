@@ -9,11 +9,12 @@ The <Organization> Develocity convention <plugin | extension | plugin and extens
 
 ## What it configures
 
-- The [Develocity <Gradle plugin | Maven extension>](<docs link>) <version>, connected to <Develocity URL>.
-- [Common Custom User Data](https://github.com/gradle/common-custom-user-data-<gradle-plugin | maven-extension>) <version>, which adds CI, Git and environment data to every Build Scan.
+- The integration with [Develocity](<Develocity URL>)
+- Common Custom User Data [plugin](https://github.com/gradle/common-custom-user-data-gradle-plugin) and/or [extension](https://github.com/gradle/common-custom-user-data-maven-extension), which adds CI, Git and environment data to every Build Scan
 - Build Scans are published for every build. They upload in the background, except on CI, where `<CI_VAR>` is set.
 - The local build cache is on. The remote build cache on <Develocity URL> is read by every build, and written by CI builds only.
 - <one line per extra Build Scan item: name, source, when, searchable or not>
+- Per-build adjustments in an optional `develocity.properties`, see below
 
 ## Using it
 
@@ -65,6 +66,24 @@ Remove any `develocity-maven-extension`, `gradle-enterprise-maven-extension` or 
 ### Versions
 
 `1.+` and `(,2.0.0)` pick up every `1.x` release without a change in the builds. Only the release pipeline publishes to <publication repository>, so a build never gets an unreleased version. A breaking change is released as `2.0.0`, and each build moves to `2.+` or `(,3.0.0)` when it is ready.
+
+## Adjusting a build
+
+A build can adjust the conventions with a `develocity.properties` file at its root, next to `settings.gradle(.kts)` or the top-level `pom.xml`. Every key is optional:
+
+```properties
+# Build caching, both on by default
+localCacheEnabled=true
+remoteCacheEnabled=true
+
+# Tags added to every Build Scan of this build, comma-separated
+tags=payments,team-a
+
+# The Develocity project of this build, for project-level access control
+projectId=payments
+```
+
+The remote cache is still written by CI builds only.
 
 ## Building
 

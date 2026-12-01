@@ -93,6 +93,8 @@ mvnw text eol=lf
 
 Apply `references/<gradle | maven | shared>.md`: the group and artifact IDs, the Java package, the plugin ID, the Develocity URL, the CI variable and the repository mirrors.
 
+Then add the optional `develocity.properties` of `references/develocity-properties.md`, with which a build turns the local or remote cache off, adds Build Scan tags, and sets its Develocity project for project-level access control.
+
 Every `CHANGE ME` comment of the sample is a decision: make it with the inputs, then remove the comment. Keep the sample's other comments, except the class Javadoc that calls it "an example": make it `Applies and configures the Develocity <Gradle plugin | Maven extension> for <Organization>.` In the plugin's error messages, "the Convention Develocity plugin" becomes "the <Organization> Develocity convention plugin".
 
 ## 4. Extra Build Scan data
@@ -116,7 +118,7 @@ Pass `-Dmaven.repo.local=<scratch dir>/m2` to every command below, including the
    - both ways: `Publishing Build Scan to Develocity...` and a Build Scan link on the Develocity URL, which proves the plugin or extension is applied and points at the right server. The link is published only when the developer has an access key for that server; without one, the upload error names the server, which proves the same.
    - CI way only: a remote build cache store attempt on `<Develocity URL>/cache/`, e.g. `Could not store entry ... response status 403` followed by `The remote build cache was disabled during the build due to errors.` when the developer may not write to the cache, which proves the CI variable is read. When the developer may write to it, the store succeeds silently: the Build Scan shows it.
 3. The extra Build Scan data is for the user to check: give them the Build Scan links of both runs, and what each should show (e.g. `Team=verify`, a tag and a link on both; `Cost center` on the local one only). A file or command source the machine does not have shows nothing: say so.
-4. The release checks of `references/release.md`.
+4. The `develocity.properties` check of `references/develocity-properties.md`, and the release checks of `references/release.md`.
 5. No sample leftovers: `grep -rIl -E 'myorg|CHANGE ME|develocity-samples' <target directory>` finds nothing.
 
 When a step fails, fix the project and run it again. Never pass an access key on the command line, and never print one.

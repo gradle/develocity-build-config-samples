@@ -50,7 +50,7 @@ The skill never asks for a credential or an access key: the project only names t
 
 1. Collect the inputs
 2. Fetch the `convention-develocity-*` sample from this repository's `main`
-3. Name and configure it: IDs, Java package, server, CI detection
+3. Name and configure it: IDs, Java package, server, CI detection, and an optional `develocity.properties` with which a build turns the caches off, adds tags or sets its Develocity project
 4. Add the extra Build Scan data
 5. Add publishing, the version `1.0.0`, `CHANGELOG.md` and `release.sh`
 6. Add the build and release pipelines, and the README
