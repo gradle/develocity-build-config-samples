@@ -19,7 +19,7 @@ The retry is Surefire's and Failsafe's `rerunFailingTestsCount`: a failing test 
 The version used is the one in the effective POM, which comes from Maven's super POM when the project does not set it:
 
 ```
-./mvnw -B -q help:effective-pom -Doutput=/dev/stdout | grep -A1 -E 'maven-(surefire|failsafe)-plugin</artifactId>' | grep '<version>' | tr -d ' ' | sort -u
+./mvnw -B -q help:effective-pom -Doutput=/dev/stdout | grep -A1 -E 'maven-(surefire|failsafe)-plugin</artifactId>' | grep -v -- '^--$' | tr -d ' ' | paste - - | sort -u
 ```
 
 Below the minimum, say which version to upgrade to, and upgrade it in the parent POM's `pluginManagement` once the user agrees.
@@ -103,17 +103,22 @@ rm -f <module>/target/temporary-flaky-test.marker
 
 Expect `Flakes: 1` in the Surefire summary and `BUILD SUCCESS`. With fail on flaky tests, `BUILD FAILURE` with `There is 1 flake and failOnFlakeCount is set to 1.` The Build Scan shows the test as FLAKY.
 
+The test report shows the retry: `<module>/target/surefire-reports/TEST-<package>.TemporaryFlakyTest.xml` (`failsafe-reports` for Failsafe) has a `<flakyFailure>` in the test case.
+
 ```
 rm -f <module>/target/temporary-flaky-test.marker
 env -u <CI_VAR> ./mvnw -B -pl <module> -am test -Dtest=TemporaryFlakyTest -Dsurefire.failIfNoSpecifiedTests=false
 ```
-
-The test report shows the retry: `<module>/target/surefire-reports/TEST-<package>.TemporaryFlakyTest.xml` (`failsafe-reports` for Failsafe) has a `<flakyFailure>` in the test case.
 
 Expect `BUILD FAILURE` with `There are test failures.`: no retry. Without `mvnw`, use `mvn`.
 
 Failsafe: name the test `TemporaryFlakyIT`, in `src/test/java` of a module using Failsafe, and run:
 
 ```
+rm -f <module>/target/temporary-flaky-test.marker
 <CI_VAR>=true ./mvnw -B -pl <module> -am verify -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=TemporaryFlakyIT -Dfailsafe.failIfNoSpecifiedTests=false
+rm -f <module>/target/temporary-flaky-test.marker
+env -u <CI_VAR> ./mvnw -B -pl <module> -am verify -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=TemporaryFlakyIT -Dfailsafe.failIfNoSpecifiedTests=false
 ```
+
+Expect the same as with Surefire: `Flakes: 1` and `BUILD SUCCESS`, then `BUILD FAILURE` with `There are test failures.`. The report is in `failsafe-reports`.

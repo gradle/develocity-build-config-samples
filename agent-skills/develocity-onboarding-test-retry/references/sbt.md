@@ -85,4 +85,4 @@ env -u <CI_VAR> sbt "<project>/testOnly *TemporaryFlakyTest"
 
 The console is the evidence: the XML report in `target/test-reports` only keeps the last attempt.
 
-Expect `[error] Failed: Total 1, Failed 1`: no retry. junit-interface prints `[error] Test ... failed` lines on the passing CI run too, so they prove nothing.
+Expect `[error] Failed tests:` and a non-zero exit code: no retry. MUnit and junit-interface also print `[error] Failed: Total 1, Failed 1`; ScalaTest does not. junit-interface prints `[error] Test ... failed` lines on the passing CI run too, so they prove nothing.

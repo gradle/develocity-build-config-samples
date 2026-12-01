@@ -105,25 +105,27 @@ When fail on flaky tests is asked for and `references/<tool>.md` says the tool c
 
 ### 5.2 Verify
 
-Prove the retry works with a temporary flaky test: it fails on its first attempt and passes on the next, as shown in `references/<tool>.md`. Put one next to the existing tests, in their language and framework, for each kind of test task (e.g. Gradle `test` and `integrationTest`, Surefire and Failsafe) and each test framework the build uses, one module each.
+Prove the retry works with a temporary flaky test: it fails on its first attempt and passes on the next, as shown in `references/<tool>.md`. Put one next to the existing tests, in their language and framework, for each kind of test task (e.g. Gradle `test` and `integrationTest`, Surefire and Failsafe) and each test framework the build uses, one module each, plus each module whose retry mechanism was replaced.
 
 Install the dependencies first, as CI does (`npm ci`, a virtual environment with the test requirements, ...).
-The builds publish Build Scans with the access key the developer already has: Gradle reads `~/.gradle/develocity/keys.properties`, Maven `~/.m2/.develocity/keys.properties`, the others only `DEVELOCITY_ACCESS_KEY` (Bazel: the developer's git-ignored `develocity.bazelrc`). When none is set, ask the user to set it, never for its value; non-interactive, verify from the console only and say so in the pull request. Never write a key to a file, and never show output that could hold one.
+The builds publish Build Scans with the access key the developer already has: Gradle reads `~/.gradle/develocity/keys.properties`, Maven `~/.m2/.develocity/keys.properties`, sbt `~/.sbt/1.0/.develocity/keys.properties`, all of them and npm and Python `DEVELOCITY_ACCESS_KEY` (Bazel: the developer's git-ignored `develocity.bazelrc`). When none holds a key for the server, ask the user to set one, never for its value, and never copy a key from one of these files into another tool's environment; non-interactive, verify from the console only and say so in the pull request. Never write a key to a file, and never show output that could hold one.
 
 Run the tests of that module, as shown in `references/<tool>.md`, starting from a clean state each time (the marker removed):
 
-1. With `<CI_VAR>` set: the test is retried and reported as flaky. The build passes, or fails when fail on flaky tests is on. Take the Build Scan link from the output.
-2. Without `<CI_VAR>`: the test is not retried and the build fails.
+Running "the CI way" means with `<CI_VAR>` set, or with what stands for it: `--config=ci` for Bazel, `--retries <max retries>` for a Mocha JSON or YAML config.
+
+1. The CI way: the test is retried and reported as flaky. The build passes, or fails when fail on flaky tests is on. Take the Build Scan link from the output.
+2. The local way, without any of these: the test is not retried and the build fails.
 
 When fail on flaky tests is on, both runs fail: tell them apart with the lines given in `references/<tool>.md`.
 
 The evidence is local: the test report and the console, as `references/<tool>.md` shows, plus the same test passing with `<CI_VAR>` and failing without it. No Develocity API call is needed. The Build Scan link of the CI run goes in the pull request, so the reviewer can see the test as FLAKY in Develocity; when no Build Scan was published (no access key), say so.
 
-When a run does not behave as expected, fix the configuration and run again. When the build tool is not available locally, say so in the pull request instead of claiming it was checked.
+When a run does not behave as expected, fix the configuration and run again. When the build tool is not available locally, use the project's wrapper, or a launcher that installs nothing in the project (`npx --yes @bazel/bazelisk`, which honours `.bazelversion`); when none works, say so in the pull request instead of claiming it was checked.
 
 Then, before moving to the next build tool, delete the temporary test, its marker and its build outputs when they are not git-ignored, and check `git status`: only configuration files are left to commit.
 
-Finally, run the build's usual test command once with `<CI_VAR>` set and once without (e.g. `./gradlew check`, `./mvnw verify`): both pass.
+Finally, run the build's usual test command once the CI way and once the local way (e.g. `./gradlew check`, `./mvnw verify`): both pass.
 
 ## 6. Pull request
 
@@ -142,7 +144,7 @@ Checked with a temporary flaky test, not part of this change:
 - <build tool>: retried and reported as flaky on CI (<Build Scan link>), not retried locally
 ```
 
-Add what could not be done, e.g. fail on flaky tests not supported by a tool, a build tool not available locally, a CI variable that is a guess, a build tool or module skipped with the reason (e.g. TestNG under Maven). Nothing else.
+With many builds, group the lines of a same build tool. Add what could not be done, e.g. fail on flaky tests not supported by a tool, a build tool not available locally, a CI variable that is a guess, a build tool or module skipped with the reason (e.g. TestNG under Maven). Nothing else.
 
 Show the user the diff, branch, title and description, and push and create the pull request only once they agree.
 Then wait for the checks, as in the `develocity-onboarding` skill: fix what the change broke, and report the rest.

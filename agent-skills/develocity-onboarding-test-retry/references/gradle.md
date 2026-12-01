@@ -33,7 +33,7 @@ Configure every `Test` task with `tasks.withType<Test>().configureEach`, once, i
 1. the root build file, in `allprojects { }` (`subprojects { }` when the root project has no tests). Create it when there is none. A single block there reaches every project, whatever plugins they apply.
 2. with project isolation on (`org.gradle.unsafe.isolated-projects=true`), where `allprojects` is not allowed: `gradle.lifecycle.beforeProject { }` in the settings file, next to the `develocity` block (Gradle 8.8+). Below Gradle 8.8, the convention plugin every project with tests applies.
 
-Add to an existing `allprojects`/`subprojects` block or `tasks.withType<Test>().configureEach` when there is one, rather than opening a new one.
+In that place, add to an existing `allprojects`/`subprojects` block or `tasks.withType<Test>().configureEach` when there is one, rather than opening a new one. A block elsewhere, e.g. in a convention plugin when the root build file is the place, does not count.
 
 Leave the projects' own `Test` configuration alone, except to remove a retry mechanism.
 
@@ -162,13 +162,13 @@ rm -f <module>/build/temporary-flaky-test.marker
 <CI_VAR>=true ./gradlew :<module>:test --tests '*TemporaryFlakyTest' --rerun
 ```
 
-Expect a `TemporaryFlakyTest > ... FAILED` line (its form depends on the framework), `2 tests completed, 1 failed` and `BUILD SUCCESSFUL`: the passing attempt is not printed. With fail on flaky tests, `BUILD FAILED` with `There were failing tests.`, like the local run: only `2 tests completed` against `1 test completed` tells them apart, and the test report below.
+Expect a `TemporaryFlakyTest > ... FAILED` line (its form depends on the framework), `2 tests completed, 1 failed` and `BUILD SUCCESSFUL`: the passing attempt is not printed. With fail on flaky tests, `BUILD FAILED` with `There were failing tests.`, like the local run: only `2 tests completed` against `1 test completed` tells them apart, and the test report.
+
+The test report shows the retry: `<module>/build/test-results/<task>/TEST-<package>.TemporaryFlakyTest.xml` has `tests="2" failures="1"` and the test case twice, first with a `<failure>`, then without.
 
 ```
 rm -f <module>/build/temporary-flaky-test.marker
 env -u <CI_VAR> ./gradlew :<module>:test --tests '*TemporaryFlakyTest' --rerun
 ```
-
-The test report shows the retry: `<module>/build/test-results/<task>/TEST-<package>.TemporaryFlakyTest.xml` has `tests="2" failures="1"` and the test case twice, first with a `<failure>`, then without.
 
 Expect `1 test completed, 1 failed` and `BUILD FAILED`: no retry. `--rerun` needs Gradle 7.6; below, use `--rerun-tasks`. When the build sets `<CI_VAR>` itself in the shell (e.g. `GITHUB_ACTIONS` on a GitHub runner), unset all of them.

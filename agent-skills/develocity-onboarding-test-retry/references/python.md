@@ -21,7 +21,7 @@ Fail on flaky tests: not supported by the agent or pytest-retry. Say so when it 
 
 ## Configuration
 
-Add `pytest-retry`, pinned the way pytest is, where the project declares its test dependencies, next to pytest: `requirements-dev.txt`, `requirements-test.txt`, the `test`/`dev` extra or dependency group of `pyproject.toml`, `tox.ini` `deps`, ... With a lock file (`poetry.lock`, `uv.lock`, `Pipfile.lock`), edit the declaration next to pytest, then update the lock with the project's tool (`poetry lock`, `uv lock`, `pipenv lock`) and commit it.
+Add `pytest-retry`, pinned the way pytest is (take the latest version from `pip index versions pytest-retry`, or let `uv add`/`poetry add` pick it), where the project declares its test dependencies, next to pytest: `requirements-dev.txt`, `requirements-test.txt`, the `test`/`dev` extra or dependency group of `pyproject.toml`, `tox.ini` `deps`, ... With a lock file (`poetry.lock`, `uv.lock`, `Pipfile.lock`), edit the declaration next to pytest, then update the lock with the project's tool (`poetry lock`, `uv lock`, `pipenv lock`) and commit it.
 
 Turn it on for CI only in the top-level `conftest.py`: the existing one closest to the root, else a new one in the `testpaths` directory (e.g. `tests/conftest.py`):
 
