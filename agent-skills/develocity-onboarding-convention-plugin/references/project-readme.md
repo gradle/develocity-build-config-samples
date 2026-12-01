@@ -18,7 +18,9 @@ The <Organization> Develocity convention <plugin | extension | plugin and extens
 
 ## Using it
 
-Each build needs an access key to publish Build Scans to <Develocity URL>: on CI, set `DEVELOCITY_ACCESS_KEY` from a secret; locally, run `./gradlew provisionDevelocityAccessKey` (Gradle) or `./mvnw develocity:provision-access-key` (Maven) once.
+<Without anonymous Build Scans (the default):> Each build needs an access key to publish Build Scans to <Develocity URL>: on CI, set `DEVELOCITY_ACCESS_KEY` from a secret; locally, run `./gradlew provisionDevelocityAccessKey` (Gradle) or `./mvnw develocity:provision-access-key` (Maven) once.
+
+<With anonymous Build Scans:> <Develocity URL> accepts Build Scans without an access key. A build that writes to the remote build cache, or reads it when the cache requires authentication, still needs one: on CI, set `DEVELOCITY_ACCESS_KEY` from a secret.
 
 ### Gradle
 
