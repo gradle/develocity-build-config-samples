@@ -6,10 +6,10 @@ The project is the `convention-develocity-maven-extension` sample: a Maven core 
 
 Sample directory: `convention-develocity-maven-extension`.
 
-| From the sample      | To the project    |
-| -------------------- | ----------------- |
-| `extension/`         | the root          |
-| `examples/maven_3/`  | `examples/maven/` |
+| From the sample     | To the project    |
+| ------------------- | ----------------- |
+| `extension/`        | the root          |
+| `examples/maven_3/` | `examples/maven/` |
 
 Write a `.gitignore`:
 

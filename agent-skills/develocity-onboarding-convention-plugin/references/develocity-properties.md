@@ -98,10 +98,10 @@ With the configuration cache, Gradle tracks the file: creating or changing it in
 
 Load the file once, from the build's root directory, and pass it where the server, the Build Scans and the build cache are configured:
 
-| Project | Root directory                                                                    |
-| ------- | --------------------------------------------------------------------------------- |
-| Gradle  | `settings.getSettingsDir()`, and `project.getRootDir()` in the Gradle 5 path      |
-| Maven   | `session.getRequest().getMultiModuleProjectDirectory()`                           |
+| Project | Root directory                                                                                                    |
+| ------- | ----------------------------------------------------------------------------------------------------------------- |
+| Gradle  | `settings.getSettingsDir()`, and `project.getRootDir()` in the Gradle 5 path                                      |
+| Maven   | `session.getRequest().getMultiModuleProjectDirectory()`                                                           |
 | Both    | the same, in the Gradle plugin and the Maven listener, passed to `new DevelocityConventions(context, properties)` |
 
 Then, where the server is set:

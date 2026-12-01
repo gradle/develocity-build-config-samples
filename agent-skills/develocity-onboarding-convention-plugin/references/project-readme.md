@@ -111,9 +111,9 @@ The [Develocity <Gradle plugin | Maven extension> user manual](<docs link>) list
 2. Add its notes under `## <version>` at the top of `CHANGELOG.md`.
 3. Merge to `main`, then run the <Release workflow | release job | build with RELEASE checked>.
 
-The pipeline publishes to <publication repository> with `<USERNAME_VAR>` and `<PASSWORD_VAR>`, <CI secrets | CI/CD variables | the `organization-repository` Jenkins credential>, then tags the commit `v<version>`<, and creates the release with its notes>. It stops when the version is already released or has no notes.
+The pipeline publishes to <publication repository> with the credentials in `<USERNAME_VAR>` and `<PASSWORD_VAR>`, <CI secrets | CI/CD variables | the `organization-repository` Jenkins credential>, which it passes to the build as `<USERNAME_ENV>` and `<PASSWORD_ENV>`, then tags the commit `v<version>`<, and creates the release with its notes>. It stops when the version is already released or has no notes.
 
-<For another CI provider: run `./release.sh` with both variables set, then tag the commit `v$(cat release-version.txt)` and push the tag.>
+<For another CI provider: run `./release.sh` with `<USERNAME_ENV>` and `<PASSWORD_ENV>` set, then tag the commit `v$(cat release-version.txt)` and push the tag.>
 
 ## Content
 

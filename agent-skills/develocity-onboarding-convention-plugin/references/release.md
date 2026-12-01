@@ -6,10 +6,10 @@ Builds apply the plugin with `1.+` (Gradle) or the extension with `(,2.0.0)` (Ma
 
 One place holds the version, starting at `1.0.0`:
 
-| Project        | Where                                   |
-| -------------- | --------------------------------------- |
-| Gradle, both   | `gradle.properties`: `version=1.0.0`    |
-| Maven          | `pom.xml`: `<version>1.0.0</version>`   |
+| Project      | Where                                 |
+| ------------ | ------------------------------------- |
+| Gradle, both | `gradle.properties`: `version=1.0.0`  |
+| Maven        | `pom.xml`: `<version>1.0.0</version>` |
 
 Semantic versioning: a new minor or patch version must not break a build that applies it; a breaking change is a new major version, and the builds move to `2.+` or `(,3.0.0)` when they are ready.
 
@@ -44,16 +44,15 @@ publishing {
         maven {
             name = 'organization'
             url = '<publication repository>'
-            credentials {
-                username = providers.environmentVariable('<USERNAME_VAR>').orNull
-                password = providers.environmentVariable('<PASSWORD_VAR>').orNull
-            }
+            credentials(PasswordCredentials)
         }
     }
 }
 ```
 
 `java-gradle-plugin` publishes both the plugin and its marker, which builds resolve the plugin ID with.
+
+`credentials(PasswordCredentials)` reads the `organizationUsername` and `organizationPassword` Gradle properties, which the release pipeline sets from the credential variables as `ORG_GRADLE_PROJECT_organizationUsername` and `ORG_GRADLE_PROJECT_organizationPassword`. Gradle resolves them only when a task publishes to the repository, fails with the missing property names when they are not set, and keeps them out of the configuration cache: never read them with `providers.environmentVariable(...)` or `System.getenv(...)` in the build instead.
 
 ### Both
 
@@ -65,10 +64,7 @@ publishing {
         maven {
             name = "organization"
             url = uri("<publication repository>")
-            credentials {
-                username = providers.environmentVariable("<USERNAME_VAR>").orNull
-                password = providers.environmentVariable("<PASSWORD_VAR>").orNull
-            }
+            credentials(PasswordCredentials::class)
         }
     }
 }

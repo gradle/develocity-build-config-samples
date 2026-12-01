@@ -48,20 +48,20 @@ Ask for each input that was not given, all in one message, with its example. The
 - Artifact ID: lowercase letters, digits and `-`.
 - Develocity URL: `https://`, no trailing `/`.
 - CI provider: GitHub Actions, GitLab CI or Jenkins get both pipelines (`references/ci-pipelines.md`). Another provider gets the commands in the README instead, and the user writes the pipeline.
-- Credential variables: names only, e.g. `ACME_REPO_USERNAME`. With GitHub Packages as the publication repository (`https://maven.pkg.github.com/<owner>/<repo>`), they are `GITHUB_ACTOR` and `GITHUB_TOKEN`, and nothing else is needed.
+- Credential variables: names only, e.g. `ACME_REPO_USERNAME`: the CI secrets that hold the publication credentials. A Gradle build reads them as Gradle properties, which the release pipeline sets from these secrets (`references/ci-pipelines.md`). With GitHub Packages as the publication repository (`https://maven.pkg.github.com/<owner>/<repo>`), they are `GITHUB_ACTOR` and `GITHUB_TOKEN`, and nothing else is needed.
 - Target directory: it must not exist, or be empty.
 
 For the extra Build Scan data, ask what the organization wants on every Build Scan beyond what Common Custom User Data captures (CI links, Git data, OS, IDE), and how to get it. `references/build-scan-data.md` lists the questions and the code. When the user has nothing to add, leave the sample's commented example out of the project.
 
 The names used everywhere below:
 
-| Name                | Gradle                                   | Maven                                   | Both                                               |
-| ------------------- | ---------------------------------------- | --------------------------------------- | -------------------------------------------------- |
-| `<package>`         | the group ID                             | the group ID                            | the group ID                                       |
-| Gradle plugin ID    | `<group ID>.<plugin name>`               |                                         | `<group ID>.<plugin name>`                         |
-| Artifacts           | `<artifact ID>`, and the plugin marker   | `<artifact ID>`                         | `<artifact ID>-common`, `<artifact ID>-gradle-plugin`, `<artifact ID>-maven-extension` |
-| `<Maven artifact ID>` |                                        | `<artifact ID>`                         | `<artifact ID>-maven-extension`                    |
-| Reference           | `references/gradle.md`                   | `references/maven.md`                   | `references/shared.md`                             |
+| Name                  | Gradle                                 | Maven                 | Both                                                                                   |
+| --------------------- | -------------------------------------- | --------------------- | -------------------------------------------------------------------------------------- |
+| `<package>`           | the group ID                           | the group ID          | the group ID                                                                           |
+| Gradle plugin ID      | `<group ID>.<plugin name>`             |                       | `<group ID>.<plugin name>`                                                             |
+| Artifacts             | `<artifact ID>`, and the plugin marker | `<artifact ID>`       | `<artifact ID>-common`, `<artifact ID>-gradle-plugin`, `<artifact ID>-maven-extension` |
+| `<Maven artifact ID>` |                                        | `<artifact ID>`       | `<artifact ID>-maven-extension`                                                        |
+| Reference             | `references/gradle.md`                 | `references/maven.md` | `references/shared.md`                                                                 |
 
 `<plugin name>` is the artifact ID without a leading `<last part of the group ID>-`, so the plugin ID does not repeat it: `com.acme` and `acme-develocity-conventions` give `com.acme.develocity-conventions`. `<Organization>` is the last part of the group ID, capitalized (`Acme`), unless the user named it.
 

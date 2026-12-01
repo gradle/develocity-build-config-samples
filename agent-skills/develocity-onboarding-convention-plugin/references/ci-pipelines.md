@@ -7,13 +7,22 @@ Two pipelines:
 
 The Gradle wrapper needs JDK 17 or newer to run. The sample compiles for Java 8 through a toolchain, which the foojay plugin downloads when the agent has no JDK 8. Maven compiles for Java 8 with the agent's JDK.
 
-| Project | Build                                     | Examples                                                                 |
-| ------- | ----------------------------------------- | ------------------------------------------------------------------------ |
-| Gradle  | `./gradlew build publishToMavenLocal`     | `(cd examples/gradle && ./gradlew build)`                                |
-| Maven   | `./mvnw -B install`                       | `(cd examples/maven && ./mvnw -B verify)`                                |
-| Both    | `./gradlew build publishToMavenLocal`     | `(cd examples/gradle && ./gradlew build)`, then `(cd examples/maven && ./mvnw -B verify)` |
+| Project | Build                                 | Examples                                                                                  |
+| ------- | ------------------------------------- | ----------------------------------------------------------------------------------------- |
+| Gradle  | `./gradlew build publishToMavenLocal` | `(cd examples/gradle && ./gradlew build)`                                                 |
+| Maven   | `./mvnw -B install`                   | `(cd examples/maven && ./mvnw -B verify)`                                                 |
+| Both    | `./gradlew build publishToMavenLocal` | `(cd examples/gradle && ./gradlew build)`, then `(cd examples/maven && ./mvnw -B verify)` |
 
 The example builds publish Build Scans to the Develocity server. Without an access key on the agent, the upload fails with a warning and the build still passes. With `DEVELOCITY_ACCESS_KEY` as a CI secret, add it to the build pipeline's environment.
+
+## Credentials
+
+The release pipeline sets the publication credentials from the CI secrets named by the credential variables, under the names the build reads:
+
+| Project      | `<USERNAME_ENV>`                          | `<PASSWORD_ENV>`                          |
+| ------------ | ----------------------------------------- | ----------------------------------------- |
+| Gradle, both | `ORG_GRADLE_PROJECT_organizationUsername` | `ORG_GRADLE_PROJECT_organizationPassword` |
+| Maven        | `<USERNAME_VAR>`                          | `<PASSWORD_VAR>`                          |
 
 ## GitHub Actions
 
@@ -73,8 +82,8 @@ jobs:
       - name: Publish
         run: ./release.sh
         env:
-          <USERNAME_VAR>: ${{ secrets.<USERNAME_VAR> }}
-          <PASSWORD_VAR>: ${{ secrets.<PASSWORD_VAR> }}
+          <USERNAME_ENV>: ${{ secrets.<USERNAME_VAR> }}
+          <PASSWORD_ENV>: ${{ secrets.<PASSWORD_VAR> }}
       - name: Tag and create the release
         run: |
           version=$(cat release-version.txt)
@@ -83,7 +92,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
 ```
 
-With GitHub Packages, the publish step's environment is `GITHUB_TOKEN: ${{ github.token }}` (`GITHUB_ACTOR` is always set), and `permissions` adds `packages: write`.
+With GitHub Packages, `permissions` adds `packages: write`, and the publish step's environment is `<USERNAME_ENV>: ${{ github.actor }}` and `<PASSWORD_ENV>: ${{ github.token }}`, with no secret to define.
 
 ## GitLab CI
 
@@ -110,6 +119,8 @@ release:
       when: manual
   variables:
     GIT_DEPTH: 0
+    <USERNAME_ENV>: $<USERNAME_VAR>
+    <PASSWORD_ENV>: $<PASSWORD_VAR>
   before_script:
     - apt-get update -qq && apt-get install -y -qq git
   script:
@@ -135,7 +146,7 @@ create-release:
     description: release-notes.md
 ```
 
-`<USERNAME_VAR>` and `<PASSWORD_VAR>` are masked and protected CI/CD variables of the project.
+`<USERNAME_VAR>` and `<PASSWORD_VAR>` are masked and protected CI/CD variables of the project. For Maven, `<USERNAME_ENV>` is `<USERNAME_VAR>`: drop the two mapping lines.
 
 ## Jenkins
 
@@ -165,7 +176,7 @@ pipeline {
             }
             steps {
                 sh 'git fetch --tags'
-                withCredentials([usernamePassword(credentialsId: 'organization-repository', usernameVariable: '<USERNAME_VAR>', passwordVariable: '<PASSWORD_VAR>')]) {
+                withCredentials([usernamePassword(credentialsId: 'organization-repository', usernameVariable: '<USERNAME_ENV>', passwordVariable: '<PASSWORD_ENV>')]) {
                     sh './release.sh'
                 }
                 sh 'git tag "v$(cat release-version.txt)" && git push origin "v$(cat release-version.txt)"'
@@ -179,4 +190,4 @@ Pushing the tag needs the job's Git credentials to allow it. The release notes s
 
 ## Other providers
 
-Write no pipeline. The README's "Releasing" section gives the steps: run `./release.sh` with the credential variables set, then tag the commit `v$(cat release-version.txt)` and push the tag.
+Write no pipeline. The README's "Releasing" section gives the steps: run `./release.sh` with `<USERNAME_ENV>` and `<PASSWORD_ENV>` set, then tag the commit `v$(cat release-version.txt)` and push the tag.

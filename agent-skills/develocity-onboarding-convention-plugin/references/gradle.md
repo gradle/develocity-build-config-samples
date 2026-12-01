@@ -6,10 +6,10 @@ The project is the `convention-develocity-gradle-plugin` sample: a Gradle plugin
 
 Sample directory: `convention-develocity-gradle-plugin`.
 
-| From the sample                         | To the project     |
-| --------------------------------------- | ------------------ |
-| `plugins/gradle-5-or-newer/`            | the root           |
-| `examples/gradle_6.9_and_later/`        | `examples/gradle/` |
+| From the sample                  | To the project     |
+| -------------------------------- | ------------------ |
+| `plugins/gradle-5-or-newer/`     | the root           |
+| `examples/gradle_6.9_and_later/` | `examples/gradle/` |
 
 Leave the rest out. Write a `.gitignore`:
 

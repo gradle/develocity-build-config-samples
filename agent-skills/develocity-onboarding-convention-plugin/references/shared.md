@@ -6,14 +6,14 @@ The project is the `convention-develocity-shared` sample: a Gradle plugin and a 
 
 Sample directory: `convention-develocity-shared`.
 
-| From the sample                            | To the project                       |
-| ------------------------------------------ | ------------------------------------ |
-| everything but `examples/` and `README.md` | the root                             |
-| `convention-develocity-common/`            | `<artifact ID>-common/`              |
-| `convention-develocity-gradle-plugin/`     | `<artifact ID>-gradle-plugin/`       |
-| `convention-develocity-maven-extension/`   | `<artifact ID>-maven-extension/`     |
-| `examples/gradle_6.9_and_later/`           | `examples/gradle/`                   |
-| `examples/maven_3/`                        | `examples/maven/`                    |
+| From the sample                            | To the project                   |
+| ------------------------------------------ | -------------------------------- |
+| everything but `examples/` and `README.md` | the root                         |
+| `convention-develocity-common/`            | `<artifact ID>-common/`          |
+| `convention-develocity-gradle-plugin/`     | `<artifact ID>-gradle-plugin/`   |
+| `convention-develocity-maven-extension/`   | `<artifact ID>-maven-extension/` |
+| `examples/gradle_6.9_and_later/`           | `examples/gradle/`               |
+| `examples/maven_3/`                        | `examples/maven/`                |
 
 Leave `examples/gradle_5/` and `examples/gradle_6/` out. Write a `.gitignore`:
 

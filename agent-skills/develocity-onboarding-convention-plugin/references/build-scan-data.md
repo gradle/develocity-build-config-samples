@@ -6,12 +6,12 @@ Common Custom User Data already captures CI links and job data, Git data, the OS
 
 For each item the user wants, ask:
 
-| Question                | Example answers                                                                             |
-| ----------------------- | ------------------------------------------------------------------------------------------- |
-| Name in the Build Scan  | `Team`, `Business unit`, `Cost center`                                                      |
-| Where the value is      | an environment variable, a system property, the first line of a file, a command's output, a fixed value |
-| When                    | always, CI only, local only                                                                 |
-| Searchable              | yes: a tag, a custom value and a link to all the Build Scans with that value; no: a custom value only |
+| Question               | Example answers                                                                                         |
+| ---------------------- | ------------------------------------------------------------------------------------------------------- |
+| Name in the Build Scan | `Team`, `Business unit`, `Cost center`                                                                  |
+| Where the value is     | an environment variable, a system property, the first line of a file, a command's output, a fixed value |
+| When                   | always, CI only, local only                                                                             |
+| Searchable             | yes: a tag, a custom value and a link to all the Build Scans with that value; no: a custom value only   |
 
 Offer the searchable form only for values with few distinct values (team, business unit, region). User names, emails, paths and IDs are custom values only: a tag per value floods the Build Scan list. When a value may be sensitive (a token, a password), do not capture it.
 
@@ -19,11 +19,11 @@ Offer the searchable form only for values with few distinct values (team, busine
 
 The action's class and method differ per project, the body does not:
 
-| Project | Class implements                      | Method                                  |
-| ------- | ------------------------------------- | --------------------------------------- |
-| Gradle  | `Action<BuildScanConfiguration>`      | `execute(BuildScanConfiguration buildScan)` |
-| Maven   | `Consumer<BuildScanApi>`              | `accept(BuildScanApi buildScan)`        |
-| Both    | `Consumer<BuildScanConfigurable>` in the common module | `accept(BuildScanConfigurable buildScan)` |
+| Project | Class implements                                       | Method                                      |
+| ------- | ------------------------------------------------------ | ------------------------------------------- |
+| Gradle  | `Action<BuildScanConfiguration>`                       | `execute(BuildScanConfiguration buildScan)` |
+| Maven   | `Consumer<BuildScanApi>`                               | `accept(BuildScanApi buildScan)`            |
+| Both    | `Consumer<BuildScanConfigurable>` in the common module | `accept(BuildScanConfigurable buildScan)`   |
 
 Replace the commented example and `MY_ORGANIZATION_ID_NAME` with one constant per item, and a body like this one. Gradle is shown; for the others, `buildScan` is a `BuildScanApi` or `BuildScanConfigurable`, and the server is the `Supplier<String> getDevelocityServer` field, passed as is to `Utils.captureProperty`.
 

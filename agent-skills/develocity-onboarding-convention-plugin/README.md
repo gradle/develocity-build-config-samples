@@ -28,21 +28,21 @@ server https://develocity.acme.com, GitHub Actions, published to https://repo.ac
 
 The skill asks for each one that was not given. Non-interactive, it stops and lists the missing ones.
 
-| Input                  | Default                       | Example                                                   |
-| ---------------------- | ----------------------------- | --------------------------------------------------------- |
-| Build tools            | asked                         | Gradle, Maven, or both                                    |
-| Group ID               | asked                         | `com.acme`                                                |
-| Artifact ID            | asked                         | `acme-develocity-conventions`                             |
-| Develocity URL         | asked                         | `https://develocity.acme.com`                             |
-| CI provider            | asked                         | GitHub Actions, GitLab CI, Jenkins                        |
-| CI variable            | the CI provider's             | `GITHUB_ACTIONS`                                          |
-| Extra Build Scan data  | asked                         | the team, from `ACME_TEAM`                                |
-| Publication repository | asked                         | `https://repo.acme.com/releases`                          |
-| Credential variables   | asked                         | `ACME_REPO_USERNAME`, `ACME_REPO_PASSWORD`                |
-| Repository mirrors     | the public repositories       | the organization's mirror of Maven Central                |
-| Target directory       | `./<artifact ID>`             | a path                                                    |
-| Scratch directory      | a new temporary directory     | a path, for the sample and the verification               |
-| Non-interactive        | no                            | yes                                                       |
+| Input                  | Default                   | Example                                     |
+| ---------------------- | ------------------------- | ------------------------------------------- |
+| Build tools            | asked                     | Gradle, Maven, or both                      |
+| Group ID               | asked                     | `com.acme`                                  |
+| Artifact ID            | asked                     | `acme-develocity-conventions`               |
+| Develocity URL         | asked                     | `https://develocity.acme.com`               |
+| CI provider            | asked                     | GitHub Actions, GitLab CI, Jenkins          |
+| CI variable            | the CI provider's         | `GITHUB_ACTIONS`                            |
+| Extra Build Scan data  | asked                     | the team, from `ACME_TEAM`                  |
+| Publication repository | asked                     | `https://repo.acme.com/releases`            |
+| Credential variables   | asked                     | `ACME_REPO_USERNAME`, `ACME_REPO_PASSWORD`  |
+| Repository mirrors     | the public repositories   | the organization's mirror of Maven Central  |
+| Target directory       | `./<artifact ID>`         | a path                                      |
+| Scratch directory      | a new temporary directory | a path, for the sample and the verification |
+| Non-interactive        | no                        | yes                                         |
 
 The skill never asks for a credential or an access key: the project only names the variables that hold them.
 
@@ -59,14 +59,14 @@ The skill never asks for a credential or an access key: the project only names t
 
 ## Output
 
-| Build tools | Sample                                                         | Artifacts                                                     |
-| ----------- | -------------------------------------------------------------- | ------------------------------------------------------------- |
-| Gradle      | `convention-develocity-gradle-plugin` (Gradle 5.0 and newer)   | the plugin, and its plugin marker                             |
-| Maven       | `convention-develocity-maven-extension`                        | the extension                                                 |
-| Both        | `convention-develocity-shared`                                 | a common module, the plugin and its marker, the extension     |
+| Build tools | Sample                                                       | Artifacts                                                 |
+| ----------- | ------------------------------------------------------------ | --------------------------------------------------------- |
+| Gradle      | `convention-develocity-gradle-plugin` (Gradle 5.0 and newer) | the plugin, and its plugin marker                         |
+| Maven       | `convention-develocity-maven-extension`                      | the extension                                             |
+| Both        | `convention-develocity-shared`                               | a common module, the plugin and its marker, the extension |
 
-| CI provider          | Pipelines                                  |
-| -------------------- | ------------------------------------------ |
-| GitHub Actions       | build, and release with a GitHub release   |
-| GitLab CI, Jenkins   | build, and release, not tested yet         |
-| Others               | the commands, in the project README        |
+| CI provider        | Pipelines                                |
+| ------------------ | ---------------------------------------- |
+| GitHub Actions     | build, and release with a GitHub release |
+| GitLab CI, Jenkins | build, and release, not tested yet       |
+| Others             | the commands, in the project README      |
