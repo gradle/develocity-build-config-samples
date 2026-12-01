@@ -1,0 +1,111 @@
+# Maven
+
+Manual: https://docs.develocity.ai/maven/current/maven-extension/#test_retry
+
+The retry is Surefire's and Failsafe's `rerunFailingTestsCount`: a failing test is rerun right after it fails, in the same JVM. The Develocity extension reports a test that fails, then passes, as FLAKY.
+
+## Connected to Develocity
+
+`.mvn/extensions.xml` declares `com.gradle:develocity-maven-extension` and `.mvn/develocity.xml` sets a server URL.
+`com.gradle:gradle-enterprise-maven-extension` instead is not supported.
+
+## Minimum versions
+
+- JUnit 4: any Surefire or Failsafe version
+- JUnit 5: Surefire and Failsafe 3.0.0-M4
+- Fail on flaky tests (`failOnFlakeCount`): Surefire and Failsafe 3.0.0-M6
+- TestNG: not supported by `rerunFailingTestsCount`. Skip the module and say so.
+
+The version used is the one in the effective POM, which comes from Maven's super POM when the project does not set it:
+
+```
+./mvnw -B -q help:effective-pom -Doutput=/dev/stdout | grep -A1 -E 'maven-(surefire|failsafe)-plugin</artifactId>' | grep '<version>' | sort -u
+```
+
+Below the minimum, say which version to upgrade to, and upgrade it in the parent POM's `pluginManagement` once the user agrees.
+
+## Existing retry mechanisms
+
+- `rerunFailingTestsCount` in a plugin `configuration`: a value there wins over the properties below. Remove it, or replace it with `${surefire.rerunFailingTestsCount}` (`${failsafe.rerunFailingTestsCount}` for Failsafe), so the CI profile drives it.
+- `surefire.rerunFailingTestsCount` or `failsafe.rerunFailingTestsCount` in `<properties>`: they retry local builds too. Move them to the CI profile below with the max retries.
+- `-Dsurefire.rerunFailingTestsCount=...` in the CI pipeline: remove it, the profile replaces it.
+- A JUnit `@RetryingTest` or a custom extension on specific tests: leave them alone and mention them in the pull request.
+
+## Configuration
+
+In the parent POM every module inherits from (the root `pom.xml` in most builds), add a profile activated by the CI variable:
+
+```xml
+<profiles>
+  <profile>
+    <id>ci-test-retry</id>
+    <activation>
+      <property>
+        <name>env.<CI_VAR></name>
+      </property>
+    </activation>
+    <properties>
+      <surefire.rerunFailingTestsCount>2</surefire.rerunFailingTestsCount>
+      <failsafe.rerunFailingTestsCount>2</failsafe.rerunFailingTestsCount>
+    </properties>
+  </profile>
+</profiles>
+```
+
+When fail on flaky tests is asked for, add to the same `<properties>`:
+
+```xml
+      <surefire.failOnFlakeCount>1</surefire.failOnFlakeCount>
+      <failsafe.failOnFlakeCount>1</failsafe.failOnFlakeCount>
+```
+
+Add the profile to an existing `<profiles>` block when there is one. A profile activates on a single property, so with several CI variables add one profile per variable, `ci-test-retry-<provider>`, with the same properties.
+Leave out the Failsafe properties when no module uses Failsafe.
+
+Modules that do not inherit from that parent get the profile in their own POM.
+
+## Temporary flaky test
+
+JUnit 5, in `src/test/java` of a module:
+
+```java
+package <package of the existing tests>;
+
+import static org.junit.jupiter.api.Assertions.fail;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
+import org.junit.jupiter.api.Test;
+
+class TemporaryFlakyTest {
+
+    @Test
+    void failsOnFirstAttempt() throws Exception {
+        Path marker = Paths.get("target", "temporary-flaky-test.marker");
+        if (Files.notExists(marker)) {
+            Files.createDirectories(marker.getParent());
+            Files.createFile(marker);
+            fail("Fails on the first attempt only");
+        }
+    }
+}
+```
+
+Surefire runs the tests in the module directory, so the marker lands in its `target` directory. Adapt to JUnit 4 (`org.junit.Test`, `org.junit.Assert.fail`, public class) when that is what the module uses.
+
+## Verify
+
+```
+rm -f <module>/target/temporary-flaky-test.marker
+<CI_VAR>=true ./mvnw -B -pl <module> -am test -Dtest=TemporaryFlakyTest -Dsurefire.failIfNoSpecifiedTests=false
+```
+
+Expect `Flakes: 1` in the Surefire summary and `BUILD SUCCESS` (or `BUILD FAILURE` with fail on flaky tests). The Build Scan shows the test as FLAKY.
+
+```
+rm -f <module>/target/temporary-flaky-test.marker
+env -u <CI_VAR> ./mvnw -B -pl <module> -am test -Dtest=TemporaryFlakyTest -Dsurefire.failIfNoSpecifiedTests=false
+```
+
+Expect `BUILD FAILURE`: no retry. Without `mvnw`, use `mvn`.

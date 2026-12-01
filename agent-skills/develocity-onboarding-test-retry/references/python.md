@@ -1,0 +1,64 @@
+# Python
+
+Manual: https://docs.develocity.ai/python/current/python-agent/#detecting-flaky-tests
+
+The agent (beta) reports the retries of the [pytest-retry](https://pypi.org/project/pytest-retry/) plugin. A test that fails, then passes, is FLAKY in the Build Scan and the tests API. Python tests are not in the cross-build Tests Dashboard.
+
+## Connected to Develocity
+
+The `develocity-agent` package is installed (often from `https://develocity-python-pkgs.gradle.com/develocity_agent-<version>-py3-none-any.whl` in a requirements file or `pyproject.toml`), and `.develocity.py` at the project root sets `develocity_url`.
+
+## Minimum versions
+
+Agent 0.10, pytest only. Another runner (`unittest`, `nose`) is not supported: skip and say so.
+
+Fail on flaky tests: not supported by the agent or pytest-retry. Say so when it is asked for.
+
+## Existing retry mechanisms
+
+- `pytest-rerunfailures` (`--reruns`, `@pytest.mark.flaky(reruns=...)`): Develocity does not read its reruns, and it conflicts with pytest-retry. Replace the dependency and the `--reruns` options with pytest-retry; leave `@pytest.mark.flaky` markers on specific tests and mention them in the pull request.
+- `pytest-retry` already there with `retries` in the pytest configuration or `--retries` in `addopts`: it retries local runs too. Move it to the CI-only setting below.
+
+## Configuration
+
+Add `pytest-retry`, pinned the way pytest is, where the project declares its test dependencies, next to pytest: `requirements-dev.txt`, `requirements-test.txt`, the `test`/`dev` extra or dependency group of `pyproject.toml`, `tox.ini` `deps`, ... With a lock file (`poetry.lock`, `uv.lock`, `Pipfile.lock`), add it with the project's tool (`poetry add --group dev`, `uv add --dev`, `pipenv install --dev`) and commit the lock file.
+
+Turn it on for CI only in the top-level `conftest.py`: the existing one closest to the root, else a new one in the `testpaths` directory (e.g. `tests/conftest.py`):
+
+```python
+import os
+
+
+def pytest_configure(config):
+    if "<CI_VAR>" in os.environ and not config.getoption("retries", default=0):
+        config.option.retries = 2
+```
+
+With several CI variables: `any(v in os.environ for v in ("A", "B"))`. A `--retries` given on the command line wins.
+
+## Temporary flaky test
+
+Next to the existing tests, e.g. `tests/test_temporary_flaky.py`:
+
+```python
+attempts = 0
+
+
+def test_temporary_flaky():
+    global attempts
+    attempts += 1
+    assert attempts > 1, "Fails on the first attempt only"
+```
+
+pytest-retry reruns in the same process, so a counter is enough.
+
+## Verify
+
+With the project's virtual environment active, and its dependencies installed:
+
+```
+<CI_VAR>=true python -m pytest <path to the temporary test>
+env -u <CI_VAR> python -m pytest <path to the temporary test>
+```
+
+The first passes, with the test retried once (pytest-retry prints a `retried` summary), and the agent prints a Build Scan link where the test is FLAKY. The second fails: no retry.

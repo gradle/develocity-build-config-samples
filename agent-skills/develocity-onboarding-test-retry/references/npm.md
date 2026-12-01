@@ -1,0 +1,95 @@
+# npm
+
+Manual: https://docs.develocity.ai/npm/current/npm-agent/#viewing_test_results
+
+The agent has no retry of its own: it reports the retries of the test runner. A test that fails, then passes, is FLAKY.
+
+## Connected to Develocity
+
+`@gradle-tech/develocity-agent` is a dependency, `develocity.config.js` (or `.cjs`) sets a server URL, and the runner has the Develocity reporter (`jest-reporter`, `mocha-reporter` or `cypress-reporter`). Without the reporter, no test result reaches Develocity: point to the `develocity-onboarding` skill.
+
+## Minimum versions
+
+| Runner  | Minimum version |
+| ------- | --------------- |
+| Jest    | 29.6            |
+| Mocha   | 7.0.1           |
+| Cypress | 13.17.0         |
+
+Vitest, Playwright, `node:test` and others: the agent does not capture their results, so retries would not show up in Develocity. Skip them and say so.
+
+Fail on flaky tests: none of these runners can fail a test that passes on retry. Say so when it is asked for.
+
+## Existing retry mechanisms
+
+- `jest.retryTimes(...)` in a test file or setup file, `retries` in a Mocha config or `this.retries(...)` in a test, `retries` in the Cypress config: when they apply on every build, replace them with the CI-only setting below. When they target a few known flaky tests, leave them and mention them in the pull request.
+- `jest-circus` absent and `testRunner: 'jest-jasmine2'`: `jest.retryTimes` does nothing. Skip and say so.
+
+## Configuration
+
+### Jest
+
+`jest.retryTimes` is called from a file of `setupFilesAfterEnv`. Add it to the existing one, else create `jest.retry.js` next to the Jest config and list it there (`jest.config.*` or the `jest` key of `package.json`), keeping the existing entries:
+
+```js
+if (process.env['<CI_VAR>'] !== undefined) {
+  jest.retryTimes(2, { logErrorsBeforeRetry: true });
+}
+```
+
+```js
+setupFilesAfterEnv: ['<rootDir>/jest.retry.js'],
+```
+
+In an ES module project, `jest` comes from `import { jest } from '@jest/globals';` when `injectGlobals` is off. With several CI variables: `['A', 'B'].some(v => process.env[v] !== undefined)`.
+
+### Mocha
+
+In a JavaScript config (`.mocharc.js`, `.mocharc.cjs`):
+
+```js
+retries: process.env['<CI_VAR>'] !== undefined ? 2 : 0,
+```
+
+A JSON or YAML config cannot read the environment: pass `--retries 2` where CI runs the tests, e.g. `npm test -- --retries 2` in the pipeline, and say so in the pull request.
+
+### Cypress
+
+In `cypress.config.*`:
+
+```js
+retries: {
+  runMode: process.env['<CI_VAR>'] !== undefined ? 2 : 0,
+  openMode: 0,
+},
+```
+
+## Temporary flaky test
+
+Jest or Mocha, next to the existing tests, with the same extension and module style:
+
+```js
+let attempts = 0;
+
+test('temporary flaky test', () => {
+  attempts++;
+  if (attempts === 1) {
+    throw new Error('Fails on the first attempt only');
+  }
+});
+```
+
+Mocha uses `it` instead of `test`. The runner retries in the same process, so a counter is enough. Cypress: `if (Cypress.currentRetry === 0) throw new Error(...)` in an `it` of an existing spec folder.
+
+## Verify
+
+Run the test file with the agent, as CI does:
+
+```
+<CI_VAR>=true NODE_OPTIONS='-r @gradle-tech/develocity-agent/preload' npx jest <path to the temporary test>
+env -u <CI_VAR> NODE_OPTIONS='-r @gradle-tech/develocity-agent/preload' npx jest <path to the temporary test>
+```
+
+(`npx mocha <file>`, `npx cypress run --spec <file>` for the others.)
+
+The first passes, the test retried once, and the agent prints a Build Scan link where the test is FLAKY. The second fails: no retry.
