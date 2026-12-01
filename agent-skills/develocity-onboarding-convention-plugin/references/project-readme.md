@@ -12,7 +12,7 @@ The <Organization> Develocity convention <plugin | extension | plugin and extens
 - The integration with [Develocity](<Develocity URL>)
 - Common Custom User Data [plugin](https://github.com/gradle/common-custom-user-data-gradle-plugin) and/or [extension](https://github.com/gradle/common-custom-user-data-maven-extension), which adds CI, Git and environment data to every Build Scan
 - Build Scans are published for every build. They upload in the background, except on CI, where `<CI_VAR>` is set.
-- The local build cache is on. The remote build cache on <Develocity URL> is read by every build, and written by CI builds only.
+- The local build cache, and the remote build cache on <Develocity URL>, read by every build and written by CI builds only.<For Gradle: Gradle builds use them once they set `org.gradle.caching=true`, see below.>
 - <one line per extra Build Scan item: name, source, when, searchable or not>
 - Per-build adjustments in an optional `develocity.properties`, see below
 
@@ -38,6 +38,12 @@ plugins {
 ```
 
 <When the publication repository needs credentials to read, show the `credentials` block with the variables builds use. GitHub Packages always does: a token with `read:packages`, even for public packages.>
+
+Turn the build cache on in `gradle.properties`, which the plugin cannot do itself:
+
+```properties
+org.gradle.caching=true
+```
 
 For Gradle 5, apply it in the root `build.gradle(.kts)` instead, with a static version (`1.0.0`).
 
@@ -72,7 +78,7 @@ Remove any `develocity-maven-extension`, `gradle-enterprise-maven-extension` or 
 A build can adjust the conventions with a `develocity.properties` file at its root, next to `settings.gradle(.kts)` or the top-level `pom.xml`. Every key is optional:
 
 ```properties
-# Build caching, both on by default
+# Build caching, both on by default<, for Gradle once org.gradle.caching=true>
 localCacheEnabled=true
 remoteCacheEnabled=true
 

@@ -60,11 +60,11 @@ In `<artifact ID>-common/.../DevelocityConventions.java`, shared by the plugin a
 - `develocity.setServer("<Develocity URL>");`
 - `isCi()`: `return context.environmentVariable("<CI_VAR>").isPresent();`. With several variables, `||` them.
 
-Keep the rest: Build Scans upload in the background except on CI, and the remote build cache is read everywhere and written on CI only.
+Keep the rest: Build Scans upload in the background except on CI, and the remote build cache is read everywhere and written on CI only. A Gradle build uses the caches only with `org.gradle.caching=true` in its `gradle.properties`: the plugin configures them, but cannot turn caching on.
 
 ## Example builds
 
-- `examples/gradle/settings.gradle.kts`: `id("<group ID>.<plugin name>") version "1.+"`, with `mavenLocal()` first in `pluginManagement.repositories`. Add `src/main/java/example/Example.java` (`package example; public class Example {}`), so the build has a cacheable task.
+- `examples/gradle/settings.gradle.kts`: `id("<group ID>.<plugin name>") version "1.+"`, with `mavenLocal()` first in `pluginManagement.repositories`. Add `gradle.properties` with `org.gradle.caching=true`, and `src/main/java/example/Example.java` (`package example; public class Example {}`), so the build has a cacheable task.
 - `examples/maven/.mvn/extensions.xml`: `<groupId><group ID></groupId>`, `<artifactId><artifact ID>-maven-extension</artifactId>`, `<version>(,2.0.0)</version>`. `examples/maven/pom.xml`: `<groupId><group ID>.example</groupId>`, `<artifactId>example-build</artifactId>`, `<name><Organization> Develocity convention extension example</name>`, and add the same `Example.java` under `src/main/java/example/`.
 
 ## Verify
@@ -77,8 +77,8 @@ Then run each example as `references/gradle.md` and `references/maven.md` show, 
 
 ```bash
 cd examples/gradle
-env -u <CI_VAR> <item variables> ./gradlew build --build-cache --rerun-tasks -Dmaven.repo.local=<scratch dir>/m2 <item system properties>
-<CI_VAR>=true <item variables> ./gradlew build --build-cache --rerun-tasks -Dmaven.repo.local=<scratch dir>/m2 <item system properties>
+env -u <CI_VAR> <item variables> ./gradlew build --rerun-tasks -Dmaven.repo.local=<scratch dir>/m2 <item system properties>
+<CI_VAR>=true <item variables> ./gradlew build --rerun-tasks -Dmaven.repo.local=<scratch dir>/m2 <item system properties>
 cd ../maven
 env -u <CI_VAR> <item variables> ./mvnw -B clean verify -Dmaven.repo.local=<scratch dir>/m2 <item system properties>
 <CI_VAR>=true <item variables> ./mvnw -B clean verify -Dmaven.repo.local=<scratch dir>/m2 -Ddevelocity.cache.local.enabled=false <item system properties>

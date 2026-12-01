@@ -3,7 +3,7 @@
 A build that applies the convention plugin or extension can adjust it with an optional `develocity.properties` file at its root, next to `settings.gradle(.kts)` or the top-level `pom.xml`. Without the file, the conventions apply as they are.
 
 ```properties
-# Build caching, both on by default
+# Build caching, both on by default (Gradle builds also need org.gradle.caching=true)
 localCacheEnabled=true
 remoteCacheEnabled=true
 

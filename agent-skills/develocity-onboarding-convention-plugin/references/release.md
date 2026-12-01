@@ -25,7 +25,7 @@ Semantic versioning: a new minor or patch version must not break a build that ap
 - The integration with [Develocity](<Develocity URL>)
 - Common Custom User Data [plugin](https://github.com/gradle/common-custom-user-data-gradle-plugin) and/or [extension](https://github.com/gradle/common-custom-user-data-maven-extension)
 - Build Scans upload in the background, except on CI.
-- The remote build cache is read by every build, and written by CI builds only.
+- The remote build cache is read by every build, and written by CI builds only<, for Gradle builds that set org.gradle.caching=true>.
 - <one line per extra Build Scan item, e.g. Captures the team from `ACME_TEAM`, as a searchable value.>
 - An optional `develocity.properties` at the root of a build turns the local or remote cache off, adds tags, and sets the Develocity project.
 ```
