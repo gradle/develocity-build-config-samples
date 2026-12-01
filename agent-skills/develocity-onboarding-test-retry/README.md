@@ -1,8 +1,7 @@
 # develocity-onboarding-test-retry
 
 An agent skill, in the [Agent Skills](https://agentskills.io) format, that enables test retry on a
-project already connected to Develocity, and opens a pull request. A test that fails, then passes on
-retry, shows up as flaky in Develocity.
+project, and opens a pull request. A test that fails, then passes on retry, shows up as flaky in Develocity.
 
 Gradle, Maven, sbt, npm (Jest, Mocha, Cypress), Python (pytest), Bazel.
 
@@ -27,7 +26,7 @@ Enable test retry on https://github.com/acme/widget, with 3 retries, failing the
 
 ## Inputs
 
-All optional. The skill shows a short summary of the values it will use and lets you change them before anything is changed. Non-interactive, it shows them and goes on without asking, and stops before pushing anything.
+All optional. Non-interactive, the skill never asks, and stops before pushing anything.
 
 | Input                | Default                                                        | Example                                                   |
 | -------------------- | -------------------------------------------------------------- | --------------------------------------------------------- |
@@ -44,9 +43,8 @@ All optional. The skill shows a short summary of the values it will use and lets
 2. Check each build is connected to Develocity, with versions that support retries
 3. Find retry mechanisms the build already has (`org.gradle.test-retry`, Surefire's `rerunFailingTestsCount`, `pytest-rerunfailures`, ...) and offer to replace them
 4. Pick the CI condition, so retries only happen on CI
-5. Show the inputs
-6. Configure every test task where the project already configures its tests (convention plugin, parent POM, ...), then check it with a temporary flaky test: retried and flaky on CI, not retried locally. The test is deleted afterwards
-7. Open the pull request, once you have seen it
+5. Configure every test task where the project already configures its tests (convention plugin, parent POM, ...), then check it with a temporary flaky test: retried and flaky on CI, not retried locally. The test is deleted afterwards
+6. Open the pull request, once you have seen it
 
 ## Output
 

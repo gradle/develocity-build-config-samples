@@ -36,12 +36,11 @@ When non-interactive, never ask the user or wait for an answer. Wherever the ste
 - Step 1: configure every build tool detected.
 - Step 3: replace an existing retry mechanism as described in `references/<tool>.md`, and say so in the pull request.
 - Step 4: when no CI provider is found, use `CI` and say in the pull request that it is a guess.
-- Step 5: show the values, then go on.
-- Step 7: commit on a new local branch, with the pull request title as the commit subject and the description as its body. Show the diff, branch, title and description, then stop: push nothing and create no pull request.
+- Step 6: commit on a new local branch, with the pull request title as the commit subject and the description as its body. Show the diff, branch, title and description, then stop: push nothing and create no pull request.
 
 ## 1. Detect the build tools
 
-If a Git URL was given, clone it into a scratch directory and work there. If a folder was given, work in it, but look up to the repository root for the CI pipelines (step 4) and the contribution rules (step 7).
+If a Git URL was given, clone it into a scratch directory and work there. If a folder was given, work in it, but look up to the repository root for the CI pipelines (step 4) and the contribution rules (step 6).
 
 Look for these markers at the root, then in sub-directories (skip `node_modules`, `build`, `target`, `bazel-*`, `.venv` and other generated directories):
 
@@ -60,14 +59,14 @@ Tell the user which build tools were found, where, and by which marker. Unless n
 
 ## 2. Check the requirements
 
-For each build, inspect the code and skip the build, saying why, if any of these is true:
+For each build tool, inspect the code and skip the build tool, saying why, if any of these is true:
 
 - It is not connected to Develocity (see `references/<tool>.md`). Point to the `develocity-onboarding` skill.
 - It uses the Gradle Enterprise plugin or extension instead of Develocity.
 - The plugin, extension, agent or test framework is below the minimum version in `references/<tool>.md`. Say which upgrade would unblock it.
 - It has no tests.
 
-Stop when no build is left.
+Stop when no build tool is left.
 
 ## 3. Existing retry mechanisms
 
@@ -84,24 +83,11 @@ When no provider can be identified, ask the user. Fall back to `CI` when they do
 
 From here on, `<CI_VAR>` stands for that check. Test for presence, never for a value.
 
-## 5. Share the inputs
+## 5. Configure and verify
 
-After a horizontal rule (`---`), show exactly:
+For each build tool:
 
-```
-- Build tools: <tool (path)>, ...
-- Retrying failed tests up to <max retries> times, on CI only (<CI_VAR>, `--config=ci` for Bazel)
-- A test that passes on retry <passes | fails> the build
-```
-
-Add a line per existing retry mechanism replaced, and per build or module skipped with the reason (e.g. TestNG under Maven).
-Unless non-interactive, let the user change these values before going on.
-
-## 6. Configure and verify
-
-For each build:
-
-### 6.1 Configure
+### 5.1 Configure
 
 Apply the configuration from `references/<tool>.md` with the inputs.
 
@@ -117,7 +103,7 @@ Keep the diff minimal: configure each build once, in the one shared place that r
 Configure every test task, goal or target, not only the default one, e.g. Gradle `integrationTest` and Maven Failsafe too.
 When fail on flaky tests is asked for and `references/<tool>.md` says the tool cannot do it, tell the user, and say so in the pull request.
 
-### 6.2 Verify
+### 5.2 Verify
 
 Prove the retry works with a temporary flaky test: it fails on its first attempt and passes on the next, as shown in `references/<tool>.md`. Put one next to the existing tests, in their language and framework, for each kind of test task (e.g. Gradle `test` and `integrationTest`, Surefire and Failsafe) and each test framework the build uses, one module each.
 
@@ -139,7 +125,7 @@ Then, before moving to the next build, delete the temporary test, its marker and
 
 Finally, run the build's usual test command once with `<CI_VAR>` set and once without (e.g. `./gradlew check`, `./mvnw verify`): both pass.
 
-## 7. Pull request
+## 6. Pull request
 
 Never commit on the default or integration branch. Use the repository's branch naming, else `enable-test-retry` (`enable-test-retry-<folder>` for a folder input). Title, also the commit subject: `Enable test retry on CI to detect flaky tests`. Read the target's pull request template, `CONTRIBUTING.md` and `AI_POLICY.md` first, and follow them: title linting, a tracker, a DCO sign-off (`git commit -s`). When they ask for a tracking reference and none was given, offer to file one, show its title and body, and wait.
 
