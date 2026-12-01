@@ -24,7 +24,6 @@ The snippets in `references/` are examples: never copy their comments into the p
 | Max retries          | 2                                                              | N (retries after the first failure, not attempts)                |
 | Fail on flaky tests  | no: a test that passes on retry passes the build               | yes                                                              |
 | CI condition         | the one the Develocity configuration already uses, else step 4 | `GITHUB_ACTIONS`                                                 |
-| Tracking reference   | none                                                           | an issue or ticket the pull request must cite                    |
 | Non-interactive      | no                                                             | yes (never asks, see Non-interactive mode)                       |
 
 Retries only happen on CI. A local build runs each test once, as before.
@@ -129,7 +128,7 @@ Finally, run the build's usual test command once the CI way and once the local w
 
 ## 6. Pull request
 
-Never commit on the default or integration branch. Use the repository's branch naming, else `enable-test-retry` (`enable-test-retry-<folder>` for a folder input). Title, also the commit subject: `Enable test retry on CI to detect flaky tests`. Read the target's pull request template, `CONTRIBUTING.md` and `AI_POLICY.md` first, and follow them: title linting, a tracker, a DCO sign-off (`git commit -s`). When they ask for a tracking reference and none was given, offer to file one, show its title and body, and wait.
+Never commit on the default or integration branch. Use the repository's branch naming, else `enable-test-retry` (`enable-test-retry-<folder>` for a folder input). Title, also the commit subject: `Enable test retry on CI to detect flaky tests`. Read the target's pull request template, `CONTRIBUTING.md` and `AI_POLICY.md` first, and follow them, e.g. title linting or a DCO sign-off (`git commit -s`).
 
 Keep the description short:
 

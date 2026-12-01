@@ -72,7 +72,7 @@ bazel test --config=ci --test_env=TEMPORARY_FLAKY_TEST_MARKER=<scratch dir>/temp
 bazel test //<package>:temporary_flaky_test
 ```
 
-`<scratch dir>` is any absolute directory the test can write to. The first passes, with the target `FLAKY, failed in 1 out of 2`. The second fails with `FAILED in <time>`, with no `out of` and no `test_attempts/attempt_<n>.log`: no retry.
+`<scratch dir>` is any absolute directory the test can write to. The first passes, with the target `FLAKY, failed in 1 out of 2`. The second fails with `FAILED in <time>` on the target line, not `FAILED in <n> out of <n>`, and no `test_attempts/` directory: no retry. The `Executed 1 out of 1 test` summary is printed either way.
 `bazel-testlogs/<package>/temporary_flaky_test/test_attempts/` keeps the log of the failed attempt. Bazel prints the Build Scan link even when the upload fails: add `--bes_upload_mode=wait_for_upload_complete` to see upload errors.
 Locally, the Build Scan is published only when the developer's own git-ignored `develocity.bazelrc` holds the `--bes_header`. Never write or pass the key yourself: without that file, verify from the console only, and say in the pull request that the link was printed but the upload is not confirmed.
 Remove the target, its script, and any `rules_shell` dependency added for it.
