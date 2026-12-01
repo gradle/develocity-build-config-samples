@@ -81,7 +81,7 @@ env -u <CI_VAR> <item variables> ./gradlew build --build-cache --rerun-tasks -Dm
 <CI_VAR>=true <item variables> ./gradlew build --build-cache --rerun-tasks -Dmaven.repo.local=<scratch dir>/m2 <item system properties>
 cd ../maven
 env -u <CI_VAR> <item variables> ./mvnw -B clean verify -Dmaven.repo.local=<scratch dir>/m2 <item system properties>
-<CI_VAR>=true <item variables> ./mvnw -B clean verify -Dmaven.repo.local=<scratch dir>/m2 <item system properties>
+<CI_VAR>=true <item variables> ./mvnw -B clean verify -Dmaven.repo.local=<scratch dir>/m2 -Ddevelocity.cache.local.enabled=false <item system properties>
 ```
 
 Expect what `references/gradle.md` and `references/maven.md` describe for their example.

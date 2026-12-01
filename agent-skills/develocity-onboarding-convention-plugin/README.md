@@ -41,6 +41,7 @@ The skill asks for each one that was not given. Non-interactive, it stops and li
 | Credential variables   | asked                         | `ACME_REPO_USERNAME`, `ACME_REPO_PASSWORD`                |
 | Repository mirrors     | the public repositories       | the organization's mirror of Maven Central                |
 | Target directory       | `./<artifact ID>`             | a path                                                    |
+| Scratch directory      | a new temporary directory     | a path, for the sample and the verification               |
 | Non-interactive        | no                            | yes                                                       |
 
 The skill never asks for a credential or an access key: the project only names the variables that hold them.
@@ -53,7 +54,7 @@ The skill never asks for a credential or an access key: the project only names t
 4. Add the extra Build Scan data
 5. Add publishing, the version `1.0.0`, `CHANGELOG.md` and `release.sh`
 6. Add the build and release pipelines, and the README
-7. Build it, publish it to a scratch local repository, and run the example builds the CI way and the local way
+7. Build it, publish it to a scratch local repository, and run the example builds the local way and the CI way
 8. Commit it in a new Git repository, and explain how to push and release it
 
 ## Output

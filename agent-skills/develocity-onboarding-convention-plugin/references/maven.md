@@ -54,7 +54,7 @@ Keep the rest: Build Scans upload in the background except on CI, and the remote
 ./mvnw -B install -Dmaven.repo.local=<scratch dir>/m2
 cd examples/maven
 env -u <CI_VAR> <item variables> ./mvnw -B clean verify -Dmaven.repo.local=<scratch dir>/m2 <item system properties>
-<CI_VAR>=true <item variables> ./mvnw -B clean verify -Dmaven.repo.local=<scratch dir>/m2 <item system properties>
+<CI_VAR>=true <item variables> ./mvnw -B clean verify -Dmaven.repo.local=<scratch dir>/m2 -Ddevelocity.cache.local.enabled=false <item system properties>
 ```
 
-The local run goes first: run after the CI run, it would take every goal from the local cache, and a missing store attempt would prove nothing. Expect the Build Scan lines of SKILL.md step 7 in both runs, and on the CI run only `[WARNING] Could not store entry ... in remote build cache: Storing entry at '<Develocity URL>/cache/...'`. When the developer may write to the cache, the store succeeds without a warning: check the remote cache stores in the CI run's Build Scan instead.
+The local run goes first, and the CI run turns the local build cache off: a goal taken from the local cache is never stored remotely, so the store attempt would not show. Expect the Build Scan lines of SKILL.md step 7 in both runs, and on the CI run only `[WARNING] Could not store entry ... in remote build cache: Storing entry at '<Develocity URL>/cache/...'`. When the developer may write to the cache, the store succeeds without a warning: check the remote cache stores in the CI run's Build Scan instead.

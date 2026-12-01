@@ -8,7 +8,7 @@ One place holds the version, starting at `1.0.0`:
 
 | Project        | Where                                   |
 | -------------- | --------------------------------------- |
-| Gradle, both   | `gradle.properties`, first line: `version=1.0.0` |
+| Gradle, both   | `gradle.properties`: `version=1.0.0`    |
 | Maven          | `pom.xml`: `<version>1.0.0</version>`   |
 
 Semantic versioning: a new minor or patch version must not break a build that applies it; a breaking change is a new major version, and the builds move to `2.+` or `(,3.0.0)` when they are ready.

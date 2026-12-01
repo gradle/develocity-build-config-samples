@@ -93,7 +93,7 @@ mvnw text eol=lf
 
 Apply `references/<gradle | maven | shared>.md`: the group and artifact IDs, the Java package, the plugin ID, the Develocity URL, the CI variable and the repository mirrors.
 
-Every `CHANGE ME` comment of the sample is a decision: make it with the inputs, then remove the comment. Keep the sample's other comments, except the class Javadoc that calls it "an example": make it `Applies and configures the Develocity <Gradle plugin | Maven extension> for <Organization>.`
+Every `CHANGE ME` comment of the sample is a decision: make it with the inputs, then remove the comment. Keep the sample's other comments, except the class Javadoc that calls it "an example": make it `Applies and configures the Develocity <Gradle plugin | Maven extension> for <Organization>.` In the plugin's error messages, "the Convention Develocity plugin" becomes "the <Organization> Develocity convention plugin".
 
 ## 4. Extra Build Scan data
 
@@ -109,7 +109,7 @@ Add the build and release pipelines of the CI provider from `references/ci-pipel
 
 ## 7. Verify
 
-Pass `-Dmaven.repo.local=<scratch dir>/m2` to every command below, including the examples, so the project's artifacts stay out of the user's `~/.m2/repository`. The Develocity extension still uses `~/.m2/.develocity`, where it reads the developer's access key and keeps its local build cache.
+Pass `-Dmaven.repo.local=<scratch dir>/m2` to every command below, including the examples, so the project's artifacts stay out of the user's `~/.m2/repository`. The Develocity extension still uses `~/.m2/.develocity`, where it reads the developer's access key and keeps its local build cache, and the Maven wrapper installs Maven in `~/.m2/wrapper/dists`.
 
 1. Build and publish locally, as the reference shows. Both must pass.
 2. Run each example build the local way (no `<CI_VAR>`), then the CI way (`<CI_VAR>` set), with the commands of the reference. Set each extra Build Scan item's environment variable or system property to a sample value, e.g. `ACME_TEAM=verify`. Expect:
@@ -121,7 +121,7 @@ Pass `-Dmaven.repo.local=<scratch dir>/m2` to every command below, including the
 
 When a step fails, fix the project and run it again. Never pass an access key on the command line, and never print one.
 
-Then stop the Gradle daemon (`./gradlew --stop`), remove the build outputs (`build/`, `.gradle/`, `.kotlin/`, `target/`, `.mvn/.develocity/`, at the root, in the modules and in `examples/*`), run `git init -b main`, and commit everything with the message `Create the <artifact ID> Develocity convention plugin` (`extension` for Maven, `plugin and extension` for both). Check `git status` is clean and that no build output, `release-notes.md` or credential was committed.
+Then stop the Gradle daemon (`./gradlew --stop`), remove the build outputs (`build/`, `.gradle/`, `.kotlin/`, `target/`, `.mvn/.develocity/`, at the root, in the modules, in `buildSrc/` and in `examples/*`), run `git init -b main`, and commit everything with the message `Create the <artifact ID> Develocity convention plugin` (`extension` for Maven, `plugin and extension` for both). Check `git status` is clean and that no build output, `release-notes.md` or credential was committed.
 
 ## 8. Hand over
 

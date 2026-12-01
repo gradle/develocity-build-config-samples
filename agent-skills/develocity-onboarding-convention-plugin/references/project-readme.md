@@ -58,6 +58,8 @@ Maven 3.3.1 or newer. In `.mvn/extensions.xml`:
 
 Maven resolves core extensions from the plugin repositories: <publication repository> must be one, in `settings.xml` or through the organization's mirror.
 
+<When the publication repository needs credentials to read, show the `settings.xml` `<server>` whose `<id>` matches the repository's, with the variables builds use. GitHub Packages always does: a token with `read:packages`.>
+
 Remove any `develocity-maven-extension`, `gradle-enterprise-maven-extension` or `common-custom-user-data-maven-extension` from `.mvn/extensions.xml`, and `.mvn/develocity.xml`: the convention extension replaces them.
 
 ### Versions
