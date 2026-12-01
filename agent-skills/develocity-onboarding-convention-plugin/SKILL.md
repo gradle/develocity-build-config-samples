@@ -23,11 +23,12 @@ The result is a new local Git repository with one commit. The skill never pushes
 | Develocity URL         | asked                                                | `https://develocity.acme.com`                                           |
 | CI provider            | asked                                                | GitHub Actions, GitLab CI, Jenkins                                      |
 | CI variable            | the CI provider's, from `references/ci-providers.md` | `GITHUB_ACTIONS`                                                        |
-| Extra Build Scan data  | asked                                                | team from `ACME_TEAM`, cost center from a system property               |
+| Extra Build Scan data  | asked (none, non-interactive)                        | team from `ACME_TEAM`, cost center from a system property               |
 | Publication repository | asked                                                | `https://repo.acme.com/artifactory/libs-release-local`                  |
 | Credential variables   | asked                                                | `ACME_REPO_USERNAME`, `ACME_REPO_PASSWORD`                              |
 | Repository mirrors     | the public repositories                              | the organization's mirror of Maven Central and the Gradle Plugin Portal |
 | Target directory       | `./<artifact ID>`                                    | a path                                                                  |
+| Scratch directory      | a new temporary directory                            | a path, for the sample and the verification                             |
 | Non-interactive        | no                                                   | yes (never asks, see Non-interactive mode)                              |
 
 Never ask for, read or write a credential or an access key: the project only names the variables that hold them, and CI supplies them.
@@ -57,28 +58,42 @@ The names used everywhere below:
 | Name                | Gradle                                   | Maven                                   | Both                                               |
 | ------------------- | ---------------------------------------- | --------------------------------------- | -------------------------------------------------- |
 | `<package>`         | the group ID                             | the group ID                            | the group ID                                       |
-| Gradle plugin ID    | `<group ID>.<artifact ID>`               |                                         | `<group ID>.<artifact ID>`                         |
+| Gradle plugin ID    | `<group ID>.<plugin name>`               |                                         | `<group ID>.<plugin name>`                         |
 | Artifacts           | `<artifact ID>`, and the plugin marker   | `<artifact ID>`                         | `<artifact ID>-common`, `<artifact ID>-gradle-plugin`, `<artifact ID>-maven-extension` |
+| `<Maven artifact ID>` |                                        | `<artifact ID>`                         | `<artifact ID>-maven-extension`                    |
 | Reference           | `references/gradle.md`                   | `references/maven.md`                   | `references/shared.md`                             |
+
+`<plugin name>` is the artifact ID without a leading `<last part of the group ID>-`, so the plugin ID does not repeat it: `com.acme` and `acme-develocity-conventions` give `com.acme.develocity-conventions`. `<Organization>` is the last part of the group ID, capitalized (`Acme`), unless the user named it.
 
 ## 2. Fetch the sample
 
 Download `main` once, and extract only the sample directory the reference names:
 
 ```bash
+set -o pipefail
 mkdir -p <scratch dir>/samples
 curl -sSfL https://codeload.github.com/gradle/develocity-build-config-samples/tar.gz/refs/heads/main \
   | tar -xz -C <scratch dir>/samples --strip-components=1 \
     develocity-build-config-samples-main/<sample directory>
 ```
 
-Copy the files into the target directory as the reference says. Keep the wrapper files (`gradlew`, `gradle/wrapper/`, `mvnw`, `.mvn/wrapper/`) and their executable bit.
+Copy the files into the target directory as the reference says. Keep the wrapper files (`gradlew`, `gradle/wrapper/`, `mvnw`, `.mvn/wrapper/`) and their executable bit. Write a `.gitattributes`, so the Windows scripts keep their line endings whatever the committer's Git settings:
+
+```
+* text=auto
+*.bat text eol=crlf
+*.cmd text eol=crlf
+gradlew text eol=lf
+mvnw text eol=lf
+*.sh text eol=lf
+*.jar binary
+```
 
 ## 3. Name and configure
 
 Apply `references/<gradle | maven | shared>.md`: the group and artifact IDs, the Java package, the plugin ID, the Develocity URL, the CI variable and the repository mirrors.
 
-Every `CHANGE ME` comment of the sample is a decision: make it with the inputs, then remove the comment. Keep the sample's other comments.
+Every `CHANGE ME` comment of the sample is a decision: make it with the inputs, then remove the comment. Keep the sample's other comments, except the class Javadoc that calls it "an example": make it `Applies and configures the Develocity <Gradle plugin | Maven extension> for <Organization>.`
 
 ## 4. Extra Build Scan data
 
@@ -94,19 +109,19 @@ Add the build and release pipelines of the CI provider from `references/ci-pipel
 
 ## 7. Verify
 
-Use a scratch local repository, so nothing lands in the user's `~/.m2`: pass `-Dmaven.repo.local=<scratch dir>/m2` to every command below, including the examples.
+Pass `-Dmaven.repo.local=<scratch dir>/m2` to every command below, including the examples, so the project's artifacts stay out of the user's `~/.m2/repository`. The Develocity extension still uses `~/.m2/.develocity`, where it reads the developer's access key and keeps its local build cache.
 
 1. Build and publish locally, as the reference shows. Both must pass.
-2. Run each example build the CI way (`<CI_VAR>` set) and the local way (no `<CI_VAR>`), with the commands of the reference. Expect:
+2. Run each example build the local way (no `<CI_VAR>`), then the CI way (`<CI_VAR>` set), with the commands of the reference. Set each extra Build Scan item's environment variable or system property to a sample value, e.g. `ACME_TEAM=verify`. Expect:
    - both ways: `Publishing Build Scan to Develocity...` and a Build Scan link on the Develocity URL, which proves the plugin or extension is applied and points at the right server. The link is published only when the developer has an access key for that server; without one, the upload error names the server, which proves the same.
-   - CI way only: a remote build cache store attempt on `<Develocity URL>/cache/`, e.g. `Could not store entry ... response status 403` when the developer may not write to the cache, which proves the CI variable is read.
-3. Check the extra Build Scan data: with an access key, open the Build Scan and check the values; without one, say they were not checked.
+   - CI way only: a remote build cache store attempt on `<Develocity URL>/cache/`, e.g. `Could not store entry ... response status 403` followed by `The remote build cache was disabled during the build due to errors.` when the developer may not write to the cache, which proves the CI variable is read. When the developer may write to it, the store succeeds silently: the Build Scan shows it.
+3. The extra Build Scan data is for the user to check: give them the Build Scan links of both runs, and what each should show (e.g. `Team=verify`, a tag and a link on both; `Cost center` on the local one only). A file or command source the machine does not have shows nothing: say so.
 4. The release checks of `references/release.md`.
 5. No sample leftovers: `grep -rIl -E 'myorg|CHANGE ME|develocity-samples' <target directory>` finds nothing.
 
 When a step fails, fix the project and run it again. Never pass an access key on the command line, and never print one.
 
-Then remove the build outputs, run `git init -b main`, and commit everything with the message `Create the <artifact ID> Develocity convention plugin` (`extension` for Maven, `plugin and extension` for both). Check `git status` is clean and that no build output, `release-notes.md` or credential was committed.
+Then stop the Gradle daemon (`./gradlew --stop`), remove the build outputs (`build/`, `.gradle/`, `.kotlin/`, `target/`, `.mvn/.develocity/`, at the root, in the modules and in `examples/*`), run `git init -b main`, and commit everything with the message `Create the <artifact ID> Develocity convention plugin` (`extension` for Maven, `plugin and extension` for both). Check `git status` is clean and that no build output, `release-notes.md` or credential was committed.
 
 ## 8. Hand over
 

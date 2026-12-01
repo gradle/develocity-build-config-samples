@@ -9,9 +9,9 @@ The Gradle wrapper needs JDK 17 or newer to run. The sample compiles for Java 8 
 
 | Project | Build                                     | Examples                                                                 |
 | ------- | ----------------------------------------- | ------------------------------------------------------------------------ |
-| Gradle  | `./gradlew build publishToMavenLocal`     | `cd examples/gradle && ./gradlew build`                                  |
-| Maven   | `./mvnw -B install`                       | `cd examples/maven && ./mvnw -B verify`                                  |
-| Both    | `./gradlew build publishToMavenLocal`     | both of the above                                                        |
+| Gradle  | `./gradlew build publishToMavenLocal`     | `(cd examples/gradle && ./gradlew build)`                                |
+| Maven   | `./mvnw -B install`                       | `(cd examples/maven && ./mvnw -B verify)`                                |
+| Both    | `./gradlew build publishToMavenLocal`     | `(cd examples/gradle && ./gradlew build)`, then `(cd examples/maven && ./mvnw -B verify)` |
 
 The example builds publish Build Scans to the Develocity server. Without an access key on the agent, the upload fails with a warning and the build still passes. With `DEVELOCITY_ACCESS_KEY` as a CI secret, add it to the build pipeline's environment.
 
@@ -45,7 +45,7 @@ jobs:
         run: <examples command>
 ```
 
-With Gradle, add `gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6` after `setup-java`, for its caching. For both, one step per example build.
+With Gradle, add `gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6` after `setup-java`, in both workflows, for its caching. For both, one step per example build.
 
 `.github/workflows/release.yml`:
 
@@ -110,6 +110,8 @@ release:
       when: manual
   variables:
     GIT_DEPTH: 0
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq git
   script:
     - ./release.sh
     - echo "RELEASE_VERSION=$(cat release-version.txt)" > release.env

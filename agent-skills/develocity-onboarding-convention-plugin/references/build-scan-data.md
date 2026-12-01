@@ -25,7 +25,9 @@ The action's class and method differ per project, the body does not:
 | Maven   | `Consumer<BuildScanApi>`              | `accept(BuildScanApi buildScan)`        |
 | Both    | `Consumer<BuildScanConfigurable>` in the common module | `accept(BuildScanConfigurable buildScan)` |
 
-Replace the commented example and `MY_ORGANIZATION_ID_NAME` with one constant per item, and a body like this one (Gradle shown; for the others, the type of `buildScan` and the server field `getDevelocityServer` change):
+Replace the commented example and `MY_ORGANIZATION_ID_NAME` with one constant per item, and a body like this one. Gradle is shown; for the others, `buildScan` is a `BuildScanApi` or `BuildScanConfigurable`, and the server is the `Supplier<String> getDevelocityServer` field, passed as is to `Utils.captureProperty`.
+
+For an item captured on CI or locally only, pass the CI flag to the action's constructor, from where it is created: `new CaptureOrganizationalMetadataAction(develocityServer, isCi())`, and keep it in a `private final boolean ci` field. Do not read `<CI_VAR>` again in the action.
 
 ```java
     private static final String TEAM = "Team";
@@ -34,7 +36,7 @@ Replace the commented example and `MY_ORGANIZATION_ID_NAME` with one constant pe
     @Override
     public void execute(BuildScanConfiguration buildScan) {
         capture(buildScan, TEAM, System.getenv("ACME_TEAM"), true);
-        if (System.getenv("<CI_VAR>") == null) {
+        if (!ci) {
             capture(buildScan, COST_CENTER, System.getProperty("acme.costCenter"), false);
         }
     }
@@ -88,7 +90,7 @@ A command's output, with a timeout so a hanging command never holds the build:
     }
 ```
 
-Add only the helpers the items use, and the imports they need instead of the qualified names. When the user has no item, remove the commented example and leave `execute`/`accept` empty, with a one-line comment pointing to the README section on adding Build Scan data.
+Add only the helpers the items use, and the imports they need instead of the qualified names. Keep `Utils.capturePropertyError` only when an item reports its errors with it; else remove it. When the user has no item, remove the commented example and leave `execute`/`accept` empty, with a one-line comment pointing to the README section on adding Build Scan data.
 
 ## README
 

@@ -26,7 +26,6 @@ release-version.txt
 
 - `pom.xml`: `<groupId><group ID></groupId>`, `<artifactId><artifact ID></artifactId>`, `<name><Organization> Develocity convention extension</name>`, `<description>Applies and configures the Develocity Maven extension for <Organization></description>`. Keep `<version>1.0.0</version>`.
 
-  `<Organization>` is the last part of the group ID, capitalized (`com.acme` gives `Acme`), unless the user named it.
 - `pom.xml`: remove the `release` profile. It signs with a GPG key and uses the Maven Release Plugin, which pushes commits and tags: `references/release.md` replaces both.
 - `src/main/resources/META-INF/plexus/components.xml`: `<implementation><package>.ConventionDevelocityListener</implementation>` and `<description>Configures the Develocity Maven extension for <Organization></description>`.
 - Java sources: move `src/main/java/com/myorg/` to `src/main/java/<package as a path>/`, and set `package <package>;` in each file.
@@ -46,15 +45,16 @@ Keep the rest: Build Scans upload in the background except on CI, and the remote
 `examples/maven/` shows how a build applies the extension, and the pipelines and the verification use it.
 
 - `.mvn/extensions.xml`: `<groupId><group ID></groupId>`, `<artifactId><artifact ID></artifactId>`, `<version>(,2.0.0)</version>`.
-- `pom.xml`: `<groupId><group ID>.example</groupId>`, `<artifactId>example-build</artifactId>`.
+- `pom.xml`: `<groupId><group ID>.example</groupId>`, `<artifactId>example-build</artifactId>`, `<name><Organization> Develocity convention extension example</name>`.
+- Add `src/main/java/example/Example.java` (`package example; public class Example {}`), so the build compiles something the cache can store.
 
 ## Verify
 
 ```bash
 ./mvnw -B install -Dmaven.repo.local=<scratch dir>/m2
 cd examples/maven
-<CI_VAR>=true ./mvnw -B clean verify -Dmaven.repo.local=<scratch dir>/m2
-env -u <CI_VAR> ./mvnw -B clean verify -Dmaven.repo.local=<scratch dir>/m2
+env -u <CI_VAR> <item variables> ./mvnw -B clean verify -Dmaven.repo.local=<scratch dir>/m2 <item system properties>
+<CI_VAR>=true <item variables> ./mvnw -B clean verify -Dmaven.repo.local=<scratch dir>/m2 <item system properties>
 ```
 
-Expect the lines of SKILL.md step 7 in both runs, and on the CI run only `[WARNING] Could not store entry ... in remote build cache: Storing entry at '<Develocity URL>/cache/...'`. When the developer may write to the cache, the store succeeds without a warning: check the remote cache stores in the CI run's Build Scan instead.
+The local run goes first: run after the CI run, it would take every goal from the local cache, and a missing store attempt would prove nothing. Expect the Build Scan lines of SKILL.md step 7 in both runs, and on the CI run only `[WARNING] Could not store entry ... in remote build cache: Storing entry at '<Develocity URL>/cache/...'`. When the developer may write to the cache, the store succeeds without a warning: check the remote cache stores in the CI run's Build Scan instead.

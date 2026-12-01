@@ -8,7 +8,7 @@ One place holds the version, starting at `1.0.0`:
 
 | Project        | Where                                   |
 | -------------- | --------------------------------------- |
-| Gradle, both   | `gradle.properties`: `version=1.0.0`    |
+| Gradle, both   | `gradle.properties`, first line: `version=1.0.0` |
 | Maven          | `pom.xml`: `<version>1.0.0</version>`   |
 
 Semantic versioning: a new minor or patch version must not break a build that applies it; a breaking change is a new major version, and the builds move to `2.+` or `(,3.0.0)` when they are ready.
@@ -22,7 +22,7 @@ Semantic versioning: a new minor or patch version must not break a build that ap
 
 ## 1.0.0
 
-- Applies the Develocity <plugin | extension> <Develocity version> and Common Custom User Data <CCUD version>, configured for <Develocity URL>.
+- Applies the Develocity <Gradle plugin | Maven extension> <Develocity version> and Common Custom User Data <CCUD version>, configured for <Develocity URL>. For both, one such line per tool.
 - Build Scans upload in the background, except on CI.
 - The remote build cache is read by every build, and written by CI builds only.
 - <one line per extra Build Scan item, e.g. Captures the team from `ACME_TEAM`, as a searchable value.>
@@ -112,6 +112,8 @@ At the root, executable. It checks the version and its notes, then publishes. Th
 set -euo pipefail
 cd "$(dirname "$0")"
 
+command -v git >/dev/null || { echo "git is required, to check the version is not released yet." >&2; exit 1; }
+
 version=$(sed -n 's/^version=//p' gradle.properties)
 
 if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
@@ -122,7 +124,7 @@ if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
   echo "v$version is already released: bump the version and add its notes to CHANGELOG.md." >&2
   exit 1
 fi
-awk -v heading="## $version" '$0 == heading { found = 1; next } /^## / { found = 0 } found' CHANGELOG.md > release-notes.md
+awk -v heading="## $version" '$0 == heading { found = 1; next } /^## / { found = 0 } found && (started || NF) { started = 1; print }' CHANGELOG.md > release-notes.md
 if ! grep -q '[^[:space:]]' release-notes.md; then
   echo "CHANGELOG.md has no notes under '## $version'." >&2
   exit 1
@@ -133,7 +135,7 @@ fi
 echo "$version" > release-version.txt
 ```
 
-For Maven, the version and publish lines are:
+For Maven, the version is read from `pom.xml` and the publish line changes: replace those two lines with
 
 ```bash
 version=$(./mvnw -B -q help:evaluate -Dexpression=project.version -DforceStdout)

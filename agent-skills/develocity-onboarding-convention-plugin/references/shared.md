@@ -8,7 +8,7 @@ Sample directory: `convention-develocity-shared`.
 
 | From the sample                            | To the project                       |
 | ------------------------------------------ | ------------------------------------ |
-| everything but `examples/`                 | the root                             |
+| everything but `examples/` and `README.md` | the root                             |
 | `convention-develocity-common/`            | `<artifact ID>-common/`              |
 | `convention-develocity-gradle-plugin/`     | `<artifact ID>-gradle-plugin/`       |
 | `convention-develocity-maven-extension/`   | `<artifact ID>-maven-extension/`     |
@@ -19,6 +19,7 @@ Leave `examples/gradle_5/` and `examples/gradle_6/` out. Write a `.gitignore`:
 
 ```
 .gradle/
+.kotlin/
 build/
 target/
 **/.mvn/.develocity/
@@ -30,7 +31,7 @@ release-version.txt
 ## Names
 
 - `settings.gradle.kts`: `rootProject.name = "<artifact ID>"`, and the three `include(...)` with the new directory names.
-- `gradle.properties`: `group=<group ID>`. The version is `references/release.md`'s.
+- `gradle.properties`: `group=<group ID>`, and the version of `references/release.md`.
 - `buildSrc/src/main/kotlin/`: rename `com.myorg.java-conventions.gradle.kts` and `com.myorg.publishing-conventions.gradle.kts` to `<group ID>.java-conventions.gradle.kts` and `<group ID>.publishing-conventions.gradle.kts`, and their `id(...)` in the three module build files.
 - `<artifact ID>-gradle-plugin/build.gradle.kts`:
 
@@ -38,7 +39,7 @@ release-version.txt
   gradlePlugin {
       plugins {
           create("develocityConventions") {
-              id = "<group ID>.<artifact ID>"
+              id = "<group ID>.<plugin name>"
               displayName = "<Organization> Develocity convention plugin"
               description = "Applies and configures the Develocity Gradle plugin for <Organization>"
               implementationClass = "<package>.ConventionDevelocityGradlePlugin"
@@ -47,7 +48,6 @@ release-version.txt
   }
   ```
 
-  `<Organization>` is the last part of the group ID, capitalized (`com.acme` gives `Acme`), unless the user named it.
 - `<artifact ID>-maven-extension/build.gradle.kts`: the `implementation(project(":convention-develocity-common"))` with the new name. Same in the Gradle plugin module.
 - `<artifact ID>-maven-extension/src/main/resources/META-INF/plexus/components.xml`: `<implementation><package>.ConventionDevelocityListener</implementation>` and `<description>Configures the Develocity Maven extension for <Organization></description>`.
 - Java sources of the three modules: move `src/main/java/com/myorg/` to `src/main/java/<package as a path>/`, keeping `configurable/` under it, and replace `com.myorg` with `<package>` in every `package` and `import` line.
@@ -64,19 +64,24 @@ Keep the rest: Build Scans upload in the background except on CI, and the remote
 
 ## Example builds
 
-- `examples/gradle/settings.gradle.kts`: `id("<group ID>.<artifact ID>") version "1.+"`, with `mavenLocal()` first in `pluginManagement.repositories`. Add `src/main/java/example/Example.java` (`package example; public class Example {}`), so the build has a cacheable task.
-- `examples/maven/.mvn/extensions.xml`: `<groupId><group ID></groupId>`, `<artifactId><artifact ID>-maven-extension</artifactId>`, `<version>(,2.0.0)</version>`. `examples/maven/pom.xml`: `<groupId><group ID>.example</groupId>`.
+- `examples/gradle/settings.gradle.kts`: `id("<group ID>.<plugin name>") version "1.+"`, with `mavenLocal()` first in `pluginManagement.repositories`. Add `src/main/java/example/Example.java` (`package example; public class Example {}`), so the build has a cacheable task.
+- `examples/maven/.mvn/extensions.xml`: `<groupId><group ID></groupId>`, `<artifactId><artifact ID>-maven-extension</artifactId>`, `<version>(,2.0.0)</version>`. `examples/maven/pom.xml`: `<groupId><group ID>.example</groupId>`, `<artifactId>example-build</artifactId>`, `<name><Organization> Develocity convention extension example</name>`, and add the same `Example.java` under `src/main/java/example/`.
 
 ## Verify
 
 ```bash
 ./gradlew build publishToMavenLocal -Dmaven.repo.local=<scratch dir>/m2
+```
+
+Then run each example as `references/gradle.md` and `references/maven.md` show, local way first:
+
+```bash
 cd examples/gradle
-<CI_VAR>=true ./gradlew build --build-cache --rerun-tasks -Dmaven.repo.local=<scratch dir>/m2
-env -u <CI_VAR> ./gradlew build --build-cache --rerun-tasks -Dmaven.repo.local=<scratch dir>/m2
+env -u <CI_VAR> <item variables> ./gradlew build --build-cache --rerun-tasks -Dmaven.repo.local=<scratch dir>/m2 <item system properties>
+<CI_VAR>=true <item variables> ./gradlew build --build-cache --rerun-tasks -Dmaven.repo.local=<scratch dir>/m2 <item system properties>
 cd ../maven
-<CI_VAR>=true ./mvnw -B clean verify -Dmaven.repo.local=<scratch dir>/m2
-env -u <CI_VAR> ./mvnw -B clean verify -Dmaven.repo.local=<scratch dir>/m2
+env -u <CI_VAR> <item variables> ./mvnw -B clean verify -Dmaven.repo.local=<scratch dir>/m2 <item system properties>
+<CI_VAR>=true <item variables> ./mvnw -B clean verify -Dmaven.repo.local=<scratch dir>/m2 <item system properties>
 ```
 
 Expect what `references/gradle.md` and `references/maven.md` describe for their example.

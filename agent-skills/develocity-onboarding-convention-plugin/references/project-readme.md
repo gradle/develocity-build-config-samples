@@ -1,6 +1,6 @@
 # Project README
 
-Write `README.md` at the root of the project from this template. Fill every `<...>`, keep only the Gradle or Maven parts the project has, and drop a section that has nothing to say. It is read by the people who maintain the project and by the teams whose builds apply it: plain sentences, no marketing.
+Write `README.md` at the root of the project from this template. Fill every `<...>`, keep only the Gradle or Maven parts the project has (with one tool, drop its `###` heading too, and its half of `1.+ and (,2.0.0)`), and drop a section that has nothing to say. For both, the Develocity and Common Custom User Data lines of "What it configures" name both tools and their versions. It is read by the people who maintain the project and by the teams whose builds apply it: plain sentences, no marketing.
 
 ````markdown
 # <artifact ID>
@@ -36,7 +36,7 @@ plugins {
 }
 ```
 
-<When the publication repository needs credentials to read, show the `credentials` block with the variables builds use.>
+<When the publication repository needs credentials to read, show the `credentials` block with the variables builds use. GitHub Packages always does: a token with `read:packages`, even for public packages.>
 
 For Gradle 5, apply it in the root `build.gradle(.kts)` instead, with a static version (`1.0.0`).
 
@@ -80,7 +80,7 @@ JDK 17 or newer.
 
 ## Changing the configuration
 
-<Where the configuration is: the class and method to edit, e.g. `DevelocityConventions.configureDevelocity` in `<artifact ID>-common`.> Extra Build Scan data goes in `CaptureOrganizationalMetadataAction`.
+<Where the configuration is: `ConventionDevelocityGradlePlugin` (`configureDevelocity`, `configureBuildScan`, `configureBuildCache`, `isCi`) for Gradle; `ConventionDevelocityListener` (same methods) for Maven; `DevelocityConventions` in `<artifact ID>-common` for both.> Extra Build Scan data goes in `CaptureOrganizationalMetadataAction`.
 
 The [Develocity <Gradle plugin | Maven extension> user manual](<docs link>) lists everything that can be configured.
 

@@ -24,14 +24,14 @@ release-version.txt
 ## Names
 
 - `settings.gradle`: `rootProject.name = '<artifact ID>'`.
-- `build.gradle`: `group = '<group ID>'`. Remove `version = '1.0.0'`: the version moves to `gradle.properties` (`references/release.md`).
+- `build.gradle`: `group = '<group ID>'`. Remove `version = '1.0.0'`: the version moves to the first line of `gradle.properties` (`references/release.md`).
 - `build.gradle`, `gradlePlugin`:
 
   ```groovy
   gradlePlugin {
       plugins {
           develocityConventions {
-              id = '<group ID>.<artifact ID>'
+              id = '<group ID>.<plugin name>'
               displayName = '<Organization> Develocity convention plugin'
               description = 'Applies and configures the Develocity Gradle plugin for <Organization>'
               implementationClass = '<package>.ConventionDevelocityGradlePlugin'
@@ -40,7 +40,6 @@ release-version.txt
   }
   ```
 
-  `<Organization>` is the last part of the group ID, capitalized (`com.acme` gives `Acme`), unless the user named it.
 - Java sources: move `src/main/java/com/myorg/` to `src/main/java/<package as a path>/`, and set `package <package>;` in each file.
 - Repository mirrors: replace `gradlePluginPortal()` in `build.gradle` with the mirror, e.g. `maven { url = 'https://repo.acme.com/gradle-plugins' }`. Without a mirror, keep it.
 
@@ -57,7 +56,7 @@ Keep the rest: Build Scans upload in the background except on CI, and the remote
 
 `examples/gradle/` shows how a build applies the plugin, and the pipelines and the verification use it.
 
-- `settings.gradle`: `id '<group ID>.<artifact ID>' version '1.+'`. Keep `mavenLocal()` first in `pluginManagement.repositories`, then the mirror or `gradlePluginPortal()`.
+- `settings.gradle`: `id '<group ID>.<plugin name>' version '1.+'`. Keep `mavenLocal()` first in `pluginManagement.repositories`, then the mirror or `gradlePluginPortal()`.
 - Add `src/main/java/example/Example.java`, so the build has a cacheable task:
 
   ```java
@@ -72,8 +71,8 @@ Keep the rest: Build Scans upload in the background except on CI, and the remote
 ```bash
 ./gradlew build publishToMavenLocal -Dmaven.repo.local=<scratch dir>/m2
 cd examples/gradle
-<CI_VAR>=true ./gradlew build --build-cache --rerun-tasks -Dmaven.repo.local=<scratch dir>/m2
-env -u <CI_VAR> ./gradlew build --build-cache --rerun-tasks -Dmaven.repo.local=<scratch dir>/m2
+env -u <CI_VAR> <item variables> ./gradlew build --build-cache --rerun-tasks -Dmaven.repo.local=<scratch dir>/m2 <item system properties>
+<CI_VAR>=true <item variables> ./gradlew build --build-cache --rerun-tasks -Dmaven.repo.local=<scratch dir>/m2 <item system properties>
 ```
 
-`mavenLocal()` and `publishToMavenLocal` both honor `-Dmaven.repo.local`. Expect the lines of SKILL.md step 7 in both runs, and on the CI run only `Could not store entry ... in remote build cache: Storing entry at '<Develocity URL>/cache/...'`. When the developer may write to the cache, the store succeeds without a warning: check the remote cache stores in the CI run's Build Scan instead (Performance, Build cache).
+`mavenLocal()` and `publishToMavenLocal` both honor `-Dmaven.repo.local`. Expect the Build Scan lines of SKILL.md step 7 in both runs, and on the CI run only `Could not store entry ... in remote build cache: Storing entry at '<Develocity URL>/cache/...'`. When the developer may write to the cache, the store succeeds without a warning: check the remote cache stores in the CI run's Build Scan instead (Performance, Build cache).
