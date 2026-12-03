@@ -62,6 +62,16 @@ All optional. Non-interactive, the skill never asks, and stops before pushing an
 5. Configure every test task where the project already configures its tests (convention plugin, parent POM, ...), then check it with a temporary flaky test: retried and flaky on CI, not retried locally. The test is deleted afterwards
 6. Open the pull request, once you have seen it
 
+## Not tested yet
+
+The skill says so in the pull request when it takes one of these paths:
+
+- Cypress, including fail on flaky tests (13.4+)
+- Gradle below 8.8 with project isolation, a Groovy convention plugin, a convention plugin written as a class
+- Maven next to an `activeByDefault` profile (the properties on the pipeline command)
+- the remote build cache store switches, against a build that stores in a remote cache
+- interactive mode
+
 ## Output
 
 A pull request to review, with the retry configuration of each build tool, on CI only.

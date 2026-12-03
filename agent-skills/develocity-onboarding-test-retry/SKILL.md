@@ -160,6 +160,16 @@ Then wait for the checks (`gh pr checks <n> --watch`, `gh run view --job <job id
 
 Show the user each fix-up's diff and push it only once they agree, as a new commit. Report the final state: green, or red with why.
 
+## Not tested yet
+
+These paths have not been run by the skill's authors. When the run takes one, say in the pull request that it is not tested yet.
+
+- Cypress, including fail on flaky tests (13.4+)
+- Gradle below 8.8 with project isolation, a Groovy convention plugin, a convention plugin written as a class
+- Maven next to an `activeByDefault` profile (the properties on the pipeline command)
+- the remote build cache store switches, against a build that stores in a remote cache
+- interactive mode
+
 ## Rules
 
 - Never keep the temporary flaky test or its marker in a commit.
