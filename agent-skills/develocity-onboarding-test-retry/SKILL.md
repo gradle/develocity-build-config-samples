@@ -1,0 +1,178 @@
+---
+name: develocity-onboarding-test-retry
+description: Enables test retry on a project already connected to Develocity, so flaky tests show up in Build Scans and the Tests Dashboard. Detects the build tools (Gradle, Maven, sbt, npm, Python, Bazel), retries failed tests on CI only, checks the retry works with a temporary flaky test, and opens a pull request. Use when asked to enable test retry, retry failed tests, or detect flaky tests with Develocity.
+license: Apache-2.0
+compatibility: Needs git and the project's build tools. The GitHub CLI (gh) is optional; it is only used for GitHub repositories.
+---
+
+# Develocity test retry
+
+Enable test retry on a project and hand the result over as a pull request.
+A test that fails, then passes on retry in the same build, is reported as FLAKY in the Build Scan and, for Gradle and Maven, in the Tests Dashboard.
+
+Guide: https://docs.develocity.ai/current/guides/flaky-test-detection-guide/
+
+Build tool specifics live in `references/<tool>.md` (`gradle.md`, `maven.md`, `sbt.md`, `npm.md`, `python.md`, `bazel.md`). Read only the ones the project needs.
+`references/ci-providers.md` maps a CI provider to the environment variable that identifies it.
+The snippets in `references/` are examples: never copy their comments into the project.
+
+## Inputs
+
+| Input                | Default                                                        | Example                                                          |
+| -------------------- | -------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Repository           | the current directory                                          | a local path or a Git URL (cloned to a scratch directory)        |
+| Max retries          | 2                                                              | N (retries after the first failure, not attempts)                |
+| Fail on flaky tests  | no: a test that passes on retry passes the build               | yes                                                              |
+| CI condition         | the one the Develocity configuration already uses, else step 4 | `GITHUB_ACTIONS`                                                 |
+| Non-interactive      | no                                                             | yes (never asks, see Non-interactive mode)                       |
+
+Retries only happen on CI. A local build runs each test once, as before.
+
+## Non-interactive mode
+
+When non-interactive, never ask the user or wait for an answer. Wherever the steps below ask or let the user choose, do this instead:
+
+- Step 1: configure every build tool detected.
+- Step 3: replace an existing retry mechanism as described in `references/<tool>.md`, and say so in the pull request.
+- Step 4: when no CI provider is found, use `CI` and say in the pull request that it is a guess.
+- Step 6: commit on a new local branch, with the pull request title as the commit subject and the description as its body. Show the diff, branch, title and description, then stop: push nothing and create no pull request.
+
+## 1. Detect the build tools
+
+If a Git URL was given, clone it into a scratch directory and work there. If a folder was given, work in it, but look up to the repository root for the CI pipelines (step 4) and the contribution rules (step 6).
+
+Look for these markers at the root, then in sub-directories (skip `node_modules`, `build`, `target`, `bazel-*`, `.venv` and other generated directories):
+
+| Marker                                                                                           | Tool   | Reference   |
+| ------------------------------------------------------------------------------------------------ | ------ | ----------- |
+| `settings.gradle(.kts)`, `build.gradle(.kts)`                                                    | Gradle | `gradle.md` |
+| `pom.xml`                                                                                        | Maven  | `maven.md`  |
+| `build.sbt`                                                                                      | sbt    | `sbt.md`    |
+| `package.json` with a `test` script or a Jest, Mocha or Cypress dependency                       | npm    | `npm.md`    |
+| `pyproject.toml`, `setup.cfg`, `pytest.ini`, `tox.ini` or `requirements*.txt`, with pytest tests | Python | `python.md` |
+| `MODULE.bazel`, `WORKSPACE`, `WORKSPACE.bazel`                                                   | Bazel  | `bazel.md`  |
+
+A nested `pom.xml`, `build.gradle(.kts)` or `settings.gradle(.kts)` that belongs to a build found higher up (a module, an included build such as `build-logic`) is part of it, not a separate build.
+
+Tell the user which build tools were found, where, and by which marker. Unless non-interactive, ask which ones to configure, all by default.
+
+## 2. Check the requirements
+
+For each build tool, inspect the code and skip the build tool, saying why, if any of these is true:
+
+- It is not connected to Develocity (see `references/<tool>.md`). Point to the `develocity-onboarding` skill, or for Python to the agent's documentation: https://docs.develocity.ai/python/current/python-agent/
+- It uses the Gradle Enterprise plugin or extension instead of Develocity.
+- The plugin, extension, agent or test framework is below the minimum version in `references/<tool>.md`. Say which upgrade would unblock it.
+- It has no tests.
+
+Stop when no build tool is left.
+
+## 3. Existing retry mechanisms
+
+Look for a retry mechanism each build tool already has: `references/<tool>.md` lists what to look for and how to reconcile it.
+Tell the user what was found and, unless non-interactive, ask before replacing it. When the user wants to keep it, leave that build tool alone and say so in the pull request.
+
+## 4. CI condition
+
+Retries only happen on CI. Unless given as an input, reuse the environment variable the Develocity configuration already checks, e.g. the one behind `isCI` in `settings.gradle.kts`, in `backgroundBuildScanUpload` in `.mvn/develocity.xml`, in `isCI` in `build.sbt`, or in the CI tag of `develocity.config.js`. Reuse the variable name, not the value: a `val` in a settings file cannot be read from a build script.
+Bazel has no variable: CI is whatever passes `--config=test-retry` (`references/bazel.md`).
+
+When there is none, infer the CI provider from the repository (`.github/workflows/`, `Jenkinsfile`, `.gitlab-ci.yml`, ...) and take its variable from `references/ci-providers.md`. With several providers, the check is an OR of their variables.
+When the provider is not in `references/ci-providers.md`, take a variable from its predefined-variables documentation that is always set and unique to it, and say in the pull request where it comes from; unless non-interactive, confirm it with the user first.
+When no provider can be identified, ask the user. Fall back to `CI` when they do not know, and say in the pull request that it is a guess.
+
+From here on, `<CI_VAR>` stands for that check. Test for presence, never for a value.
+
+## 5. Configure and verify
+
+For each build tool:
+
+### 5.1 Configure
+
+Apply the configuration from `references/<tool>.md` with the inputs.
+
+Keep the diff minimal: configure each build once, in the one shared place that reaches all its tests, never module by module when such a place exists. Touch a module only to remove a retry mechanism it has, or when no shared place reaches it. Do not reformat, reorder or reword anything else. The shared place:
+
+- the convention plugin the projects with tests apply, else the root build file, as `references/gradle.md` decides (Gradle)
+- the parent POM every module inherits from, usually the root `pom.xml` (Maven)
+- the `ThisBuild` settings in `build.sbt` (sbt)
+- the test runner configuration file the project already has (npm)
+- the place the project already declares its test dependencies and pytest options (Python)
+- `.bazelrc`, and the CI command that runs `bazel test` (Bazel)
+
+Configure every test task, goal or target, not only the default one, e.g. Gradle `integrationTest` and Maven Failsafe too.
+When fail on flaky tests is asked for and `references/<tool>.md` says the tool cannot do it, tell the user, and say so in the pull request.
+
+### 5.2 Verify
+
+Prove the retry works with a temporary flaky test: it fails on its first attempt and passes on the next, as shown in `references/<tool>.md`. Put one next to the existing tests, in their language and framework, for each kind of test task (e.g. Gradle `test` and `integrationTest`, Surefire and Failsafe) and each test framework the build uses, one module each, plus each module whose retry mechanism was replaced.
+
+Install the dependencies first, as CI does (`npm ci`, a virtual environment with the test requirements, ...).
+The builds publish Build Scans with the access key the developer already has. Every tool but Bazel reads `DEVELOCITY_ACCESS_KEY`. Gradle also reads `~/.gradle/develocity/keys.properties`, Maven `~/.m2/.develocity/keys.properties`, and sbt `~/.sbt/1.0/.develocity/keys.properties`, where `develocityProvisionAccessKey` stores it. npm and Python read a keys file only when their Develocity configuration names one, e.g. `fromPropertiesFile(inGradleUserHome())`. Bazel reads the developer's git-ignored `develocity.bazelrc`. Check the presence of a key only, never its value: `[ -n "${DEVELOCITY_ACCESS_KEY:+set}" ]`, `grep -qs '^<server host>=' <keys file>`. When none holds a key for the server, ask the user to set one, never for its value, and never copy a key from one of these files into another tool's environment; non-interactive, verify from the console only and say so in the pull request. Never write a key to a file, and never show output that could hold one.
+
+Run the tests of that module, as shown in `references/<tool>.md`. The temporary tests clean up after themselves, so no command removes anything between runs. When the CI run passes without a retry, an interrupted run left a marker behind: delete that one file and run again.
+
+Running the CI way on a developer machine must not store in the shared remote build cache: the store condition of the `develocity-onboarding` skill is the CI variable and a non-empty `DEVELOCITY_ACCESS_KEY`, which a developer may have exported. Turn the store off for every CI-way run, the final one included: `--no-build-cache` for Gradle, `-Ddevelocity.cache.remote.storeEnabled=false` for Maven, and for sbt, which has no such switch, `DEVELOCITY_ACCESS_KEY` unset (`env -u DEVELOCITY_ACCESS_KEY`) only when its store condition reads it. When the sbt build stores in no remote cache, there is nothing to turn off; when it stores on CI whatever the key, skip the final CI-way run and say so. npm, Python and Bazel's `test-retry` config store nothing.
+
+Running "the CI way" means with `<CI_VAR>` set, or with what stands for it: `--config=test-retry` for Bazel, `--retries <max retries>` for a Mocha JSON or YAML config.
+
+1. The CI way: the test is retried and reported as flaky. The build passes, or fails when fail on flaky tests is on. Take the Build Scan link from the output.
+2. The local way, without any of these: the test is not retried and the build fails. The temporary test fails on every attempt there, so a failed build alone does not prove there was no retry: check for the single-attempt evidence given in `references/<tool>.md`.
+
+When fail on flaky tests is on, both runs fail: tell them apart with the lines given in `references/<tool>.md`.
+
+The evidence is local: the test report and the console, as `references/<tool>.md` shows, plus the same test passing with `<CI_VAR>` and failing without it. No Develocity API call is needed. The Build Scan link of the CI run goes in the pull request, so the reviewer can see the test as FLAKY in Develocity; when no Build Scan was published (no access key), say so.
+
+When a run does not behave as expected, fix the configuration and run again. When the build tool is not available locally, use the project's wrapper, or a launcher that installs nothing in the project (`npx --yes @bazel/bazelisk`, which honours `.bazelversion`); when none works, say so in the pull request instead of claiming it was checked.
+
+Then, before moving to the next build tool, delete the files you created (the temporary test, and its build outputs when they are not git-ignored), each by its path inside the repository, never with a wildcard or a recursive delete, and restore the tracked files you edited only for the test (e.g. a Bazel `BUILD` file) with `git checkout -- <path>`, and check `git status`: only configuration files are left to commit.
+
+Finally, run the build's usual test command once the CI way and once the local way, so that the tests really run and nothing is stored in the remote cache: both pass. E.g. `./gradlew check --rerun-tasks --no-build-cache`, `./mvnw verify -Ddevelocity.cache.remote.storeEnabled=false`, `bazel test --nocache_test_results //...`. Up-to-date or cached results prove nothing.
+
+## 6. Pull request
+
+Never commit on the default or integration branch. Use the repository's branch naming, else `enable-test-retry` (`enable-test-retry-<folder>` for a single folder input). Title, also the commit subject: `Enable test retry on CI to detect flaky tests`. Read the target's pull request template, `CONTRIBUTING.md` and `AI_POLICY.md` first, and follow them, e.g. title linting or a DCO sign-off (`git commit -s`).
+
+Keep the description short:
+
+```
+Changes:
+- <build tool (paths)>: <files changed>, up to <N> retries on CI (<CI_VAR>)[, fails the build on flaky tests]
+- <existing retry mechanism replaced, one line each, e.g. retried local builds too, now CI only>
+- A test that passes on retry passes the build[, except where marked]
+
+Checked with a temporary flaky test, not part of this change:
+- <build tool (paths)>: retried and reported as flaky on CI (<Build Scan link> | no Build Scan: no access key), not retried locally
+
+Not changed:
+- <retry mechanism kept, e.g. `flaky = True` on a Bazel target, a JUnit `@RetryingTest`>
+- <build tool or module skipped, with the reason, e.g. TestNG under Maven>
+```
+
+Group the builds of a same build tool on one line. Leave out a section with nothing in it. Add what could not be done, e.g. fail on flaky tests not supported by a tool, a build tool not available locally, a CI variable that is a guess. Nothing else.
+
+Show the user the diff, branch, title and description, and push and create the pull request only once they agree.
+Then wait for the checks (`gh pr checks <n> --watch`, `gh run view --job <job id> --log-failed`, or the forge's own CLI) and read each failure:
+
+- The change broke the build: fix it.
+- The repository's own gate (a CLA, a DCO sign-off, a required approval, secrets unavailable to forks): say in the pull request which gate is red and what unblocks it, and tell the user.
+- Anything you would call unrelated or flaky: first check the same job on the base branch. Red there, it is not this change's; green there, it is.
+
+Show the user each fix-up's diff and push it only once they agree, as a new commit. Report the final state: green, or red with why.
+
+## Not tested yet
+
+These paths have not been run by the skill's authors. When the run takes one, say in the pull request that it is not tested yet.
+
+- Cypress, including fail on flaky tests (13.4+)
+- Gradle below 8.8 with project isolation, a Groovy convention plugin, a convention plugin written as a class
+- Maven next to an `activeByDefault` profile (the properties on the pipeline command)
+- the remote build cache store switches, against a build that stores in a remote cache
+- interactive mode
+
+## Rules
+
+- Never keep the temporary flaky test or its marker in a commit.
+- Retries never apply to local builds.
+- Never print an access key or write it to a file, and never read the content of a key file.
+- Nothing is pushed or created remotely without the user seeing it first.

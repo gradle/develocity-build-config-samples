@@ -1,0 +1,86 @@
+# develocity-onboarding-test-retry
+
+An agent skill, in the [Agent Skills](https://agentskills.io) format, that enables test retry on a
+project, and opens a pull request. A test that fails, then passes on retry, shows up as flaky in Develocity.
+
+Gradle, Maven, sbt, npm (Jest, Mocha, Cypress), Python (pytest), Bazel.
+
+Prerequisite: the project is connected to Develocity. If it is not, use the [`develocity-onboarding`](../develocity-onboarding) skill first.
+
+## Install
+
+Put the skill directory in your agent's skills directory. The examples use Claude Code's
+(`~/.claude/skills`); other agents read skills from their own location, see their documentation.
+
+From a clone of this repository, symlink it. The link follows the checkout, so pulling updates the
+skill:
+
+```bash
+ln -s "$(git rev-parse --show-toplevel)/agent-skills/develocity-onboarding-test-retry" \
+  ~/.claude/skills/develocity-onboarding-test-retry
+```
+
+Without cloning, download just the skill directory. Run it again to update:
+
+```bash
+mkdir -p ~/.claude/skills && rm -rf ~/.claude/skills/develocity-onboarding-test-retry && \
+  curl -sL https://codeload.github.com/gradle/develocity-build-config-samples/tar.gz/main \
+  | tar -xz -C ~/.claude/skills --strip-components=2 \
+    develocity-build-config-samples-main/agent-skills/develocity-onboarding-test-retry
+```
+
+## Use
+
+```
+Enable test retry on this project
+```
+
+With inputs:
+
+```
+Enable test retry on https://github.com/acme/widget, with 3 retries, failing the build on flaky tests
+```
+
+## Inputs
+
+All optional. Non-interactive, the skill never asks, and stops before pushing anything.
+
+| Input               | Default                                                                            | Example                                                   |
+| ------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------- |
+| Repository          | the current directory                                                              | a local path or a Git URL (cloned to a scratch directory) |
+| Max retries         | 2                                                                                  | N                                                         |
+| Fail on flaky tests | no: a test that passes on retry passes the build                                   | yes                                                       |
+| CI condition        | the one the Develocity configuration already uses, else the CI provider's variable | `GITHUB_ACTIONS`                                          |
+| Non-interactive     | no                                                                                 | yes                                                       |
+
+## Process
+
+1. Detect the build tools and tell you which ones were found
+2. Check each build tool is connected to Develocity, with versions that support retries
+3. Find retry mechanisms each build tool already has (`org.gradle.test-retry`, Surefire's `rerunFailingTestsCount`, `pytest-rerunfailures`, ...) and offer to replace them
+4. Pick the CI condition, so retries only happen on CI
+5. Configure every test task where the project already configures its tests (convention plugin, parent POM, ...), then check it with a temporary flaky test: retried and flaky on CI, not retried locally. The test is deleted afterwards
+6. Open the pull request, once you have seen it
+
+## Not tested yet
+
+The skill says so in the pull request when it takes one of these paths:
+
+- Cypress, including fail on flaky tests (13.4+)
+- Gradle below 8.8 with project isolation, a Groovy convention plugin, a convention plugin written as a class
+- Maven next to an `activeByDefault` profile (the properties on the pipeline command)
+- the remote build cache store switches, against a build that stores in a remote cache
+- interactive mode
+
+## Output
+
+A pull request to review, with the retry configuration of each build tool, on CI only.
+
+| Tool   | Retry                                                           | Fail on flaky tests      |
+| ------ | --------------------------------------------------------------- | ------------------------ |
+| Gradle | `develocity.testRetry` on every `Test` task                     | yes                      |
+| Maven  | Surefire and Failsafe `rerunFailingTestsCount`, in a CI profile | yes (`failOnFlakeCount`) |
+| sbt    | `develocityConfiguration` `testRetry`                           | yes                      |
+| npm    | Jest `retryTimes`, Mocha and Cypress `retries`                  | Cypress 13.4+, untested  |
+| Python | pytest-retry                                                    | no                       |
+| Bazel  | `--flaky_test_attempts` under `--config=test-retry`             | no                       |
