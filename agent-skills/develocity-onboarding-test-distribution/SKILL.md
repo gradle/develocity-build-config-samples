@@ -209,6 +209,6 @@ Show the user each fix-up's diff and push it only once they agree, as a new comm
 
 ## Rules
 
-- When local executors is 0, a `localOnly` entry is an error for TD. Whenever one would be added (input, test fix, Quarkus), tell the user and ask what to change.
+- When local executors is 0, a `localOnly` entry is an error for TD. Whenever one would be added (input, test fix, Quarkus), tell the user and ask what to change. For the `localOnly` patterns input, ask before step 4.
 - Never print an access key or write it to a file.
 - Nothing is pushed or created remotely without the user seeing it first.
