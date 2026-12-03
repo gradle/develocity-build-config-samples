@@ -18,7 +18,16 @@ The agent has no retry of its own: it reports the retries of the test runner. A 
 
 Vitest, Playwright, `node:test` and others: the agent does not capture their results, so retries would not show up in Develocity. Skip them and say so.
 
-Fail on flaky tests: none of these runners can fail a test that passes on retry. Say so when it is asked for.
+Fail on flaky tests: Jest and Mocha cannot fail a test that passes on retry. Say so when it is asked for. Cypress 13.4+ can, untested so far: say so in the pull request. Its `retries`, instead of the Cypress configuration below:
+
+```js
+retries: {
+  runMode: process.env['<CI_VAR>'] !== undefined,
+  openMode: false,
+  experimentalStrategy: 'detect-flake-but-always-fail',
+  experimentalOptions: { maxRetries: 2, stopIfAnyPassed: true },
+},
+```
 
 ## Existing retry mechanisms
 
@@ -41,7 +50,7 @@ if (process.env['<CI_VAR>'] !== undefined) {
 setupFilesAfterEnv: ['<rootDir>/jest.retry.js'],
 ```
 
-In an ES module project, `jest` comes from `import { jest } from '@jest/globals';` when `injectGlobals` is off. With several CI variables: `['A', 'B'].some(v => process.env[v] !== undefined)`.
+In native ES modules, Jest never injects `jest` as a global, whatever `injectGlobals` says: start the file with `import { jest } from '@jest/globals';`. With several CI variables: `['A', 'B'].some(v => process.env[v] !== undefined)`.
 
 ### Mocha
 

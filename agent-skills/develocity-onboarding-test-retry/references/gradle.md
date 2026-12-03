@@ -14,7 +14,7 @@ Tested frameworks: JUnit 4, JUnit 5, Spock 2, TestNG 7. Anything on the JUnit Pl
 
 ## Existing retry mechanisms
 
-- The `org.gradle.test-retry` plugin and its `retry { }` blocks: remove the plugin (from `plugins { }`, the version catalog, `build-logic` dependencies) and rename `retry { }` to `develocity.testRetry { }`, which has the same API. Kotlin DSL imports of `org.gradle.testretry.*` go too. Keep its `filter`, `classRetry` and `maxFailures` settings, and drop its `maxRetries` and `failOnPassedAfterRetry`: the shared configuration below sets them from the inputs, CI only. In a build script:
+- The `org.gradle.test-retry` plugin and its `retry { }` blocks: remove the plugin (from `plugins { }`, the version catalog, `build-logic` dependencies) and rename `retry { }` to `develocity.testRetry { }`, which has the same API. Kotlin DSL imports of `org.gradle.testretry.*` go too. Keep its `filter`, `classRetry` and `maxFailures` settings, and drop its `maxRetries` and `failOnPassedAfterRetry`: the shared configuration below sets them, CI only. When it had `failOnPassedAfterRetry = true`, the fail on flaky tests input defaults to yes: say so in the pull request. In a Kotlin convention plugin, the renamed block needs the `compileOnly` dependency below, as the plugin dependency that provided `retry { }` is gone. In a build script:
 
   ```kotlin
   tasks.test {
@@ -74,7 +74,7 @@ gradle.lifecycle.beforeProject {
 }
 ```
 
-Kotlin, in a precompiled convention plugin, where the `develocity` accessor of `Test` is not generated:
+Kotlin, in a precompiled convention plugin: the `develocity` accessor of `Test` ships in the Develocity plugin jar, which the convention plugin build does not compile against by default:
 
 ```kotlin
 import com.gradle.develocity.agent.gradle.test.DevelocityTestConfiguration
@@ -86,7 +86,7 @@ tasks.withType<Test>().configureEach {
 }
 ```
 
-The convention plugin build then needs the plugin to compile against, in its build file (e.g. `build-logic/build.gradle.kts`), with the version the settings file applies, unless it already has it:
+Either way, the convention plugin build needs the plugin to compile against, in its build file (e.g. `build-logic/build.gradle.kts`), with the version the settings file applies, unless it already has it:
 
 ```kotlin
 dependencies {
@@ -162,7 +162,7 @@ class TemporaryFlakyTest extends spock.lang.Specification {
 ## Verify
 
 ```
-<CI_VAR>=true ./gradlew :<module>:test --tests '*TemporaryFlakyTest' --rerun
+<CI_VAR>=true ./gradlew :<module>:test --tests '*TemporaryFlakyTest' --rerun --no-build-cache
 ```
 
 Expect a `TemporaryFlakyTest > ... FAILED` line (its form depends on the framework), `2 tests completed, 1 failed` and `BUILD SUCCESSFUL`: the passing attempt is not printed. With fail on flaky tests, `BUILD FAILED` with `There were failing tests.`, like the local run: only `2 tests completed` against `1 test completed` tells them apart, and the test report.

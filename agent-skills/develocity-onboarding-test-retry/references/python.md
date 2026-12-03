@@ -16,7 +16,7 @@ Fail on flaky tests: not supported by the agent or pytest-retry. Say so when it 
 
 ## Existing retry mechanisms
 
-- `pytest-rerunfailures` (`--reruns`, `@pytest.mark.flaky(reruns=...)`): the agent reports its reruns as passed, not flaky, and it retries local runs too. Replace it: swap the dependency for pytest-retry in place, remove `--reruns` from `addopts` and the CI commands, and update the lock file. Leave `@pytest.mark.flaky` markers on specific tests and mention them in the pull request.
+- `pytest-rerunfailures` (`--reruns`, `@pytest.mark.flaky(reruns=...)`): the agent reports its reruns as passed, not flaky, and it retries local runs too. Replace it: swap the dependency for pytest-retry in place, remove `--reruns` from `addopts` and the CI commands, and update the lock file. Keep `@pytest.mark.flaky` markers on specific tests, but convert their arguments, which pytest-retry ignores (a test that needs `reruns=3` would get its default single retry): `reruns` to `retries`, `reruns_delay` to `delay`. `only_rerun` and `rerun_except` match error messages, while pytest-retry's `only_on` and `exclude` take exception types: convert them when the patterns are exception class names, else flag them in the pull request. List the converted markers in the pull request.
 - `pytest-retry` already there with `retries` in the pytest configuration or `--retries` in `addopts`: it retries local runs too. Move it to the CI-only setting below.
 
 ## Configuration
@@ -34,7 +34,7 @@ def pytest_configure(config):
         config.option.retries = 2
 ```
 
-In an existing `conftest.py`, add `import os` to the imports and the function at the end. With several CI variables: `any(v in os.environ for v in ("A", "B"))`. A `--retries` given on the command line wins.
+In an existing `conftest.py`, add `import os` to the imports. When it already defines `pytest_configure`, add the two lines at the start of that function's body, with its own parameter name, instead of a second definition, which would replace it. Else add the function at the end. With several CI variables: `any(v in os.environ for v in ("A", "B"))`. A `--retries` given on the command line wins.
 
 ## Temporary flaky test
 

@@ -9,9 +9,24 @@ Prerequisite: the project is connected to Develocity. If it is not, use the [`de
 
 ## Install
 
+Put the skill directory in your agent's skills directory. The examples use Claude Code's
+(`~/.claude/skills`); other agents read skills from their own location, see their documentation.
+
+From a clone of this repository, symlink it. The link follows the checkout, so pulling updates the
+skill:
+
 ```bash
 ln -s "$(git rev-parse --show-toplevel)/agent-skills/develocity-onboarding-test-retry" \
   ~/.claude/skills/develocity-onboarding-test-retry
+```
+
+Without cloning, download just the skill directory. Run it again to update:
+
+```bash
+mkdir -p ~/.claude/skills && rm -rf ~/.claude/skills/develocity-onboarding-test-retry && \
+  curl -sL https://codeload.github.com/gradle/develocity-build-config-samples/tar.gz/main \
+  | tar -xz -C ~/.claude/skills --strip-components=2 \
+    develocity-build-config-samples-main/agent-skills/develocity-onboarding-test-retry
 ```
 
 ## Use
@@ -51,11 +66,11 @@ All optional. Non-interactive, the skill never asks, and stops before pushing an
 
 A pull request to review, with the retry configuration of each build tool, on CI only.
 
-| Tool   | Retry                                                       | Fail on flaky tests |
-| ------ | ----------------------------------------------------------- | ------------------- |
-| Gradle | `develocity.testRetry` on every `Test` task                 | yes                 |
+| Tool   | Retry                                                           | Fail on flaky tests      |
+| ------ | --------------------------------------------------------------- | ------------------------ |
+| Gradle | `develocity.testRetry` on every `Test` task                     | yes                      |
 | Maven  | Surefire and Failsafe `rerunFailingTestsCount`, in a CI profile | yes (`failOnFlakeCount`) |
-| sbt    | `develocityConfiguration` `testRetry`                       | yes                 |
-| npm    | Jest `retryTimes`, Mocha and Cypress `retries`              | no                  |
-| Python | pytest-retry                                                | no                  |
-| Bazel  | `--flaky_test_attempts` under `--config=ci`                 | no                  |
+| sbt    | `develocityConfiguration` `testRetry`                           | yes                      |
+| npm    | Jest `retryTimes`, Mocha and Cypress `retries`                  | Cypress 13.4+, untested  |
+| Python | pytest-retry                                                    | no                       |
+| Bazel  | `--flaky_test_attempts` under `--config=test-retry`             | no                       |

@@ -15,26 +15,24 @@ Any Bazel version Develocity supports. Fail on flaky tests: Bazel has no option 
 
 ## Existing retry mechanisms
 
-- `--flaky_test_attempts` in `.bazelrc` or the CI command: when it applies to every build, move it under the CI config below with the max retries.
+- `--flaky_test_attempts` in `.bazelrc` or the CI command: when it applies to every build, replace it with the `test-retry` config below.
 - `flaky = True` on test targets: Bazel already reruns them up to 3 attempts on every build. Leave them alone and mention them in the pull request; on CI, the flag below sets the attempts of every target, those included.
 
 ## Configuration
 
-`.bazelrc` cannot read the environment: CI is whatever passes `--config=ci`. Reuse the `ci` config when the project has one (the `develocity-onboarding` skill adds `common:ci`), else create it:
+`.bazelrc` cannot read the environment: CI is whatever passes `--config=test-retry`. Add a dedicated config to `.bazelrc`:
 
 ```
-test:ci --flaky_test_attempts=<max retries + 1>
+test:test-retry --flaky_test_attempts=<max retries + 1>
 ```
 
-Then check that every CI command running `bazel test` passes `--config=ci`, whether or not an access key is set: the `develocity-onboarding` skill only adds it when `DEVELOCITY_ACCESS_KEY` is set, so builds without a key would not retry. Add it unconditionally to the test command, in the pipeline or the script it calls:
+Pass it unconditionally on every CI command running `bazel test`, in the pipeline or the script it calls:
 
 ```bash
-bazel test --config=ci "${BAZEL_DV_FLAGS[@]}" //...
+bazel test --config=test-retry "${BAZEL_DV_FLAGS[@]}" //...
 ```
 
-Every line of the `ci` config then applies to CI runs without a key too, e.g. `common:ci --remote_upload_local_results=true`: harmless without a remote cache, but check each line and say in the pull request that `--config=ci` is no longer tied to the key.
-
-Repeating `--config=ci` makes Bazel warn that the config was expanded twice: when the command already gets it from `BAZEL_DV_FLAGS`, take it out of there.
+Leave the `ci` config and `BAZEL_DV_FLAGS` of the `develocity-onboarding` skill alone: `ci` only applies with an access key, and moving `--config=ci` around changes which of its flags win, e.g. `--remote_upload_local_results`.
 
 ## Temporary flaky test
 
@@ -48,7 +46,7 @@ sh_test(
 )
 ```
 
-On Bazel 8+, `sh_test` needs `load("@rules_shell//shell:sh_test.bzl", "sh_test")` and `bazel_dep(name = "rules_shell", version = "<latest>")` in `MODULE.bazel`: when the project does not have them, write the test in the language of its existing tests instead.
+On Bazel 8+, `sh_test` comes from `rules_shell`: when the project does not already depend on it, write the test in the language of its existing tests instead.
 
 `temporary_flaky_test.sh`, executable:
 
@@ -68,11 +66,11 @@ exit 1
 ## Verify
 
 ```
-bazel test --config=ci --test_env=TEMPORARY_FLAKY_TEST_MARKER=<scratch dir>/temporary-flaky-test.marker //<package>:temporary_flaky_test
+bazel test --config=test-retry --test_env=TEMPORARY_FLAKY_TEST_MARKER=<scratch dir>/temporary-flaky-test.marker //<package>:temporary_flaky_test
 bazel test //<package>:temporary_flaky_test
 ```
 
 `<scratch dir>` is any absolute directory the test can write to. The first passes, with the target `FLAKY, failed in 1 out of 2`. The second fails with `FAILED in <time>` on the target line, not `FAILED in <n> out of <n>`, and no `test_attempts/` directory: no retry. The `Executed 1 out of 1 test` summary is printed either way.
 `bazel-testlogs/<package>/temporary_flaky_test/test_attempts/` keeps the log of the failed attempt. Bazel prints the Build Scan link even when the upload fails: add `--bes_upload_mode=wait_for_upload_complete` to see upload errors.
 Locally, the Build Scan is published only when the developer's own git-ignored `develocity.bazelrc` holds the `--bes_header`. Never write or pass the key yourself: without that file, verify from the console only, and say in the pull request that the link was printed but the upload is not confirmed.
-Remove the target, its script, and any `rules_shell` dependency added for it.
+Remove the target and its script.

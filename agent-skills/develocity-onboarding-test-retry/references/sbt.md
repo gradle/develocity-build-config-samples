@@ -9,7 +9,7 @@ Manual: https://docs.develocity.ai/sbt/current/sbt-plugin/#using_test_retry
 
 ## Minimum versions
 
-sbt-develocity 1.0. Retrying only the failed test cases, rather than the whole class, needs:
+sbt-develocity 1.2, the first with `testRetry` and `withTestRetry` (1.0 and 1.1 only have `testRetryConfiguration`). Below, say which upgrade unblocks it. Retrying only the failed test cases, rather than the whole class, needs:
 
 | Framework  | Minimum version                    |
 | ---------- | ---------------------------------- |
@@ -74,7 +74,7 @@ The marker is only created on CI, and the retry deletes it, so no run leaves it 
 ## Verify
 
 ```
-<CI_VAR>=true sbt "<project>/testOnly *TemporaryFlakyTest"
+env -u DEVELOCITY_ACCESS_KEY <CI_VAR>=true sbt "<project>/testOnly *TemporaryFlakyTest"
 ```
 
 `<project>` is the project id, e.g. `root` for `lazy val root = (project in file("."))`. Expect the test failed, then `All tests passed after retry, indicating that some tests are flaky.` and `[success]`. With fail on flaky tests, `[error]` after `This build is configured to reject flaky tests.` The Build Scan shows it as FLAKY.

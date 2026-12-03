@@ -62,6 +62,16 @@ When fail on flaky tests is asked for, add to the same `<properties>`:
 Add the profile to an existing `<profiles>` block when there is one. A profile activates on a single property, so with several CI variables add one profile per variable, `ci-test-retry-<provider>`, with the same properties.
 Leave out the Failsafe properties when no module uses Failsafe.
 
+Activating a profile turns off every `activeByDefault` profile of the same POM: Maven keeps those only while no other profile of that POM is active. Check the POM that gets the profile for `<activeByDefault>true</activeByDefault>`. When there is one, change its activation to a property that is never set, which keeps it active alongside other profiles, and say so in the pull request:
+
+```xml
+<activation>
+  <property>
+    <name>!<profile id>.disabled</name>
+  </property>
+</activation>
+```
+
 When the root `pom.xml` is only an aggregator, use the top-most parent the modules share instead. Only modules no shared parent reaches get the profile in their own POM. Never repeat it in modules that inherit it.
 
 ## Temporary flaky test
@@ -99,8 +109,17 @@ Surefire runs the tests in the module directory, so the marker lands in its `tar
 
 ## Verify
 
+Check that the CI way only adds the new profile to the active ones:
+
 ```
-<CI_VAR>=true ./mvnw -B -pl <module> -am test -Dtest=TemporaryFlakyTest -Dsurefire.failIfNoSpecifiedTests=false
+<CI_VAR>=true ./mvnw -B -q help:active-profiles -Doutput=/dev/stdout
+env -u <CI_VAR> ./mvnw -B -q help:active-profiles -Doutput=/dev/stdout
+```
+
+The two lists, per module, differ by `ci-test-retry` only.
+
+```
+<CI_VAR>=true ./mvnw -B -pl <module> -am test -Dtest=TemporaryFlakyTest -Dsurefire.failIfNoSpecifiedTests=false -Ddevelocity.cache.remote.storeEnabled=false
 ```
 
 Expect `Flakes: 1` in the Surefire summary and `BUILD SUCCESS`. With fail on flaky tests, `BUILD FAILURE` with `There is 1 flake and failOnFlakeCount is set to 1.` The Build Scan shows the test as FLAKY.
@@ -116,7 +135,7 @@ Expect `BUILD FAILURE` with `There are test failures.`, the failure listed once 
 Failsafe: name the test `TemporaryFlakyIT`, in `src/test/java` of a module using Failsafe, and run:
 
 ```
-<CI_VAR>=true ./mvnw -B -pl <module> -am verify -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=TemporaryFlakyIT -Dfailsafe.failIfNoSpecifiedTests=false
+<CI_VAR>=true ./mvnw -B -pl <module> -am verify -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=TemporaryFlakyIT -Dfailsafe.failIfNoSpecifiedTests=false -Ddevelocity.cache.remote.storeEnabled=false
 env -u <CI_VAR> ./mvnw -B -pl <module> -am verify -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=TemporaryFlakyIT -Dfailsafe.failIfNoSpecifiedTests=false
 ```
 
