@@ -1,0 +1,76 @@
+# develocity-onboarding-test-distribution
+
+An agent skill, in the [Agent Skills](https://agentskills.io) format, that enables
+[Test Distribution](https://docs.develocity.ai/test-distribution/) on a Gradle or Maven project
+already connected to Develocity, and opens a pull request. It is meant to be run by the project's team on its own.
+
+## Install
+
+Put the skill directory in your agent's skills directory. The examples use Claude Code's
+(`~/.claude/skills`); other agents read skills from their own location, see their documentation.
+
+From a clone of this repository, symlink it. The link follows the checkout, so pulling updates the
+skill:
+
+```bash
+ln -s "$(git rev-parse --show-toplevel)/agent-skills/develocity-onboarding-test-distribution" \
+  ~/.claude/skills/develocity-onboarding-test-distribution
+```
+
+Without cloning, download just the skill directory. Run it again to update:
+
+```bash
+mkdir -p ~/.claude/skills && rm -rf ~/.claude/skills/develocity-onboarding-test-distribution && \
+  curl -sL https://codeload.github.com/gradle/develocity-build-config-samples/tar.gz/main \
+  | tar -xz -C ~/.claude/skills --strip-components=2 \
+    develocity-build-config-samples-main/agent-skills/develocity-onboarding-test-distribution
+```
+
+## Use
+
+```
+Enable Test Distribution on this project
+```
+
+With inputs:
+
+```
+Enable Test Distribution on https://github.com/acme/widget, only on CI, with at most 4 remote executors and os=linux as a requirement
+```
+
+## Inputs
+
+All optional. The skill shows a short summary of the values it will use and lets you change them before Test Distribution is enabled. Once the iterations start, it runs them without asking, so you do not have to wait for questions during the long part. With `Interactive: no` (non-interactive), it never asks: it shows the values, goes on, and stops before pushing anything.
+
+The inputs, their defaults and examples are listed in [`SKILL.md`](SKILL.md#inputs).
+
+## Process
+
+1. Check the requirements, check the Develocity API can be accessed, and upgrade the Develocity plugin or extension to the latest version compatible with the server
+2. Run the verification build as a baseline. When tests fail or do not run, you fix them, or verification is skipped. Verification is also skipped when the API or the results cannot be read. Without a baseline, the tasks fall back to the Tasks input, else all test tasks
+3. Show the inputs and the tasks in scope, and let you change them or stop (the last question before the pull request)
+4. Iterate on the tasks, `<TASKS_TO_INTEGRATE_PER_ITERATION>` at a time, up to `<MAX_ITERATIONS>`. Each iteration:
+   - shows its tasks and goes on without asking
+   - enables Test Distribution on them
+   - runs the verification build preferring agents for the tests (until the pull request), fixes failing tests or makes them `localOnly`, and compares each task that ran on agents to the baseline. A task saving less than 5%, or an iteration running over 3 times the baseline, is reverted and the iterations stop. If no agent runs the tests of the iteration, verification is skipped from then on
+   - shows the results so far: status, wall clock time, difference with the baseline and the time TD reports it saved
+
+When nothing is left to change, e.g. the only task was reverted because it saved less than 5%, the skill says so and prepares no pull request.
+
+With verification skipped, no test runs, only a load check: a single iteration enables Test Distribution on the Tasks input, else all test tasks.
+
+## Output
+
+A pull request to review, with:
+
+- the Test Distribution configuration of the selected tasks
+- the JUnit Platform setup, when missing
+- the Develocity plugin or extension upgrade, when not the latest
+- fixes or `localOnly` entries for test classes that would not run remotely
+
+## Next steps
+
+Listed in the pull request:
+
+- when tests did not run on agents, or verification was skipped: create an access key for a user with the "Use Test Distribution" permission, and make sure an agent with the required capabilities is running
+- when tasks are left: run the skill again
