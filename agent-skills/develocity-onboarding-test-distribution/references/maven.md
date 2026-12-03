@@ -36,13 +36,15 @@ Each `surefire:test` and `failsafe:integration-test` execution, per module. The 
 ## Verification build
 
 ```
-./mvnw clean <verification task> --fail-at-end -Ddevelocity.cache.local.enabled=false -Ddevelocity.cache.remote.enabled=false -Dscan.tag.<tag>
+./mvnw clean <verification task> --fail-at-end -Ddevelocity.cache.local.enabled=false -Ddevelocity.cache.remote.enabled=false -Dscan -Dscan.tag.<tag>
 ```
+
+`-Dscan` publishes a Build Scan even when the project only publishes on CI. When a goal execution of the Tasks input is bound to a phase after the verification task, run up to that phase instead. Without `mvnw`, use `mvn`.
 
 ## Test performance
 
 ```
-GET /api/builds/{id}/maven-test-performance
+GET /api/builds/{id}/maven-test-performance?availabilityWaitTimeoutSecs=120
 ```
 
 Call it as shown in `references/develocity.md`. The tasks are under `testGoals`.
@@ -50,16 +52,16 @@ Call it as shown in `references/develocity.md`. The tasks are under `testGoals`.
 ## Load check
 
 ```
-./mvnw -B help:effective-pom -pl <module> | grep -A1 '<distribution>'
+./mvnw -B help:effective-pom -pl <module> | sed -n '/<distribution>/,/<\/distribution>/p'
 ```
 
-`<distribution><enabled>` must read `true`. With an enable condition, run it once with the condition met (e.g. the CI variable set) and once without: it must read `true`, then `false`.
+Its `<enabled>` must read `true`. With the enable condition, run it once with `<CI_VAR>=true` and once with `env -u <CI_VAR>`: it must read `true`, then `false`.
 
 ## JUnit Platform
 
 https://maven.apache.org/surefire/maven-surefire-plugin/examples/junit-platform.html#configuring-junit-platform
 
-JUnit 4 tests also need `org.junit.vintage:junit-vintage-engine` as a test dependency.
+JUnit 4 tests also need `org.junit.vintage:junit-vintage-engine` as a test dependency, with a version: from the JUnit BOM the project already imports in `dependencyManagement`, else the latest one, explicitly.
 
 ## TD configuration
 
@@ -76,14 +78,14 @@ If a `<properties>` block already exists, add `<distribution>` to it.
         <maxLocalExecutors>2</maxLocalExecutors>      <!-- only when given -->
         <maxRemoteExecutors>4</maxRemoteExecutors>    <!-- only when given -->
         <remoteExecutionPreferred>true</remoteExecutionPreferred> <!-- only while verifying -->
-        <requirements>                                <!-- only when given -->
+        <requirements combine.children="append">     <!-- only when given -->
           <requirement>os=linux</requirement>
         </requirements>
         <localOnly>                                   <!-- only when given or needed -->
-          <includeClasses>
+          <includeClasses combine.children="append">
             <include>com.example.FooTest</include>
           </includeClasses>
-          <includeAnnotationClasses>                  <!-- Quarkus only -->
+          <includeAnnotationClasses combine.children="append"> <!-- Quarkus only -->
             <include>io.quarkus.test.junit.QuarkusIntegrationTest</include>
           </includeAnnotationClasses>
         </localOnly>
@@ -93,7 +95,8 @@ If a `<properties>` block already exists, add `<distribution>` to it.
 </plugin>
 ```
 
-Set `td.enabled` once, in the `<properties>` of the parent POM the modules inherit from: `true` with the default condition. With a filter, `false` there and `true` in a profile of that same POM, e.g. activated by `<property><name>env.CI</name></property>`.
+Set `td.enabled` once, in the `<properties>` of the POM every module with a TD task inherits from: the parent POM in the repository, the top-most one the modules share when the root is only an aggregator. With a single module, or with modules whose only parent is outside the repository (e.g. `spring-boot-starter-parent`), set it in each of those modules' POM. Its value is `true` with the default condition. With the enable condition, `false` there and `true` in a profile of that same POM, activated by `<property><name>env.<CI_VAR></name></property>`.
+`combine.children="append"` keeps the entries of the parent's `pluginManagement` when a module adds its own: without it, Maven merges list items by position, and the module's entries replace the parent's.
 Escape `<` and `>` in requirements (`memory&gt;=2Gi`).
 
 Put it in the module's own POM. When every test goal has a similar configuration, move the common part to the parent POM's `pluginManagement`, once for each of the two plugins used.
@@ -102,4 +105,4 @@ What differs between modules, e.g. their own `localOnly` patterns or requirement
 
 ## Quarkus
 
-Maven extension 2.4.0+, Quarkus 3.31.1+: https://docs.develocity.ai/test-distribution/#maven-2
+Maven extension 2.4.0+, Quarkus 3.31.1+: https://docs.develocity.ai/test-distribution/#maven-2. Below either, `@QuarkusTest` classes stay `localOnly`.

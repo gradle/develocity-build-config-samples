@@ -12,6 +12,7 @@ Enable Test Distribution (TD) on a project and hand the result over as a pull re
 Manual: https://docs.develocity.ai/test-distribution/
 
 Build tool specifics live in `references/<tool>.md` (`gradle.md`, `maven.md`). Read only the one the project needs.
+`references/ci-providers.md` maps a CI provider to the environment variable that identifies it.
 Develocity API access lives in `references/develocity.md`: make every API call as shown in its "Call the API" section, or its "Test with a local server" section when the request has `with-localhost-develocity`.
 The snippets in `references/` are examples: never copy their comments into the project.
 
@@ -20,9 +21,9 @@ The snippets in `references/` are examples: never copy their comments into the p
 | Input                                | Default                                                           | Example                                                            |
 | ------------------------------------ | ----------------------------------------------------------------- | ------------------------------------------------------------------ |
 | Repository                           | the current directory                                             | a local path or a Git URL (cloned to a scratch directory)          |
-| Verification task                    | `check` (Gradle), `verify` (Maven)                                | 'integrationTest'                                                  |
+| Verification task                    | `check` (Gradle), `verify` (Maven)                                | `integrationTest`                                                  |
 | Tasks                                | the `<ELIGIBLE_TASKS>` tasks of the baseline, else all test tasks | a given list of tasks or all test tasks                            |
-| Skip verification                    | no                                                                | yes (enables TD without capturing a baseline or running any build) |
+| Skip verification                    | no                                                                | yes (enables TD without a baseline; no test runs, only a load check) |
 | Non-interactive                      | no                                                                | yes (never asks, see Non-interactive mode)                         |
 | Local executors                      | not limited                                                       | N (applies globally)                                               |
 | Remote executors                     | not limited                                                       | N (applies globally)                                               |
@@ -34,14 +35,16 @@ The snippets in `references/` are examples: never copy their comments into the p
 | `<MAX_ITERATIONS>`                   | 10                                                                | N                                                                  |
 
 "Task" below means a Gradle test task or a Maven Surefire/Failsafe goal execution.
-The verification build runs the verification task with the build cache disabled, as shown in `references/<tool>.md`.
+The verification build runs the verification task with the build cache disabled, as shown in `references/<tool>.md`, plus the tasks of the Tasks input it does not run.
+
+With the enable condition `only on CI`, `<CI_VAR>` is the environment variable the Develocity configuration already checks (e.g. behind `isCI` in `settings.gradle.kts`, or in `backgroundBuildScanUpload` in `.mvn/develocity.xml`), else the variable of the CI provider found in the repository (`.github/workflows/`, `Jenkinsfile`, `.gitlab-ci.yml`, ...), from `references/ci-providers.md`, an OR of them with several providers. For a provider not in that file, take a variable from its predefined-variables documentation that is always set and unique to it. When no provider can be identified, ask the user; fall back to `CI` when they do not know, and say in the pull request that it is a guess. Test for presence, never for a value, and name the variable in the pull request.
 The scope is the set of tasks considered for Test Distribution. Without a baseline, it falls back to the Tasks input, else all test tasks.
 
 ## Non-interactive mode
 
 When non-interactive, never ask the user or wait for an answer. Wherever the steps below ask or let the user choose, do this instead:
 
-- Step 2: upgrade only when the request gives the Develocity server version, else keep the current version (stop if it is below the minimum).
+- Step 2: upgrade when the server version is known, from the API or the request, else keep the current version (stop if it is below the minimum).
 - Run builds and API calls without waiting for agreement.
 - Step 3.3: fall back to the Tasks input, else all test tasks, and skip verification from now on.
 - Step 3.4: when the scope is empty, go to step 6 with the preparation only.
@@ -54,12 +57,15 @@ When non-interactive, never ask the user or wait for an answer. Wherever the ste
 Inspect the code to verify the requirements, stop and say why if any of these is true:
 
 - The project is not connected to Develocity (see `references/<tool>.md`). Point to the `develocity-onboarding` skill.
+- The project is connected only through an init script (Gradle). It is not supported.
 - The project uses the Gradle Enterprise plugin or extension instead of Develocity. It is not supported.
 - The build tool or Java version is below what [TD supports](https://docs.develocity.ai/test-distribution/#test-compatibility) (`references/<tool>.md`).
 
 ## 2. Plugin or extension version
 
-If the Develocity plugin or extension is not the latest (`references/<tool>.md`), say an upgrade is recommended and ask for the Develocity server version.
+Verify the Develocity API can be accessed (`references/develocity.md`). When it can, read the server version from it.
+
+If the Develocity plugin or extension is not the latest (`references/<tool>.md`), say an upgrade is recommended, and ask for the Develocity server version when the API did not give it.
 Upgrade to the latest version compatible with it (`references/<tool>.md`).
 
 If the user declines and the version is below the minimum in `references/<tool>.md`, stop.
@@ -70,16 +76,15 @@ When verification is skipped, skip this step: the scope falls back to the Tasks 
 
 The baseline is the project as it is before the skill, including any task that already has TD.
 
-1. Verify the Develocity API can be accessed (`references/develocity.md`). 
-   If not:
+1. If the Develocity API could not be accessed in step 2:
     - tell the user the status code, and that setting the key for this server in `DEVELOCITY_ACCESS_KEY` or the keys file, then running the skill again, brings verification back
     - do not capture a baseline, fall back to the Tasks input, else all test tasks, and skip verification from now on
 2. Show the user the verification build command, tagged `td-baseline`, and run it once they agree.
-3. If a test fails: 
-   - tell the user which ones
-   - ask the user to fix them and to confirm when it is done, then run the verification build command again. If they would rather not, fall back to the Tasks input, else all test tasks, and skip verification from now on.
+3. If the build fails, whether tests fail or something else does (e.g. a module that does not compile, whose tests are then missing from the scan):
+   - tell the user what failed
+   - ask the user to fix it and to confirm when it is done, then run the verification build command again. If they would rather not, fall back to the Tasks input, else all test tasks, and skip verification from now on.
 4. Otherwise take the Build Scan ID from the output and read the test performance (`references/<tool>.md`).
-   - If it can be read, the scope is the `<ELIGIBLE_TASKS>` tasks, unless a list or all test tasks were given. Leave out tasks that already have TD (`testAcceleration.testDistribution.usageStatus` is `enabled`). `serialExecutionTime` is in milliseconds; the class count is `tests.testClassesCount`. Sort them longest first. If the scope is empty, tell the user and ask for a list; without one, go to step 6 with the preparation only.
+   - If it can be read, the scope is the `<ELIGIBLE_TASKS>` tasks, unless a list or all test tasks were given. Leave out tasks that already have a TD configuration in the build, whatever their `testAcceleration.testDistribution.usageStatus`: one enabled only on CI reads `disabled` in a local baseline. `serialExecutionTime` is in milliseconds; the class count is `tests.testClassesCount`. Sort them longest first. If the scope is empty, tell the user and ask for a list; without one, go to step 6 with the preparation only.
    - Else, fall back to the Tasks input, else all test tasks, and skip verification from now on.
 
 ## 4. Share the inputs
@@ -88,7 +93,7 @@ Do not list every input. After a horizontal rule (`---`), show exactly:
 
 ```
 - Enabling Test Distribution on test tasks matching <ELIGIBLE_TASKS>
-- Enabling <TASKS_TO_INTEGRATE_PER_ITERATION> test task per iteration with a maximum of <MAX_ITERATIONS> iterations
+- Enabling <TASKS_TO_INTEGRATE_PER_ITERATION> test tasks per iteration with a maximum of <MAX_ITERATIONS> iterations
 ```
 
 When the scope is the Tasks input or all test tasks, the first line names them instead of `<ELIGIBLE_TASKS>`, and says why when it fell back to them (verification skipped, API not accessible, failing tests, test performance not readable).
@@ -121,8 +126,7 @@ Inspect the code to verify the requirements on each task, skip the task if any o
 
 #### 5.2.2 Apply configuration
 
-If TD is already enabled on the task, skip it (skipped).
-Keep the TD settings the task already has, e.g. `localOnly` or `remoteOnly`: never remove or change them.
+If the task already has a TD configuration, skip it (skipped): never remove or change it.
 
 Set up the JUnit Platform if not already done, as shown in `references/<tool>.md`.
 
@@ -135,50 +139,50 @@ Enable TD on the task with the following settings:
 Configure each task in its own project or module, never in a place shared with other tasks.
 
 [Quarkus application tests](https://docs.develocity.ai/test-distribution/#quarkus_application_tests): when a task runs `@QuarkusTest` classes, add the Quarkus configuration, unless the `localOnly` patterns exclude them.
-Classes annotated with `io.quarkus.test.junit.QuarkusIntegrationTest` are not distributed: add the annotation to `localOnly`.
-Quarkus below 3.31.1 is not supported: make its `@QuarkusTest` classes `localOnly` too, and say so in the pull request.
+Classes annotated with `io.quarkus.test.junit.QuarkusIntegrationTest` are not distributed: add the annotation to `localOnly`, by its fully qualified class name.
+Remote Quarkus execution needs Quarkus 3.31.1+ and the plugin or extension version in the Quarkus section of `references/<tool>.md`: below either, make the `@QuarkusTest` classes `localOnly` too, and say so in the pull request.
 
 ### 5.3 Verify
 
 Skip this when verification is skipped, or when TD was enabled on no task of this iteration (go to 5.4).
 The checks below only cover the tasks TD was enabled on in this iteration, and in previous ones for the time comparison.
-To run the tests on agents whenever there are some, set `remoteExecutionPreferred` to `true` on these tasks while verifying (`references/<tool>.md`), unless they already set it. Step 6 removes it.
+To run the tests on agents whenever there are some, set `remoteExecutionPreferred` to `true` on these tasks while verifying (`references/<tool>.md`), unless they already set it. In the last iteration (the scope is done after it, or it is iteration `<MAX_ITERATIONS>`), remove it from every task instead, so that the configuration measured is the one shipped. Step 6 removes what is left.
 
-1. Run the verification build tagged `td-exp<n>`, with `n` the iteration number. If it runs longer than 3 times the baseline build, stop it and do not run it again: no agent ran the tests (see 5.3.2).
+1. Run the verification build tagged `td-exp<n>`, with `n` the iteration number. If it runs longer than 3 times the baseline build, stop it and do not run it again: tests hung or ran too slowly (missing agents only make the tests fall back to local executors after a short wait). Revert TD on the tasks of this iteration (reverted: timeout), tell the user, stop the iterations and go to 5.4.
 2. Take the Build Scan ID from the output and read the test performance (`references/<tool>.md`).
-   No agent ran the tests when `usageStatus` is `enabled` and `remoteTestClassesCount` is 0 or null on any task TD was enabled on in this iteration that has classes left to distribute (not all `localOnly`), or when the output shows a TD error (authentication, missing "Use Test Distribution" permission, WebSocket connection, no executor available), or when the build was stopped for running too long. Then:
+   No agent ran the tests when every task TD was enabled on in this iteration that has classes left to distribute (not all `localOnly`) has `usageStatus` `enabled` and `remoteTestClassesCount` 0 or null, or when the output shows a TD error (authentication, missing "Use Test Distribution" permission, WebSocket connection, no executor available). A single task without remote classes can be a busy pool. Then:
    - Tell the user that no agent ran the tests and provide possible reasons (e.g., no connected agents, missing capabilities, TD errors).
    - Inspect the TD agent configuration (`references/develocity.md`) and share with the user the available agents and their capabilities.
-   - When the build completed, apply 5.3.4 and 5.3.5 to the tasks of this iteration that ran tests on agents. On a re-run, only repeat 5.3.4 and 5.3.5.
+   - Apply 5.3.4 and 5.3.5 to the tasks of this iteration that ran tests on agents. On a re-run, only repeat 5.3.4 and 5.3.5.
    - Skip verification from now on; the scope stays as it is. TD stays on the other tasks of this iteration, unverified; unless 5.3.5 stopped the iterations, the rest of the scope is enabled in one more iteration.
 3. Among those tasks, one with `usageStatus` `disabled` has a configuration problem, and `unavailable` an old plugin or extension or an error in the output: fix it and run again. If it cannot be fixed, revert TD on the task (skipped).
-4. If a test fails, fix it using the [troubleshooting guide](https://docs.develocity.ai/test-distribution/#dealing_with_common_problems), mainly [classes sharing static state](https://docs.develocity.ai/test-distribution/#classes-sharing-static-state) and [tests reading files from `src/test/resources`](https://docs.develocity.ai/test-distribution/#tests_reading_files_from_src_test_resources), or your best judgement. If it cannot be fixed, add the class to the task's `localOnly` patterns. If most of a task's classes end up `localOnly`, revert TD on it (skipped). Run again.
-5. Read the test performance as in step 5.3.2. For each task the skill enabled TD on, those of previous iterations included, compare `wallClockExecutionTime` with the baseline: the difference in %. If no time is saved on a task, revert all changes made on it, tell the user, and stop the iterations.
+4. If a test fails, fix it using the [troubleshooting guide](https://docs.develocity.ai/test-distribution/#dealing_with_common_problems), mainly [classes sharing static state](https://docs.develocity.ai/test-distribution/#classes-sharing-static-state) and [tests reading files from `src/test/resources`](https://docs.develocity.ai/test-distribution/#tests_reading_files_from_src_test_resources), or your best judgement. If it cannot be fixed, add the class to the task's `localOnly` patterns. If most of a task's classes end up `localOnly`, revert TD on it (skipped). Run again, at most 3 times per task: then make the classes still failing `localOnly`, or revert TD on the task when most of them would be (skipped).
+5. Read the test performance as in step 5.3.2. For each task the skill enabled TD on, those of previous iterations included, compare `wallClockExecutionTime` with the baseline: the difference in %, next to the time TD reports it saved (`testAcceleration.testDistribution.wallClockSavings`). If a task saves less than 5% of its baseline time, revert all changes made on it, tell the user, and stop the iterations.
 
 ### 5.4 Share the results
 
-Show every task processed so far, across all iterations: status (TD enabled, not verified, skipped with the reason, reverted because no time was saved), wall clock time and difference with the baseline, `n/a` when there is no value.
+Show every task processed so far, across all iterations: status (TD enabled, not verified, skipped with the reason, reverted because of a timeout or less than 5% saved), wall clock time, difference with the baseline and TD savings, `n/a` when there is no value.
 
 ## 6. Pull request
 
-When nothing is left to change, e.g. the only task was reverted because no time was saved, tell the user that nothing was changed and why, and stop without a pull request.
+When nothing is left to change, e.g. the only task was reverted because it saved less than 5%, tell the user that nothing was changed and why, and stop without a pull request.
 
 Remove the `remoteExecutionPreferred` settings added in step 5.3. Replace `enabled` = `true` with the enable condition, when one was given (Maven: in the `td.enabled` property, see `references/maven.md`). When TD ended up on every test task with a similar configuration, move the common part to the shared place shown in `references/<tool>.md`, and keep what differs in the project or module of the task. Then run the load check from `references/<tool>.md`.
-Never commit on the default branch. Follow the target's pull request template and `CONTRIBUTING.md`.
+Never commit on the default or integration branch. Use the repository's branch naming, else `enable-test-distribution`. Title, also the commit subject: `Enable Develocity Test Distribution`. Read the target's pull request template, `CONTRIBUTING.md` and `AI_POLICY.md` first, and follow them, e.g. title linting or a DCO sign-off (`git commit -s`).
 
 The description has:
 
 - a table of the tasks with TD enabled: name, baseline duration, test class count (only when a subset of the classes is distributed); `n/a` where there is no value
 - the other changes: plugin or extension upgrade, JUnit Platform, test class fixes, `localOnly` entries
-- the decisions taken: tasks reverted and why, the iteration size, Quarkus, verification skipped and why
-- the number of iterations and why they stopped: scope done, `<MAX_ITERATIONS>` reached, no time saved on a task (reverted), or the user asked to stop
+- the decisions taken: the CI variable of the enable condition and where it comes from, tasks reverted and why, the iteration size, Quarkus, verification skipped and why
+- the number of iterations and why they stopped: scope done, `<MAX_ITERATIONS>` reached, a timeout or less than 5% saved on a task (reverted), or the user asked to stop
 - the results of step 5.4, folded, with the Build Scan links:
 
   ```
   <details><summary>Iterations</summary>
 
-  | Iteration | Task | Status | Wall clock time | Difference |
-  | --- | --- | --- | --- | --- |
+  | Iteration | Task | Status | Wall clock time | Difference | TD savings |
+  | --- | --- | --- | --- | --- | --- |
 
   </details>
   ```
@@ -189,6 +193,13 @@ The description has:
   - when tasks of the scope are left: run this skill again
 
 Show the user the diff, branch, title and description, and create the pull request only once they agree.
+Then wait for the checks (`gh pr checks <n> --watch`, `gh run view --job <job id> --log-failed`, or the forge's own CLI) and read each failure:
+
+- The change broke the build: fix it.
+- The repository's own gate (a CLA, a DCO sign-off, a required approval, secrets unavailable to forks): say in the pull request which gate is red and what unblocks it, and tell the user.
+- Anything you would call unrelated or flaky: first check the same job on the base branch. Red there, it is not this change's; green there, it is.
+
+Show the user each fix-up's diff and push it only once they agree, as a new commit. Report the final state: green, or red with why.
 
 ## Rules
 

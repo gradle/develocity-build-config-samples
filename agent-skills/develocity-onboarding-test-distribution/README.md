@@ -2,13 +2,28 @@
 
 An agent skill, in the [Agent Skills](https://agentskills.io) format, that enables
 [Test Distribution](https://docs.develocity.ai/test-distribution/) on a Gradle or Maven project
-already connected to Develocity, and opens a pull request.
+already connected to Develocity, and opens a pull request. It is meant to be run by the project's team on its own.
 
 ## Install
+
+Put the skill directory in your agent's skills directory. The examples use Claude Code's
+(`~/.claude/skills`); other agents read skills from their own location, see their documentation.
+
+From a clone of this repository, symlink it. The link follows the checkout, so pulling updates the
+skill:
 
 ```bash
 ln -s "$(git rev-parse --show-toplevel)/agent-skills/develocity-onboarding-test-distribution" \
   ~/.claude/skills/develocity-onboarding-test-distribution
+```
+
+Without cloning, download just the skill directory. Run it again to update:
+
+```bash
+mkdir -p ~/.claude/skills && rm -rf ~/.claude/skills/develocity-onboarding-test-distribution && \
+  curl -sL https://codeload.github.com/gradle/develocity-build-config-samples/tar.gz/main \
+  | tar -xz -C ~/.claude/skills --strip-components=2 \
+    develocity-build-config-samples-main/agent-skills/develocity-onboarding-test-distribution
 ```
 
 ## Use
@@ -27,36 +42,22 @@ Enable Test Distribution on https://github.com/acme/widget, only on CI, with at 
 
 All optional. The skill shows a short summary of the values it will use and lets you change them before Test Distribution is enabled. Non-interactive, it shows them and goes on without asking, and stops before pushing anything.
 
-| Input                                | Default                                                           | Example                                                            |
-| ------------------------------------ | ----------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Repository                           | the current directory                                             | a local path or a Git URL (cloned to a scratch directory)          |
-| Verification task                    | `check` (Gradle), `verify` (Maven)                                | 'integrationTest'                                                  |
-| Tasks                                | the `<ELIGIBLE_TASKS>` tasks of the baseline, else all test tasks | a given list of tasks or all test tasks                            |
-| Skip verification                    | no                                                                | yes (enables TD without capturing a baseline or running any build) |
-| Non-interactive                      | no                                                                | yes (never asks, see Non-interactive mode)                         |
-| Local executors                      | not limited                                                       | N (applies globally)                                               |
-| Remote executors                     | not limited                                                       | N (applies globally)                                               |
-| Enable condition                     | `true`                                                            | `only on CI` (applies globally)                                    |
-| `localOnly` patterns                 | none                                                              | `*IntegrationTest` (applies globally)                              |
-| Capability requirements              | none                                                              | `os=windows` (applies globally)                                    |
-| `<ELIGIBLE_TASKS>`                   | serial test time > 60s, spread over at least 5 test classes       | serial test time > 5m, spread over at least 3 test classes         |
-| `<TASKS_TO_INTEGRATE_PER_ITERATION>` | 5                                                                 | N                                                                  |
-| `<MAX_ITERATIONS>`                   | 10                                                                | N                                                                  |
+The inputs, their defaults and examples are listed in [`SKILL.md`](SKILL.md#inputs).
 
 ## Process
 
-1. Check the requirements and upgrade the Develocity plugin or extension
-2. Check the Develocity API can be accessed, then run the verification build as a baseline. When tests fail, you fix them, or verification is skipped. Verification is also skipped when the API or the results cannot be read. Without a baseline, the tasks fall back to the Tasks input, else all test tasks
+1. Check the requirements, check the Develocity API can be accessed, and upgrade the Develocity plugin or extension to the latest version compatible with the server
+2. Run the verification build as a baseline. When the build fails, you fix it, or verification is skipped. Verification is also skipped when the API or the results cannot be read. Without a baseline, the tasks fall back to the Tasks input, else all test tasks
 3. Show the inputs
 4. Iterate on the tasks, `<TASKS_TO_INTEGRATE_PER_ITERATION>` at a time, up to `<MAX_ITERATIONS>`. Each iteration:
    - shows its tasks and waits for you to change them, go on or stop (unless non-interactive)
    - enables Test Distribution on them
-   - runs the verification build preferring agents for the tests (until the pull request), stopped when it runs over 3 times the baseline, fixes failing tests or makes them `localOnly`, and compares each task to the baseline. A task with no time saved is reverted and the iterations stop. If no agent runs the tests of a task, verification is skipped from then on
-   - shows the results so far: status, wall clock time and difference with the baseline
+   - runs the verification build preferring agents for the tests (except in the last iteration, which measures the shipped configuration), fixes failing tests or makes them `localOnly`, and compares each task to the baseline. A task saving less than 5%, or an iteration running over 3 times the baseline, is reverted and the iterations stop. If no agent runs the tests of the iteration, verification is skipped from then on
+   - shows the results so far: status, wall clock time, difference with the baseline and the time TD reports it saved
 
-When nothing is left to change, e.g. the only task was reverted because no time was saved, the skill says so and prepares no pull request.
+When nothing is left to change, e.g. the only task was reverted because it saved less than 5%, the skill says so and prepares no pull request.
 
-With verification skipped, no build runs: a single iteration enables Test Distribution on the Tasks input, else all test tasks.
+With verification skipped, no test runs, only a load check: a single iteration enables Test Distribution on the Tasks input, else all test tasks.
 
 ## Output
 

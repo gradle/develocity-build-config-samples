@@ -3,7 +3,7 @@
 ## Connected to Develocity
 
 The `com.gradle.develocity` plugin is applied, with a `server` set: in `settings.gradle(.kts)`, the root `build.gradle(.kts)` on Gradle 5, a convention plugin, or an init script.
-`com.gradle.enterprise` instead is not supported.
+`com.gradle.enterprise` instead is not supported. Neither is a project connected only through an init script: the TD configuration goes in the build files, where the `develocity` extension is then not available.
 
 ## Versions supported
 
@@ -27,7 +27,7 @@ https://docs.develocity.ai/current/miscellaneous/compatibility/#gradle_plugin_de
 
 ## Keys file
 
-`$HOME/.gradle/develocity/keys.properties`
+`${GRADLE_USER_HOME:-$HOME/.gradle}/develocity/keys.properties`
 
 ## Test tasks
 
@@ -36,13 +36,15 @@ Every task of type `Test` (subclasses included). The baseline scan lists the one
 ## Verification build
 
 ```
-./gradlew --no-build-cache --continue clean <verification task> -Dscan.tag.<tag>
+./gradlew --no-build-cache --continue clean <verification task> <given tasks> --scan -Dscan.tag.<tag>
 ```
+
+`<given tasks>` are the tasks of the Tasks input that the verification task does not run, e.g. an `integrationTest` task not wired into `check`. `--scan` publishes a Build Scan even when the project only publishes on CI. Without `gradlew`, use `gradle`.
 
 ## Test performance
 
 ```
-GET /api/builds/{id}/gradle-test-performance
+GET /api/builds/{id}/gradle-test-performance?availabilityWaitTimeoutSecs=120
 ```
 
 Call it as shown in `references/develocity.md`. The tasks are under `testTasks`.
@@ -55,6 +57,12 @@ Call it as shown in `references/develocity.md`. The tasks are under `testTasks`.
 
 `<test task paths>` are the test tasks with TD, e.g. `:app:test :service:integrationTest`. They must be in the command, so their TD configuration is evaluated. It must succeed. This catches configuration errors, but the enable condition is only read when the tests run, so its value is not shown.
 
+With verification skipped, no test runs, and `--dry-run` does not resolve the test classpath: also resolve it for each project with a TD task, with no `FAILED` in the output:
+
+```
+./gradlew :<project>:dependencies --configuration <source set>RuntimeClasspath
+```
+
 ## JUnit Platform
 
 https://docs.gradle.org/current/userguide/java_testing.html#using_junit5
@@ -65,7 +73,17 @@ tasks.test {
 }
 ```
 
-JUnit 4 tests also need `testRuntimeOnly("org.junit.vintage:junit-vintage-engine")`.
+JUnit 4 tests also need the Vintage engine, with a version: through the JUnit BOM the project already uses, else the latest one.
+
+```kotlin
+dependencies {
+    testImplementation(platform("org.junit:junit-bom:<version>"))
+    testRuntimeOnly("org.junit.vintage:junit-vintage-engine")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher") // Gradle 9+
+}
+```
+
+Gradle 9 no longer provides the JUnit Platform launcher: add it whenever a task is moved to the JUnit Platform.
 
 ## TD configuration
 
@@ -74,7 +92,7 @@ The `develocity.testDistribution` extension is available on every `Test` task on
 ```kotlin
 tasks.named<Test>("test").configure {
     develocity.testDistribution {
-        enabled.set(true)                                   // or providers.environmentVariable("CI").map { true }.orElse(false)
+        enabled.set(true)                                   // or providers.environmentVariable("<CI_VAR>").map { true }.orElse(false)
         maxLocalExecutors.set(2)                            // only when given
         maxRemoteExecutors.set(4)                           // only when given
         remoteExecutionPreferred.set(true)                  // only while verifying
@@ -96,8 +114,8 @@ tasks.named('test', Test).configure {
         remoteExecutionPreferred = true
         requirements = ['os=linux']
         localOnly {
-            includeClasses = ['com.example.FooTest']
-            includeAnnotationClasses = ['io.quarkus.test.junit.QuarkusIntegrationTest']
+            includeClasses.addAll(['com.example.FooTest'])
+            includeAnnotationClasses.addAll(['io.quarkus.test.junit.QuarkusIntegrationTest'])
         }
     }
 }
@@ -109,7 +127,7 @@ When every test task has a similar configuration, move the common part to the co
 subprojects {
     tasks.withType<Test>().configureEach {
         develocity.testDistribution {
-            enabled.set(providers.environmentVariable("CI").map { true }.orElse(false)) // or true
+            enabled.set(providers.environmentVariable("<CI_VAR>").map { true }.orElse(false)) // or true
         }
     }
 }
@@ -119,13 +137,13 @@ subprojects {
 subprojects {
     tasks.withType(Test).configureEach {
         develocity.testDistribution {
-            enabled = providers.environmentVariable('CI').map { true }.orElse(false) // or true
+            enabled = providers.environmentVariable('<CI_VAR>').map { true }.orElse(false) // or true
         }
     }
 }
 ```
 
-Read environment variables through `providers` (Gradle 6.1+; below, use `System.getenv("CI") != null`), and do not reference `project` inside the task configuration, so it stays compatible with the configuration cache. Use `allprojects` instead when the root project has tests too.
+Read environment variables through `providers` (Gradle 6.1+; below, use `System.getenv("<CI_VAR>") != null`), and do not reference `project` inside the task configuration, so it stays compatible with the configuration cache. Use `allprojects` instead when the root project has tests too.
 
 What differs between tasks, e.g. their own `localOnly` patterns or requirements, stays in the task's project build file:
 
@@ -143,7 +161,7 @@ tasks.named<Test>("test").configure {
 tasks.named('test', Test).configure {
     develocity.testDistribution {
         localOnly {
-            includeClasses = ['com.example.FooTest']
+            includeClasses.addAll(['com.example.FooTest'])
         }
     }
 }
@@ -151,4 +169,6 @@ tasks.named('test', Test).configure {
 
 ## Quarkus
 
-Gradle plugin 4.5.0+, Quarkus 3.31.1+: https://docs.develocity.ai/test-distribution/#gradle-2
+Gradle plugin 4.5.0+, Quarkus 3.31.1+: https://docs.develocity.ai/test-distribution/#gradle-2. Below either, `@QuarkusTest` classes stay `localOnly`.
+
+In Groovy, always add to `localOnly` lists with `addAll`: an assignment replaces the patterns set in a shared place.

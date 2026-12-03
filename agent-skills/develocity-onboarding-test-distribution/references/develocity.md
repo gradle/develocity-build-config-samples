@@ -23,6 +23,12 @@ printf 'Authorization: Bearer %s\n' "$KEY" | curl -s -H @- "$SERVER$ENDPOINT"
 
 The header goes through stdin, so the key does not show in the command or the process list.
 
+The test performance endpoints answer 503 until the Build Scan is processed, which can take a while after the build: add `availabilityWaitTimeoutSecs=120` to their query, and call again on a 503, up to 3 times.
+
+## Server version
+
+`GET /api/version`, open to any authenticated user, returns the Develocity server version.
+
 
 ## Verify the API can be accessed
 
@@ -35,7 +41,7 @@ Needs admin access: tell the user first. Call the API as shown above.
 
 1. List the agent pools: `GET /api/test-distribution/agent-pools`.
 2. Read the status of each: `GET /api/test-distribution/agent-pools/{poolId}/status`.
-3. Check that a pool has the capabilities given in the requirements input and `connectedAgents > 0`. Tell the user if agents should be provisioned.
+3. Check that a pool has `connectedAgents > 0` and the capabilities the tasks require: the requirements input, plus the `jdk=<major>` requirement TD adds implicitly, with the Java major version the tests run on (e.g. a pool of `jdk=17` agents does not take Java 21 tests). A pool can also be restricted to some project groups: when it is, say that the project must belong to one. Tell the user if agents should be provisioned.
 
 If access is rejected, skip the check and say so.
 
