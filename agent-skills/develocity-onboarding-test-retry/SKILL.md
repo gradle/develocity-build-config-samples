@@ -112,7 +112,7 @@ The builds publish Build Scans with the access key the developer already has. Ev
 
 Run the tests of that module, as shown in `references/<tool>.md`. The temporary tests clean up after themselves, so no command removes anything between runs. When the CI run passes without a retry, an interrupted run left a marker behind: delete that one file and run again.
 
-Running the CI way on a developer machine must not store in the shared remote build cache: the store condition of the `develocity-onboarding` skill is the CI variable and a non-empty `DEVELOCITY_ACCESS_KEY`, which a developer may have exported. Turn the store off for every CI-way run, the final one included: `--no-build-cache` for Gradle, `-Ddevelocity.cache.remote.storeEnabled=false` for Maven, and for sbt `DEVELOCITY_ACCESS_KEY` unset (`env -u DEVELOCITY_ACCESS_KEY`) when its store condition reads it; when the sbt store condition does not depend on the key, skip the final CI-way run and say so. npm, Python and Bazel's `test-retry` config store nothing.
+Running the CI way on a developer machine must not store in the shared remote build cache: the store condition of the `develocity-onboarding` skill is the CI variable and a non-empty `DEVELOCITY_ACCESS_KEY`, which a developer may have exported. Turn the store off for every CI-way run, the final one included: `--no-build-cache` for Gradle, `-Ddevelocity.cache.remote.storeEnabled=false` for Maven, and for sbt, which has no such switch, `DEVELOCITY_ACCESS_KEY` unset (`env -u DEVELOCITY_ACCESS_KEY`) only when its store condition reads it. When the sbt build stores in no remote cache, there is nothing to turn off; when it stores on CI whatever the key, skip the final CI-way run and say so. npm, Python and Bazel's `test-retry` config store nothing.
 
 Running "the CI way" means with `<CI_VAR>` set, or with what stands for it: `--config=test-retry` for Bazel, `--retries <max retries>` for a Mocha JSON or YAML config.
 
@@ -137,15 +137,19 @@ Keep the description short:
 
 ```
 Changes:
-- <build tool (path)>: <file changed>, up to <N> retries on CI (<CI_VAR>)
-- <existing retry mechanism replaced, one line each>
-- A test that passes on retry <passes | fails> the build
+- <build tool (paths)>: <files changed>, up to <N> retries on CI (<CI_VAR>)[, fails the build on flaky tests]
+- <existing retry mechanism replaced, one line each, e.g. retried local builds too, now CI only>
+- A test that passes on retry passes the build[, except where marked]
 
 Checked with a temporary flaky test, not part of this change:
-- <build tool>: retried and reported as flaky on CI (<Build Scan link>), not retried locally
+- <build tool (paths)>: retried and reported as flaky on CI (<Build Scan link> | no Build Scan: no access key), not retried locally
+
+Not changed:
+- <retry mechanism kept, e.g. `flaky = True` on a Bazel target, a JUnit `@RetryingTest`>
+- <build tool or module skipped, with the reason, e.g. TestNG under Maven>
 ```
 
-With many builds, group the lines of a same build tool. Add what could not be done, e.g. fail on flaky tests not supported by a tool, a build tool not available locally, a CI variable that is a guess, a build tool or module skipped with the reason (e.g. TestNG under Maven). Nothing else.
+Group the builds of a same build tool on one line. Leave out a section with nothing in it. Add what could not be done, e.g. fail on flaky tests not supported by a tool, a build tool not available locally, a CI variable that is a guess. Nothing else.
 
 Show the user the diff, branch, title and description, and push and create the pull request only once they agree.
 Then wait for the checks (`gh pr checks <n> --watch`, `gh run view --job <job id> --log-failed`, or the forge's own CLI) and read each failure:

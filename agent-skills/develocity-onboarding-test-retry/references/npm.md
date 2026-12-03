@@ -103,4 +103,6 @@ env -u <CI_VAR> NODE_OPTIONS="$NODE_OPTIONS -r @gradle-tech/develocity-agent/pre
 
 Append to `NODE_OPTIONS`, never replace it: when the project's test script sets options (e.g. `--experimental-vm-modules` in native ES modules), add them too, or run the test through that script (`npm test -- <path>`).
 
-The first passes, and the agent prints a Build Scan link where the test is FLAKY. The second fails: no retry. Jest prints `RETRY 1`. Mocha with only the Develocity reporter prints nothing but the link: the exit codes (0 on CI, 1 locally) are the evidence.
+The first passes, and the agent prints a Build Scan link where the test is FLAKY. The second fails: no retry. Jest prints `RETRY 1`. Mocha with only the Develocity reporter prints nothing but the link: add `--reporter spec` to the temporary runs to see the retry, and the exit codes (0 on CI, 1 locally) confirm it.
+
+Without an access key, the agent prints a `403` / `AUTHENTICATION_REQUIRED` error instead of the link, and the test result is unchanged: no Build Scan, say so in the pull request.

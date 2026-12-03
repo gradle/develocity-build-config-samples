@@ -74,10 +74,10 @@ The marker is only created on CI, and the retry deletes it, so no run leaves it 
 ## Verify
 
 ```
-env -u DEVELOCITY_ACCESS_KEY <CI_VAR>=true sbt "<project>/testOnly *TemporaryFlakyTest"
+<CI_VAR>=true sbt "<project>/testOnly *TemporaryFlakyTest"
 ```
 
-`<project>` is the project id, e.g. `root` for `lazy val root = (project in file("."))`. Expect the test failed, then `All tests passed after retry, indicating that some tests are flaky.` and `[success]`. With fail on flaky tests, `[error]` after `This build is configured to reject flaky tests.` The Build Scan shows it as FLAKY.
+Prefix it with `env -u DEVELOCITY_ACCESS_KEY` only when the remote cache store condition in `build.sbt` reads that key (see SKILL.md step 5.2): the Build Scan is then published only with a key in the keys file. `<project>` is the project id, e.g. `root` for `lazy val root = (project in file("."))`. Expect the test failed, then `All tests passed after retry, indicating that some tests are flaky.` and `[success]`. With fail on flaky tests, `[error]` after `This build is configured to reject flaky tests.` The Build Scan shows it as FLAKY.
 
 ```
 env -u <CI_VAR> sbt "<project>/testOnly *TemporaryFlakyTest"

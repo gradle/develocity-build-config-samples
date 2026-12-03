@@ -63,4 +63,4 @@ Run pytest the way CI does (`uv run pytest`, `poetry run pytest`, or `python -m 
 env -u <CI_VAR> python -m pytest <path to the temporary test>
 ```
 
-The first passes, with the test retried once (pytest-retry prints `1 passed, 1 retried`), and the agent prints a Build Scan link where the test is FLAKY. The second fails: no retry.
+The first passes, with the test retried once (pytest-retry prints `1 passed, 1 retried`), and the agent prints a Build Scan link where the test is FLAKY. The second fails: no retry. Without an access key, the agent prints `Publishing Build Scan to Develocity...` and no link: no Build Scan, say so in the pull request.
