@@ -74,7 +74,7 @@ gradle.lifecycle.beforeProject {
 }
 ```
 
-Kotlin, in a precompiled convention plugin: the same as in a project build file. The `develocity` accessor of `Test` ships in the Develocity plugin jar, so the convention plugin build needs it to compile against, in its build file (e.g. `build-logic/build.gradle.kts`), with the version the settings file applies, unless it already has it:
+Kotlin, in a precompiled convention plugin: the same as in a project build file. In a convention plugin written as a Java or Kotlin class, use `test.getExtensions().getByType(DevelocityTestConfiguration.class).getTestRetry()` instead. The `develocity` accessor of `Test` ships in the Develocity plugin jar, so the convention plugin build needs it to compile against, in its build file (e.g. `build-logic/build.gradle.kts`), with the version the settings file applies, unless it already has it:
 
 ```kotlin
 dependencies {

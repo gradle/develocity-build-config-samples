@@ -62,15 +62,7 @@ When fail on flaky tests is asked for, add to the same `<properties>`:
 Add the profile to an existing `<profiles>` block when there is one. A profile activates on a single property, so with several CI variables add one profile per variable, `ci-test-retry-<provider>`, with the same properties.
 Leave out the Failsafe properties when no module uses Failsafe.
 
-Activating a profile turns off every `activeByDefault` profile of the same POM: Maven keeps those only while no other profile of that POM is active. Check the POM that gets the profile for `<activeByDefault>true</activeByDefault>`. When there is one, change its activation to a property that is never set, which keeps it active alongside other profiles, and say so in the pull request:
-
-```xml
-<activation>
-  <property>
-    <name>!<profile id>.disabled</name>
-  </property>
-</activation>
-```
+Activating a profile turns off every `activeByDefault` profile of the same POM: Maven keeps those only while no other profile of that POM is active. Check the POM that would get the profile for `<activeByDefault>true</activeByDefault>`. When there is one, add no profile: pass the properties on the Maven command of the CI pipeline instead, e.g. `./mvnw -B verify -Dsurefire.rerunFailingTestsCount=2 -Dfailsafe.rerunFailingTestsCount=2` (plus `-Dsurefire.failOnFlakeCount=1 -Dfailsafe.failOnFlakeCount=1` for fail on flaky tests). CI is then the pipeline itself, not `<CI_VAR>`: say so in the pull request. Verify the CI way with the same properties instead of `<CI_VAR>=true`. Never change the activation of the existing profile.
 
 When the root `pom.xml` is only an aggregator, use the top-most parent the modules share instead. Only modules no shared parent reaches get the profile in their own POM. Never repeat it in modules that inherit it.
 
@@ -109,7 +101,7 @@ Surefire runs the tests in the module directory, so the marker lands in its `tar
 
 ## Verify
 
-Check that the CI way only adds the new profile to the active ones:
+With the profile, check that the CI way only adds it to the active ones:
 
 ```
 <CI_VAR>=true ./mvnw -B -q help:active-profiles -Doutput=/dev/stdout
