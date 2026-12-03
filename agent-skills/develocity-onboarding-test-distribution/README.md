@@ -40,7 +40,7 @@ Enable Test Distribution on https://github.com/acme/widget, only on CI, with at 
 
 ## Inputs
 
-All optional. The skill shows a short summary of the values it will use and lets you change them before Test Distribution is enabled. Non-interactive, it shows them and goes on without asking, and stops before pushing anything.
+All optional. The skill shows a short summary of the values it will use and lets you change them before Test Distribution is enabled. Once the iterations start, it runs them without asking, so you do not have to wait for questions during the long part. With `Interactive: no` (non-interactive), it never asks: it shows the values, goes on, and stops before pushing anything.
 
 The inputs, their defaults and examples are listed in [`SKILL.md`](SKILL.md#inputs).
 
@@ -48,9 +48,9 @@ The inputs, their defaults and examples are listed in [`SKILL.md`](SKILL.md#inpu
 
 1. Check the requirements, check the Develocity API can be accessed, and upgrade the Develocity plugin or extension to the latest version compatible with the server
 2. Run the verification build as a baseline. When tests fail or do not run, you fix them, or verification is skipped. Verification is also skipped when the API or the results cannot be read. Without a baseline, the tasks fall back to the Tasks input, else all test tasks
-3. Show the inputs
+3. Show the inputs and the tasks in scope, and let you change them or stop (the last question before the pull request)
 4. Iterate on the tasks, `<TASKS_TO_INTEGRATE_PER_ITERATION>` at a time, up to `<MAX_ITERATIONS>`. Each iteration:
-   - shows its tasks and waits for you to change them, go on or stop (unless non-interactive)
+   - shows its tasks and goes on without asking
    - enables Test Distribution on them
    - runs the verification build preferring agents for the tests (until the pull request), fixes failing tests or makes them `localOnly`, and compares each task that ran on agents to the baseline. A task saving less than 5%, or an iteration running over 3 times the baseline, is reverted and the iterations stop. If no agent runs the tests of the iteration, verification is skipped from then on
    - shows the results so far: status, wall clock time, difference with the baseline and the time TD reports it saved

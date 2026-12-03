@@ -18,38 +18,40 @@ The snippets in `references/` are examples: never copy their comments into the p
 
 ## Inputs
 
-| Input                                | Default                                                           | Example                                                            |
-| ------------------------------------ | ----------------------------------------------------------------- | ------------------------------------------------------------------ |
-| Repository                           | the current directory                                             | a local path or a Git URL (cloned to a scratch directory)          |
-| Verification task                    | `check` (Gradle), `verify` (Maven)                                | `integrationTest`                                                  |
-| Tasks                                | the `<ELIGIBLE_TASKS>` tasks of the baseline, else all test tasks | a given list of tasks or all test tasks                            |
+| Input                                | Default                                                           | Example                                                              |
+| ------------------------------------ | ----------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Repository                           | the current directory                                             | a local path or a Git URL (cloned to a scratch directory)            |
+| Verification task                    | `check` (Gradle), `verify` (Maven)                                | `integrationTest`                                                    |
+| Tasks                                | the `<ELIGIBLE_TASKS>` tasks of the baseline, else all test tasks | a given list of tasks or all test tasks                              |
 | Skip verification                    | no                                                                | yes (enables TD without a baseline; no test runs, only a load check) |
-| Non-interactive                      | no                                                                | yes (never asks, see Non-interactive mode)                         |
-| Local executors                      | not limited                                                       | N (applies globally)                                               |
-| Remote executors                     | not limited                                                       | N (applies globally)                                               |
-| Enable condition                     | `true`                                                            | `only on CI` (applies globally)                                    |
-| `localOnly` patterns                 | none                                                              | `*IntegrationTest` (applies globally)                              |
-| Capability requirements              | none                                                              | `os=windows` (applies globally)                                    |
-| `<ELIGIBLE_TASKS>`                   | serial test time > 60s, spread over at least 5 test classes       | serial test time > 5m, spread over at least 3 test classes         |
-| `<TASKS_TO_INTEGRATE_PER_ITERATION>` | 5                                                                 | N                                                                  |
-| `<MAX_ITERATIONS>`                   | 10                                                                | N                                                                  |
+| Interactive                          | yes (asks until the iterations start, see Interactive mode)       | no (non-interactive: never asks, see Interactive mode)               |
+| Local executors                      | not limited                                                       | N (applies globally)                                                 |
+| Remote executors                     | not limited                                                       | N (applies globally)                                                 |
+| Enable condition                     | `true`                                                            | `only on CI` (applies globally)                                      |
+| `localOnly` patterns                 | none                                                              | `*IntegrationTest` (applies globally)                                |
+| Capability requirements              | none                                                              | `os=windows` (applies globally)                                      |
+| `<ELIGIBLE_TASKS>`                   | serial test time > 60s, spread over at least 5 test classes       | serial test time > 5m, spread over at least 3 test classes           |
+| `<TASKS_TO_INTEGRATE_PER_ITERATION>` | 5                                                                 | N                                                                    |
+| `<MAX_ITERATIONS>`                   | 10                                                                | N                                                                    |
 
 "Task" below means a Gradle test task or a Maven Surefire/Failsafe goal execution.
 The verification build runs the verification task with the build cache disabled, as shown in `references/<tool>.md`, plus the tasks of the Tasks input it does not run.
 
-With the enable condition `only on CI`, `<CI_VAR>` is the environment variable the Develocity configuration already checks (e.g. behind `isCI` in `settings.gradle.kts`, or in `backgroundBuildScanUpload` in `.mvn/develocity.xml`), else the variable of the CI provider found in the repository (`.github/workflows/`, `Jenkinsfile`, `.gitlab-ci.yml`, ...), from `references/ci-providers.md`, an OR of them with several providers. For a provider not in that file, take a variable from its predefined-variables documentation that is always set and unique to it. When no provider can be identified, ask the user; fall back to `CI` when they do not know, and say in the pull request that it is a guess. Test for presence, never for a value, and name the variable in the pull request.
+With the enable condition `only on CI`, `<CI_VAR>` is the environment variable the Develocity configuration already checks (e.g. behind `isCI` in `settings.gradle.kts`, or in `backgroundBuildScanUpload` in `.mvn/develocity.xml`), else the variable of the CI provider found in the repository (`.github/workflows/`, `Jenkinsfile`, `.gitlab-ci.yml`, ...), from `references/ci-providers.md`, an OR of them with several providers. For a provider not in that file, take a variable from its predefined-variables documentation that is always set and unique to it. When no provider can be identified, ask the user before step 4; fall back to `CI` when they do not know, and say in the pull request that it is a guess. Test for presence, never for a value, and name the variable in the pull request.
 The scope is the set of tasks considered for Test Distribution. Without a baseline, it falls back to the Tasks input, else all test tasks.
 
-## Non-interactive mode
+## Interactive mode
 
-When non-interactive, never ask the user or wait for an answer. Wherever the steps below ask or let the user choose, do this instead:
+Interactive, ask only until the iterations start: step 4 is the last time the user is asked to choose before step 6. From step 5 until the step 6 confirmation, run every iteration without asking or waiting, showing the progress as it goes; the user can still interrupt to stop. Wherever a step there would ask, apply the non-interactive fallback below instead.
+
+When not interactive (non-interactive), never ask the user or wait for an answer. Wherever the steps below ask or let the user choose, do this instead:
 
 - Enable condition `only on CI`: when no CI provider can be identified, use `CI` and say in the pull request that it is a guess.
 - Step 2: upgrade when the server version is known, from the API or the request, else keep the current version (stop if it is below the minimum).
 - Run builds and API calls without waiting for agreement.
 - Step 3.3: fall back to the Tasks input, else all test tasks, and skip verification from now on.
 - Step 3.4: when the scope is empty, go to step 6 with the preparation only.
-- Steps 4 and 5.1: show the values, then go on without asking or waiting, for the inputs and for every iteration.
+- Step 4: show the values, then go on without asking or waiting.
 - Rules: when local executors is 0, add no `localOnly` entry. Leave out the `localOnly` patterns input, and revert TD on a task that would need one (skipped). Say so in the pull request.
 - Step 6: commit on a new local branch, with the pull request title as the commit subject and the description as its body. Show the diff, branch, title and description, then stop: push nothing and create no pull request.
 
@@ -87,7 +89,7 @@ The baseline is the project as it is before the skill, including any task that a
 
    Other failures, e.g. a lint or static analysis task, do not affect the measurement: go on, and mention them in the pull request.
 4. Otherwise take the Build Scan ID from the output and read the test performance (`references/<tool>.md`).
-   - If it can be read, the scope is the `<ELIGIBLE_TASKS>` tasks, unless a list or all test tasks were given. Leave out tasks that already have a TD configuration in the build, whatever their `testAcceleration.testDistribution.usageStatus`: one enabled only on CI reads `disabled` in a local baseline. `serialExecutionTime` is in milliseconds; the class count is `tests.testClassesCount`. Sort them longest first. If the scope is empty, tell the user and ask for a list; without one, go to step 6 with the preparation only.
+   - If it can be read, the scope is the `<ELIGIBLE_TASKS>` tasks, unless a list or all test tasks were given. Leave out tasks that already have TD: `testAcceleration.testDistribution.usageStatus` `enabled`, or a TD configuration in the build (one enabled only on CI reads `disabled` in a local baseline). `serialExecutionTime` is in milliseconds; the class count is `tests.testClassesCount`. Sort them longest first. If the scope is empty, tell the user and ask for a list; without one, go to step 6 with the preparation only.
    - Else, fall back to the Tasks input, else all test tasks, and skip verification from now on.
 
 ## 4. Share the inputs
@@ -99,11 +101,13 @@ Do not list every input. After a horizontal rule (`---`), show exactly:
 - Enabling <TASKS_TO_INTEGRATE_PER_ITERATION> test tasks per iteration with a maximum of <MAX_ITERATIONS> iterations
 ```
 
+With the enable condition `only on CI`, add a line `- Enabling it only when <CI_VAR> is set`.
+
 When the scope is the Tasks input or all test tasks, the first line names them instead of `<ELIGIBLE_TASKS>`, and says why when it fell back to them (verification skipped, API not accessible, failing tests, test performance not readable).
 
 When a baseline was captured, add after another horizontal rule a table of the eligible tasks with their baseline duration, longest first.
 
-Do not show the iterations here. Unless non-interactive, let the user change these values before going on.
+Do not show the iterations here. When interactive, let the user change these values, including the scope (e.g. remove or reorder tasks), or stop: this is the last question before step 6.
 
 ## 5. Iterations
 
@@ -114,8 +118,7 @@ They end when the scope is done, after `<MAX_ITERATIONS>`, or when the user stop
 
 ### 5.1 Share the scope
 
-After a horizontal rule (`---`), show the iteration number and its tasks (numbered), and let the user edit them (e.g. remove or reorder tasks by their number) or stop.
-Unless non-interactive, ask before every iteration and wait for the answer, even when an earlier answer seemed to cover it.
+After a horizontal rule (`---`), show the iteration number and its tasks (numbered), then go on without asking or waiting.
 
 ### 5.2 Enable TD
 
