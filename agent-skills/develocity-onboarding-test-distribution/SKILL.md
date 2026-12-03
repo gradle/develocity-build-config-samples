@@ -13,7 +13,7 @@ Manual: https://docs.develocity.ai/test-distribution/
 
 Build tool specifics live in `references/<tool>.md` (`gradle.md`, `maven.md`). Read only the one the project needs.
 `references/ci-providers.md` maps a CI provider to the environment variable that identifies it.
-Develocity API access lives in `references/develocity.md`: make every API call as shown in its "Call the API" section, or its "Test with a local server" section when the request has `with-localhost-develocity`.
+Develocity API access lives in `references/develocity.md`: make every API call as shown in its "Call the API" section.
 The snippets in `references/` are examples: never copy their comments into the project.
 
 ## Inputs

@@ -44,10 +44,3 @@ Needs admin access: tell the user first. Call the API as shown above.
 3. Check that a pool has `connectedAgents > 0` and the capabilities the tasks require: the requirements input, plus the `jdk=<major>` requirement TD adds implicitly, with the Java major version the tests run on (e.g. a pool of `jdk=17` agents does not take Java 21 tests). A pool can also be restricted to some project groups: when it is, say that the project must belong to one. Tell the user if agents should be provisioned.
 
 If access is rejected, skip the check and say so.
-
-## Test with a local server
-
-Only used to test this skill against a local stand-in for the API: when the request has `with-localhost-develocity=<url>`,
-- make every API call to `<url>` with a plain `curl -s "<url>$ENDPOINT"`, without a key
-- when a build prints no Build Scan link, use its tag (e.g. `td-baseline`, `td-exp1`) as its Build Scan ID
-- the builds cannot connect TD to that server: ignore the related errors, and tell whether agents ran the tests from the API only
