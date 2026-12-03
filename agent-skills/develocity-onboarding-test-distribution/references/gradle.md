@@ -73,7 +73,7 @@ tasks.test {
 }
 ```
 
-JUnit 4 tests also need the Vintage engine, with a version: through the JUnit BOM the project already uses, else the latest one.
+JUnit 4 tests also need the Vintage engine, with a version: through the JUnit BOM the project already uses, else the latest 5.x when the tests run below Java 17 (JUnit 6 needs Java 17), else the latest.
 
 ```kotlin
 dependencies {
@@ -143,9 +143,11 @@ subprojects {
 }
 ```
 
+With several CI variables: `providers.environmentVariable("A").orElse(providers.environmentVariable("B")).map { true }.orElse(false)`.
+
 Read environment variables through `providers` (Gradle 6.1+; below, use `System.getenv("<CI_VAR>") != null`), and do not reference `project` inside the task configuration, so it stays compatible with the configuration cache. Use `allprojects` instead when the root project has tests too.
 
-What differs between tasks, e.g. their own `localOnly` patterns or requirements, stays in the task's project build file:
+What differs between tasks, e.g. their own `localOnly` patterns or requirements, stays in the task's project build file. In Groovy, add to the `localOnly` lists with `addAll`: an assignment replaces the patterns set in the shared place:
 
 ```kotlin
 tasks.named<Test>("test").configure {
@@ -170,5 +172,3 @@ tasks.named('test', Test).configure {
 ## Quarkus
 
 Gradle plugin 4.5.0+, Quarkus 3.31.1+: https://docs.develocity.ai/test-distribution/#gradle-2. Below either, `@QuarkusTest` classes stay `localOnly`.
-
-In Groovy, always add to `localOnly` lists with `addAll`: an assignment replaces the patterns set in a shared place.

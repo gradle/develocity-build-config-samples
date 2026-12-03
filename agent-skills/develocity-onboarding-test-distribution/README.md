@@ -47,12 +47,12 @@ The inputs, their defaults and examples are listed in [`SKILL.md`](SKILL.md#inpu
 ## Process
 
 1. Check the requirements, check the Develocity API can be accessed, and upgrade the Develocity plugin or extension to the latest version compatible with the server
-2. Run the verification build as a baseline. When the build fails, you fix it, or verification is skipped. Verification is also skipped when the API or the results cannot be read. Without a baseline, the tasks fall back to the Tasks input, else all test tasks
+2. Run the verification build as a baseline. When tests fail or do not run, you fix them, or verification is skipped. Verification is also skipped when the API or the results cannot be read. Without a baseline, the tasks fall back to the Tasks input, else all test tasks
 3. Show the inputs
 4. Iterate on the tasks, `<TASKS_TO_INTEGRATE_PER_ITERATION>` at a time, up to `<MAX_ITERATIONS>`. Each iteration:
    - shows its tasks and waits for you to change them, go on or stop (unless non-interactive)
    - enables Test Distribution on them
-   - runs the verification build preferring agents for the tests (except in the last iteration, which measures the shipped configuration), fixes failing tests or makes them `localOnly`, and compares each task to the baseline. A task saving less than 5%, or an iteration running over 3 times the baseline, is reverted and the iterations stop. If no agent runs the tests of the iteration, verification is skipped from then on
+   - runs the verification build preferring agents for the tests (until the pull request), fixes failing tests or makes them `localOnly`, and compares each task that ran on agents to the baseline. A task saving less than 5%, or an iteration running over 3 times the baseline, is reverted and the iterations stop. If no agent runs the tests of the iteration, verification is skipped from then on
    - shows the results so far: status, wall clock time, difference with the baseline and the time TD reports it saved
 
 When nothing is left to change, e.g. the only task was reverted because it saved less than 5%, the skill says so and prepares no pull request.

@@ -61,7 +61,7 @@ Its `<enabled>` must read `true`. With the enable condition, run it once with `<
 
 https://maven.apache.org/surefire/maven-surefire-plugin/examples/junit-platform.html#configuring-junit-platform
 
-JUnit 4 tests also need `org.junit.vintage:junit-vintage-engine` as a test dependency, with a version: from the JUnit BOM the project already imports in `dependencyManagement`, else the latest one, explicitly.
+JUnit 4 tests also need `org.junit.vintage:junit-vintage-engine` as a test dependency, with a version: from the JUnit BOM the project already imports in `dependencyManagement`, else explicitly the latest 5.x when the tests run below Java 17 (JUnit 6 needs Java 17), else the latest.
 
 ## TD configuration
 
@@ -95,7 +95,7 @@ If a `<properties>` block already exists, add `<distribution>` to it.
 </plugin>
 ```
 
-Set `td.enabled` once, in the `<properties>` of the POM every module with a TD task inherits from: the parent POM in the repository, the top-most one the modules share when the root is only an aggregator. With a single module, or with modules whose only parent is outside the repository (e.g. `spring-boot-starter-parent`), set it in each of those modules' POM. Its value is `true` with the default condition. With the enable condition, `false` there and `true` in a profile of that same POM, activated by `<property><name>env.<CI_VAR></name></property>`. Activating a profile turns off every `activeByDefault` profile of the same POM: when that POM has one, add no profile, and pass `-Dtd.enabled=true` on the Maven command of the CI pipeline instead. CI is then the pipeline itself, not `<CI_VAR>`: say so in the pull request, and run the load check with and without `-Dtd.enabled=true`.
+Set `td.enabled` once, in the `<properties>` of the POM every module with a TD task inherits from: the parent POM in the repository, the top-most one the modules share when the root is only an aggregator. With a single module, or with modules whose only parent is outside the repository (e.g. `spring-boot-starter-parent`), set it in each of those modules' POM. Its value is `true` with the default condition. With the enable condition, `false` there and `true` in a profile of that same POM, activated by `<property><name>env.<CI_VAR></name></property>`. A profile activates on a single property: with several CI variables, add one profile per variable, each setting `td.enabled` to `true`. Activating a profile turns off every `activeByDefault` profile of the same POM: when that POM has one, add no profile, and pass `-Dtd.enabled=true` on the Maven command of the CI pipeline instead. CI is then the pipeline itself, not `<CI_VAR>`: say so in the pull request, and run the load check with and without `-Dtd.enabled=true`.
 `combine.children="append"` keeps the entries of the parent's `pluginManagement` when a module adds its own: without it, Maven merges list items by position, and the module's entries replace the parent's.
 Escape `<` and `>` in requirements (`memory&gt;=2Gi`).
 

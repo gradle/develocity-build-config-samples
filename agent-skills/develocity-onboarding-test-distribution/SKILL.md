@@ -44,6 +44,7 @@ The scope is the set of tasks considered for Test Distribution. Without a baseli
 
 When non-interactive, never ask the user or wait for an answer. Wherever the steps below ask or let the user choose, do this instead:
 
+- Enable condition `only on CI`: when no CI provider can be identified, use `CI` and say in the pull request that it is a guess.
 - Step 2: upgrade when the server version is known, from the API or the request, else keep the current version (stop if it is below the minimum).
 - Run builds and API calls without waiting for agreement.
 - Step 3.3: fall back to the Tasks input, else all test tasks, and skip verification from now on.
@@ -63,7 +64,7 @@ Inspect the code to verify the requirements, stop and say why if any of these is
 
 ## 2. Plugin or extension version
 
-Verify the Develocity API can be accessed (`references/develocity.md`). When it can, read the server version from it.
+Verify the Develocity API can be accessed, and read the server version (`references/develocity.md`): the version call is open to any authenticated user, so make it even when the access check fails.
 
 If the Develocity plugin or extension is not the latest (`references/<tool>.md`), say an upgrade is recommended, and ask for the Develocity server version when the API did not give it.
 Upgrade to the latest version compatible with it (`references/<tool>.md`).
@@ -80,9 +81,11 @@ The baseline is the project as it is before the skill, including any task that a
     - tell the user the status code, and that setting the key for this server in `DEVELOCITY_ACCESS_KEY` or the keys file, then running the skill again, brings verification back
     - do not capture a baseline, fall back to the Tasks input, else all test tasks, and skip verification from now on
 2. Show the user the verification build command, tagged `td-baseline`, and run it once they agree.
-3. If the build fails, whether tests fail or something else does (e.g. a module that does not compile, whose tests are then missing from the scan):
+3. If a test fails, or a test task does not run because something it depends on failed (e.g. a module that does not compile, whose tests are then missing from the scan):
    - tell the user what failed
    - ask the user to fix it and to confirm when it is done, then run the verification build command again. If they would rather not, fall back to the Tasks input, else all test tasks, and skip verification from now on.
+
+   Other failures, e.g. a lint or static analysis task, do not affect the measurement: go on, and mention them in the pull request.
 4. Otherwise take the Build Scan ID from the output and read the test performance (`references/<tool>.md`).
    - If it can be read, the scope is the `<ELIGIBLE_TASKS>` tasks, unless a list or all test tasks were given. Leave out tasks that already have a TD configuration in the build, whatever their `testAcceleration.testDistribution.usageStatus`: one enabled only on CI reads `disabled` in a local baseline. `serialExecutionTime` is in milliseconds; the class count is `tests.testClassesCount`. Sort them longest first. If the scope is empty, tell the user and ask for a list; without one, go to step 6 with the preparation only.
    - Else, fall back to the Tasks input, else all test tasks, and skip verification from now on.
@@ -146,7 +149,7 @@ Remote Quarkus execution needs Quarkus 3.31.1+ and the plugin or extension versi
 
 Skip this when verification is skipped, or when TD was enabled on no task of this iteration (go to 5.4).
 The checks below only cover the tasks TD was enabled on in this iteration, and in previous ones for the time comparison.
-To run the tests on agents whenever there are some, set `remoteExecutionPreferred` to `true` on these tasks while verifying (`references/<tool>.md`), unless they already set it. In the last iteration (the scope is done after it, or it is iteration `<MAX_ITERATIONS>`), remove it from every task instead, so that the configuration measured is the one shipped. Step 6 removes what is left.
+To run the tests on agents whenever there are some, set `remoteExecutionPreferred` to `true` on these tasks while verifying (`references/<tool>.md`), unless they already set it. Step 6 removes it.
 
 1. Run the verification build tagged `td-exp<n>`, with `n` the iteration number. If it runs longer than 3 times the baseline build, stop it and do not run it again: tests hung or ran too slowly (missing agents only make the tests fall back to local executors after a short wait). Revert TD on the tasks of this iteration (reverted: timeout), tell the user, stop the iterations and go to 5.4.
 2. Take the Build Scan ID from the output and read the test performance (`references/<tool>.md`).
@@ -157,11 +160,11 @@ To run the tests on agents whenever there are some, set `remoteExecutionPreferre
    - Skip verification from now on; the scope stays as it is. TD stays on the other tasks of this iteration, unverified; unless 5.3.5 stopped the iterations, the rest of the scope is enabled in one more iteration.
 3. Among those tasks, one with `usageStatus` `disabled` has a configuration problem, and `unavailable` an old plugin or extension or an error in the output: fix it and run again. If it cannot be fixed, revert TD on the task (skipped).
 4. If a test fails, fix it using the [troubleshooting guide](https://docs.develocity.ai/test-distribution/#dealing_with_common_problems), mainly [classes sharing static state](https://docs.develocity.ai/test-distribution/#classes-sharing-static-state) and [tests reading files from `src/test/resources`](https://docs.develocity.ai/test-distribution/#tests_reading_files_from_src_test_resources), or your best judgement. If it cannot be fixed, add the class to the task's `localOnly` patterns. If most of a task's classes end up `localOnly`, revert TD on it (skipped). Run again, at most 3 times per task: then make the classes still failing `localOnly`, or revert TD on the task when most of them would be (skipped).
-5. Read the test performance as in step 5.3.2. For each task the skill enabled TD on, those of previous iterations included, compare `wallClockExecutionTime` with the baseline: the difference in %, next to the time TD reports it saved (`testAcceleration.testDistribution.wallClockSavings`). If a task saves less than 5% of its baseline time, revert all changes made on it, tell the user, and stop the iterations.
+5. Read the test performance as in step 5.3.2. For each task the skill enabled TD on, those of previous iterations included, compare `wallClockExecutionTime` with the baseline: the difference in %, next to the time TD reports it saved (`testAcceleration.testDistribution.wallClockSavings`). Leave out a task whose `remoteTestClassesCount` is 0 or null in this build: it ran locally, e.g. the pool was busy, so it is not verified, and TD stays on it. If a task saves less than 5% of its baseline time, revert all changes made on it, tell the user, and stop the iterations.
 
 ### 5.4 Share the results
 
-Show every task processed so far, across all iterations: status (TD enabled, not verified, skipped with the reason, reverted because of a timeout or less than 5% saved), wall clock time, difference with the baseline and TD savings, `n/a` when there is no value.
+Show every task processed so far, across all iterations: status (TD enabled, not verified (ran locally, or no agent), skipped with the reason, reverted because of a timeout or less than 5% saved), wall clock time, difference with the baseline and TD savings, `n/a` when there is no value.
 
 ## 6. Pull request
 
