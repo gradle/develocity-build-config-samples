@@ -154,7 +154,7 @@ Skip this when verification is skipped, or when TD was enabled on no task of thi
 The checks below only cover the tasks TD was enabled on in this iteration, and in previous ones for the time comparison.
 To run the tests on agents whenever there are some, set `remoteExecutionPreferred` to `true` on these tasks while verifying (`references/<tool>.md`), unless they already set it. Step 6 removes it.
 
-1. Run the verification build tagged `td-exp<n>`, with `n` the iteration number. If it runs longer than 3 times the baseline build, stop it and do not run it again: tests hung or ran too slowly (missing agents only make the tests fall back to local executors after a short wait). Revert TD on the tasks of this iteration (reverted: timeout), tell the user, stop the iterations and go to 5.4.
+1. Run the verification build tagged `td-exp<n>`, with `n` the iteration number. If it runs longer than 3 times the baseline build, check its output first: when TD logs that it found no matching executor and falls back to local executors, agents are missing, and the waits add up task after task (Maven runs its goals one by one). Let that build finish and go on to the next check (no agent ran the tests). Otherwise, stop it and do not run it again: tests hung or ran too slowly. Revert TD on the tasks of this iteration (reverted: timeout), tell the user, stop the iterations and go to 5.4.
 2. Take the Build Scan ID from the output and read the test performance (`references/<tool>.md`).
    No agent ran the tests when every task TD was enabled on in this iteration that has classes left to distribute (not all `localOnly`) has `usageStatus` `enabled` and `remoteTestClassesCount` 0 or null, or when the output shows a TD error (authentication, missing "Use Test Distribution" permission, WebSocket connection, no executor available). A single task without remote classes can be a busy pool. Then:
    - Tell the user that no agent ran the tests and provide possible reasons (e.g., no connected agents, missing capabilities, TD errors).
@@ -210,5 +210,6 @@ Show the user each fix-up's diff and push it only once they agree, as a new comm
 ## Rules
 
 - When local executors is 0, a `localOnly` entry is an error for TD. Whenever one would be added (input, test fix, Quarkus), tell the user and ask what to change. For the `localOnly` patterns input, ask before step 4.
+- Write build output and other temporary files to a scratch directory of your own (`mktemp -d`), never to a fixed path in `/tmp` that another run could share.
 - Never print an access key or write it to a file.
 - Nothing is pushed or created remotely without the user seeing it first.
