@@ -16,12 +16,12 @@ Fail on flaky tests: not supported by the agent or pytest-retry. Say so when it 
 
 ## Existing retry mechanisms
 
-- `pytest-rerunfailures` (`--reruns`, `@pytest.mark.flaky(reruns=...)`): the agent reports its reruns as passed, not flaky, and it retries local runs too. Replace it: swap the dependency for pytest-retry in place, remove `--reruns` from `addopts` and the CI commands, and update the lock file. Keep `@pytest.mark.flaky` markers on specific tests, but convert their arguments, which pytest-retry ignores (a test that needs `reruns=3` would get its default single retry): `reruns` to `retries`, `reruns_delay` to `delay`. `only_rerun` and `rerun_except` match error messages, while pytest-retry's `only_on` and `exclude` take exception types: convert them when the patterns are exception class names, else flag them in the pull request. List the converted markers in the pull request.
+- `pytest-rerunfailures` (`--reruns`, `@pytest.mark.flaky(reruns=...)`): the agent reports its reruns as passed, not flaky, and it retries local runs too. Replace it: swap the dependency for pytest-retry in place, remove `--reruns` from `addopts` (the whole `addopts` line when nothing else is left) and the CI commands, and update the lock file. Keep `@pytest.mark.flaky` markers on specific tests, but convert their arguments, which pytest-retry ignores (a test that needs `reruns=3` would get its default single retry): `reruns` to `retries`, `reruns_delay` to `delay`. `only_rerun` and `rerun_except` match error messages, while pytest-retry's `only_on` and `exclude` take exception types: convert them when the patterns are exception class names, else flag them in the pull request. List the converted markers in the pull request.
 - `pytest-retry` already there with `retries` in the pytest configuration or `--retries` in `addopts`: it retries local runs too. Move it to the CI-only setting below.
 
 ## Configuration
 
-Add `pytest-retry`, pinned the way pytest is (take the latest version from `pip index versions pytest-retry`, or let `uv add`/`poetry add` pick it), where the project declares its test dependencies, next to pytest: `requirements-dev.txt`, `requirements-test.txt`, the `test`/`dev` extra or dependency group of `pyproject.toml`, `tox.ini` `deps`, ... With a lock file (`poetry.lock`, `uv.lock`, `Pipfile.lock`), edit the declaration next to pytest, then update the lock with the project's tool (`poetry lock`, `uv lock`, `pipenv lock`) and commit it.
+Add `pytest-retry`, pinned the way pytest is (take the latest version from `python3 -m pip index versions pytest-retry`, or let `uv add`/`poetry add` pick it), where the project declares its test dependencies, next to pytest: `requirements-dev.txt`, `requirements-test.txt`, the `test`/`dev` extra or dependency group of `pyproject.toml`, `tox.ini` `deps`, ... With a lock file (`poetry.lock`, `uv.lock`, `Pipfile.lock`), edit the declaration next to pytest, then update the lock with the project's tool (`poetry lock`, `uv lock`, `pipenv lock`) and commit it.
 
 Turn it on for CI only in the top-level `conftest.py`: the existing one closest to the root, else a new one in the `testpaths` directory (e.g. `tests/conftest.py`):
 
@@ -53,6 +53,8 @@ def test_temporary_flaky():
 pytest-retry reruns in the same process, so a counter is enough.
 
 ## Verify
+
+After replacing pytest-rerunfailures, use a fresh virtual environment, or uninstall it from the existing one: both plugins register the `flaky` marker.
 
 Run pytest the way CI does (`uv run pytest`, `poetry run pytest`, or `python -m pytest` in the virtual environment), with the dependencies installed:
 

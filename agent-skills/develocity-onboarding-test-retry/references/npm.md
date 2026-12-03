@@ -50,7 +50,7 @@ if (process.env['<CI_VAR>'] !== undefined) {
 setupFilesAfterEnv: ['<rootDir>/jest.retry.js'],
 ```
 
-In native ES modules, Jest never injects `jest` as a global, whatever `injectGlobals` says: start the file with `import { jest } from '@jest/globals';`. With several CI variables: `['A', 'B'].some(v => process.env[v] !== undefined)`.
+In native ES modules, Jest never injects `jest` as a global, whatever `injectGlobals` says: start the file with `import { jest } from '@jest/globals';`. A project is in native ES modules when `package.json` has `"type": "module"` or Jest runs with `--experimental-vm-modules`; with CommonJS around ESM tests, name the file `jest.retry.mjs`. When `@jest/globals` is not a dependency of the project yet, add it to `devDependencies` at the project's Jest version and update the lock file: it only resolves through npm's hoisting otherwise, not with pnpm or Yarn Plug'n'Play. With several CI variables: `['A', 'B'].some(v => process.env[v] !== undefined)`.
 
 ### Mocha
 
@@ -95,10 +95,12 @@ Mocha uses `it` instead of `test`. The runner retries in the same process, so a 
 Run the test file with the agent, as CI does:
 
 ```
-<CI_VAR>=true NODE_OPTIONS='-r @gradle-tech/develocity-agent/preload' npx jest <path to the temporary test>
-env -u <CI_VAR> NODE_OPTIONS='-r @gradle-tech/develocity-agent/preload' npx jest <path to the temporary test>
+<CI_VAR>=true NODE_OPTIONS="$NODE_OPTIONS -r @gradle-tech/develocity-agent/preload" npx jest <path to the temporary test>
+env -u <CI_VAR> NODE_OPTIONS="$NODE_OPTIONS -r @gradle-tech/develocity-agent/preload" npx jest <path to the temporary test>
 ```
 
 (`npx mocha <file>`, `npx cypress run --spec <file>` for the others.)
+
+Append to `NODE_OPTIONS`, never replace it: when the project's test script sets options (e.g. `--experimental-vm-modules` in native ES modules), add them too, or run the test through that script (`npm test -- <path>`).
 
 The first passes, and the agent prints a Build Scan link where the test is FLAKY. The second fails: no retry. Jest prints `RETRY 1`. Mocha with only the Develocity reporter prints nothing but the link: the exit codes (0 on CI, 1 locally) are the evidence.

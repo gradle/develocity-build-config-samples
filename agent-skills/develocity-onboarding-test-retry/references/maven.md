@@ -116,7 +116,7 @@ Check that the CI way only adds the new profile to the active ones:
 env -u <CI_VAR> ./mvnw -B -q help:active-profiles -Doutput=/dev/stdout
 ```
 
-The two lists, per module, differ by `ci-test-retry` only.
+The two lists, per module, differ by `ci-test-retry` only. Profiles from the user's `settings.xml` (`source: external`) show up in both, which is expected.
 
 ```
 <CI_VAR>=true ./mvnw -B -pl <module> -am test -Dtest=TemporaryFlakyTest -Dsurefire.failIfNoSpecifiedTests=false -Ddevelocity.cache.remote.storeEnabled=false

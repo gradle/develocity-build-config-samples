@@ -125,13 +125,13 @@ The evidence is local: the test report and the console, as `references/<tool>.md
 
 When a run does not behave as expected, fix the configuration and run again. When the build tool is not available locally, use the project's wrapper, or a launcher that installs nothing in the project (`npx --yes @bazel/bazelisk`, which honours `.bazelversion`); when none works, say so in the pull request instead of claiming it was checked.
 
-Then, before moving to the next build tool, delete the files you created (the temporary test, and its build outputs when they are not git-ignored), each by its path inside the repository, never with a wildcard or a recursive delete, and check `git status`: only configuration files are left to commit.
+Then, before moving to the next build tool, delete the files you created (the temporary test, and its build outputs when they are not git-ignored), each by its path inside the repository, never with a wildcard or a recursive delete, and restore the tracked files you edited only for the test (e.g. a Bazel `BUILD` file) with `git checkout -- <path>`, and check `git status`: only configuration files are left to commit.
 
-Finally, run the build's usual test command once the CI way and once the local way (e.g. `./gradlew check`, `./mvnw verify`): both pass.
+Finally, run the build's usual test command once the CI way and once the local way, so that the tests really run and nothing is stored in the remote cache: both pass. E.g. `./gradlew check --rerun-tasks --no-build-cache`, `./mvnw verify -Ddevelocity.cache.remote.storeEnabled=false`, `bazel test --nocache_test_results //...`. Up-to-date or cached results prove nothing.
 
 ## 6. Pull request
 
-Never commit on the default or integration branch. Use the repository's branch naming, else `enable-test-retry` (`enable-test-retry-<folder>` for a folder input). Title, also the commit subject: `Enable test retry on CI to detect flaky tests`. Read the target's pull request template, `CONTRIBUTING.md` and `AI_POLICY.md` first, and follow them, e.g. title linting or a DCO sign-off (`git commit -s`).
+Never commit on the default or integration branch. Use the repository's branch naming, else `enable-test-retry` (`enable-test-retry-<folder>` for a single folder input). Title, also the commit subject: `Enable test retry on CI to detect flaky tests`. Read the target's pull request template, `CONTRIBUTING.md` and `AI_POLICY.md` first, and follow them, e.g. title linting or a DCO sign-off (`git commit -s`).
 
 Keep the description short:
 

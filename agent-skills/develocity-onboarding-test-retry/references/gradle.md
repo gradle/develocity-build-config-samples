@@ -14,7 +14,7 @@ Tested frameworks: JUnit 4, JUnit 5, Spock 2, TestNG 7. Anything on the JUnit Pl
 
 ## Existing retry mechanisms
 
-- The `org.gradle.test-retry` plugin and its `retry { }` blocks: remove the plugin (from `plugins { }`, the version catalog, `build-logic` dependencies) and rename `retry { }` to `develocity.testRetry { }`, which has the same API. Kotlin DSL imports of `org.gradle.testretry.*` go too. Keep its `filter`, `classRetry` and `maxFailures` settings, and drop its `maxRetries` and `failOnPassedAfterRetry`: the shared configuration below sets them, CI only. When it had `failOnPassedAfterRetry = true`, the fail on flaky tests input defaults to yes: say so in the pull request. In a Kotlin convention plugin, the renamed block needs the `compileOnly` dependency below, as the plugin dependency that provided `retry { }` is gone. In a build script:
+- The `org.gradle.test-retry` plugin and its `retry { }` blocks: remove the plugin (from `plugins { }`, the version catalog, `build-logic` dependencies) and rename `retry { }` to `develocity.testRetry { }`, which has the same API. Kotlin DSL imports of `org.gradle.testretry.*` go too. Keep its `filter`, `classRetry` and `maxFailures` settings, and drop its `maxRetries` and `failOnPassedAfterRetry`: the shared configuration below sets them, CI only. When it had `failOnPassedAfterRetry = true`, the fail on flaky tests input defaults to yes: say so in the pull request. In a Kotlin convention plugin, the renamed block needs the `compileOnly` dependency below, as the plugin dependency that provided `retry { }` is gone. When the renamed block sits in the `Test` configuration that the shared configuration below goes into, merge them into one `develocity.testRetry { }` block. In a build script:
 
   ```kotlin
   tasks.test {
@@ -74,19 +74,7 @@ gradle.lifecycle.beforeProject {
 }
 ```
 
-Kotlin, in a precompiled convention plugin: the `develocity` accessor of `Test` ships in the Develocity plugin jar, which the convention plugin build does not compile against by default:
-
-```kotlin
-import com.gradle.develocity.agent.gradle.test.DevelocityTestConfiguration
-
-tasks.withType<Test>().configureEach {
-    extensions.getByType<DevelocityTestConfiguration>().testRetry {
-        maxRetries.set(providers.environmentVariable("<CI_VAR>").map { 2 }.orElse(0))
-    }
-}
-```
-
-Either way, the convention plugin build needs the plugin to compile against, in its build file (e.g. `build-logic/build.gradle.kts`), with the version the settings file applies, unless it already has it:
+Kotlin, in a precompiled convention plugin: the same as in a project build file. The `develocity` accessor of `Test` ships in the Develocity plugin jar, so the convention plugin build needs it to compile against, in its build file (e.g. `build-logic/build.gradle.kts`), with the version the settings file applies, unless it already has it:
 
 ```kotlin
 dependencies {
