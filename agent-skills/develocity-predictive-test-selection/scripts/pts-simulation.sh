@@ -34,7 +34,7 @@ host="${host%%:*}"
 key_in() {
   local line h key
   local -a hosts
-  while IFS= read -r line; do
+  while IFS= read -r line || [[ -n "$line" ]]; do
     [[ "$line" == *=* && "$line" != \#* ]] || continue
     IFS=',' read -ra hosts <<< "${line%%=*}"
     for h in "${hosts[@]}"; do
@@ -72,7 +72,7 @@ if ! [[ "$days" =~ ^[0-9]+$ && "$end" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0
   echo "days must be a number and end YYYY-MM-DDTHH:MM:SSZ, got '$days' and '$end'" >&2
   exit 2
 fi
-start="$(iso_of $((end_epoch - days * 86400)))"
+start="$(iso_of $((end_epoch - 10#$days * 86400)))"
 
 params=(
   --data-urlencode "startTimeMin=${start}"

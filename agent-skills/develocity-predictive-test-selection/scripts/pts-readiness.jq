@@ -19,26 +19,28 @@ def band(mean_ms):
 def counts_known: (.totalTaskFailures | num) != null and (.selectedTaskFailures | num) != null;
 def total_time: [.serialTimeSavings, .unavoidableTime, .insufficientDataTime] | map(num // 0) | add;
 
-(["project", "target", "builds", "mean", "task failures", "predicted", "need", "test failures predicted",
+(["project", "target", "builds", "mean", "task failures", "caught", "band", "test failures caught",
   "savings", "insufficient data", "PTS activity"] | @tsv),
 ((.content // [])
   | sort_by(-(.buildsWithPTSSimulated // 0))[]
   | .serialTimeSavingsPercent |= num
   | .meanExecutionDurationMs |= (num // 0)
   | total_time as $total
-  | ratio(.selectedTaskFailures; .totalTaskFailures) as $taskPredicted
+  | ratio(.selectedTaskFailures; .totalTaskFailures) as $caught
   | ratio(.insufficientDataTime; $total) as $insufficient
-  | band(.meanExecutionDurationMs) as $need
+  | band(.meanExecutionDurationMs) as $band
   | (if (.buildsWithPTSSimulated // 0) == 0 then "none yet: no simulated builds"
      elif (.targetExecutionsWithInputCaptureIssues // 0) > 0 then "fix first: \(.targetExecutionsWithInputCaptureIssues) runs without file fingerprints"
      elif $total == 0 then "none yet: no test time recorded"
      elif $insufficient > 0.10 then "little yet: \($insufficient | pct) of test time in classes with too little history"
-     elif counts_known | not then "selects tests; failure counts missing"
-     elif .totalTaskFailures > 0 and $taskPredicted < $need then "selects tests; missed failures: \(.selectedTaskFailures)/\(.totalTaskFailures) caught, band \($need | pct)"
      elif (.serialTimeSavingsPercent // 0) < 0.10 then "selects tests; little to gain"
-     else "selects tests" end) as $activity
+     else "selects tests" end)
+    # Missed failures are reported whatever the line above says.
+    + (if counts_known | not then "; failure counts missing"
+       elif .totalTaskFailures > 0 and $caught < $band then "; missed failures: \(.selectedTaskFailures)/\(.totalTaskFailures) caught, band \($band | pct)"
+       else "" end) as $activity
   | [.project, .target, .buildsWithPTSSimulated, (.meanExecutionDurationMs | duration),
-     "\(.selectedTaskFailures)/\(.totalTaskFailures)", ($taskPredicted | pct), ($need | pct),
+     "\(.selectedTaskFailures)/\(.totalTaskFailures)", ($caught | pct), ($band | pct),
      (ratio(.selectedClassFailures; .totalClassFailures) | pct),
      (.serialTimeSavingsPercent | pct), ($insufficient | pct), $activity]
   | @tsv)

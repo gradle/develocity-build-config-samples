@@ -76,7 +76,7 @@ with little history yet, and records which tests always run and why:
 | Builds | PTS |
 | --- | --- |
 | local | on |
-| pull request jobs | on, through `-PptsOnCi` (Gradle) or `-DptsEnabled=true` (Maven) |
+| pull request jobs | on, through `-PptsOnCi` (Gradle) or `-DptsEnabled=true` (Maven); off where a coverage gate runs, unless the gate moves |
 | main branch, merge queue, nightly, release, deploy | off: they run every test and fill the build cache |
 | any build with `-Dpts.enabled=false` | off |
 
@@ -91,7 +91,7 @@ The skill never asks for, prints or stores a key. The build tool and the Simulat
 own key for the server: `DEVELOCITY_ACCESS_KEY`, or the one in `~/.gradle/develocity/keys.properties`
 or `~/.m2/.develocity/keys.properties`. Reading the Simulator needs the **View Build Scans**
 permission; CI's key needs **Use Predictive Test Selection** once PTS is on, or pull request builds
-run every test.
+run every test, and so do developers' own keys (or anonymous access), or local builds run every test.
 
 ## Before you start
 

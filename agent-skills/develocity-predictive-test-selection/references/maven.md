@@ -182,5 +182,6 @@ in-scope module:
 | `<CI_VAR>=true`, for each CI variable | no `Predictive Test Selection` line |
 | `<CI_VAR>=true` and `-DptsEnabled=true` | `Predictive Test Selection enabled` |
 | `-Dpts.enabled=false` | no `Predictive Test Selection` line (the kill switch) |
+| with a coverage gate in `verify`: `verify` on one in-scope module, without the dry-run property | passes |
 | `help:effective-pom` with `<CI_VAR>=true` | `<enabled>false</enabled>` in the in-scope executions |
 | `help:active-profiles` with `<CI_VAR>=true`, before and after the change | the same profiles, plus the PTS one |

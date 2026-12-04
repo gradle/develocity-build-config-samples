@@ -48,7 +48,7 @@ prints the first line that applies:
 | none yet: no simulated builds, no test time recorded | no simulated run of the task in the window, or none with test time | PTS runs every test of the task until CI has published scans for it for 14 days and its classes have run 50 times |
 | fix first: runs without file fingerprints | `targetExecutionsWithInputCaptureIssues` above 0 | those runs cannot be predicted: turn fingerprint capture back on (SKILL.md step 3) |
 | little yet | more than 10% of the task's test time in classes with too little history | PTS runs every class with fewer than 50 executions, failing or not, and every test of a task the server has seen for under 14 days; it selects more as they build up history, about two weeks for a task CI runs daily |
-| selects tests; missed failures | task failures caught under the band for its mean duration: under 1 min 99%, 1 to 5 min 98%, 5 to 10 min 95%, over 10 min 90% | a missed failure is a failing change that would have merged green: look at the missed runs |
+| ...; missed failures (added to any line above or below) | task failures caught under the band for its mean duration: under 1 min 99%, 1 to 5 min 98%, 5 to 10 min 95%, over 10 min 90% | a missed failure is a failing change that would have merged green: look at the missed runs |
 | selects tests; little to gain | savings under 10% | PTS will skip little |
 | selects tests | none of the above | |
 
@@ -58,8 +58,8 @@ predict. If 98 of 100 failures were caught and one miss was infrastructure, the 
 miss on a test against external infrastructure means it should be a must-run class.
 
 The dry run (SKILL.md step 4) names the classes under 50 executions; the Simulator shows only their
-share of test time. The bands are the thresholds Gradle recommends for enabling PTS, at the low end
-of each recommended range. The 14 days and 50 executions are the server's own limits.
+share of test time. The bands are this skill's own review thresholds, not a gate. The 14 days and 50
+executions are the server's own limits.
 
 Tell the user, with the savings, that the Simulator replays past builds: live savings depend on the
 changes still to come, and will differ.
@@ -92,7 +92,7 @@ the task's `serialExecutionTime`, `tests.failedTestClassesCount`, and
 - savings: Σ `serialTimeSavingsPotential` / Σ `serialExecutionTime`
 - insufficient data, by class count (an approximation: the criteria weigh by test time): Σ `testClassesCountSelectedDueToInsufficientData` /
   Σ (`avoidableTestClassesCount` + `unavoidableTestClassesCount` + `testClassesCountSelectedDueToInsufficientData`)
-- task failures predicted: of the runs with `failedTestClassesCount` > 0, the share where
+- task failures caught: of the runs with `failedTestClassesCount` > 0, the share where
   `failedTestClassesPredictedCount` is lower than `failedTestClassesCount` (PTS would have run at
   least one failing class)
 

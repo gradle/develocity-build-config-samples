@@ -35,7 +35,7 @@ def knownTestLibs = [
     (~/^selenium-/)                                                                : 'selenium',
     (~/^playwright-\d/)                                                            : 'playwright',
     (~/^(postgresql-\d\d|mysql-connector|mariadb-java-client|ojdbc\d|mssql-jdbc)/) : 'jdbc-driver',
-    (~/^(aws-java-sdk|google-cloud-|azure-)/)                                      : 'cloud-sdk',
+    (~/^(aws-java-sdk|aws-core-2|sdk-core-2|google-cloud-|azure-)/)                : 'cloud-sdk',
 ]
 
 static boolean kotestBelow56(String version) {

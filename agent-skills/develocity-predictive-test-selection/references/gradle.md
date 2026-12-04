@@ -9,11 +9,11 @@ Gradle as part of this skill.
 | Component | Floor | Below it |
 | --- | --- | --- |
 | Gradle | 5.4 | PTS does not support the build: report and stop |
-| Gradle | 6.8 | a settings script has no `providers` (a build script has `providers.gradleProperty` from 6.2): the enforce configuration reads the switch with `gradle.startParameter.projectProperties["ptsOnCi"]`, with the same value check |
 | Gradle | 6.6 | no `--no-configuration-cache`: leave it out of the inventory command |
+| Gradle | 6.8 | a settings script has no `providers` (a build script has `providers.gradleProperty` from 6.2): the enforce configuration reads the switch with `gradle.startParameter.projectProperties["ptsOnCi"]`, with the same value check |
 | Gradle | 7.6 | no per-task `--rerun`: use `--rerun-tasks` wherever this reference says `--rerun` |
 | Gradle | 8.2 | a PTS-enabled `Test` task is never cached nor up-to-date: `enforce` stops and asks (SKILL.md step 7) |
-| Gradle | 8.3 | no `--test-dry-run`: the server check runs the tests for real |
+| Gradle | 8.3 | no `--test-dry-run`: the server check and the enforce checks run the selected tests for real; say so and ask before running them |
 | Develocity plugin | 3.17.4 | the plugin ignores the JVM's proxy settings for PTS requests |
 
 Bump the plugin to the latest release when it is below a floor:
@@ -95,7 +95,7 @@ A different count is a broken change: revert it and report.
 
 - `--rerun` and `--test-dry-run` after every task path: both are options of the task before them.
   An up-to-date task asks the server nothing, and a task without `--test-dry-run` runs its tests.
-- `--test-dry-run` needs Gradle 8.3; below it, leave it out and the selected tests run.
+- `--test-dry-run` needs Gradle 8.3; below it, leave it out, and ask first: the selected tests run.
 - `--no-scan` keeps the run out of the history the Simulator and the model learn from.
 - `-Dpts.enabled=true` turns PTS on for every `Test` task, so list only tasks the inventory marked
   `supported=yes`: on a task that is not on JUnit Platform the build fails, even with
@@ -149,7 +149,8 @@ gradle.allprojects {
   (`name == "test"`, `name in setOf("test", "unitTest")`; on Android the variant CI runs, such as
   `name == "testDebugUnitTest"`, one variant per module), by path when they do not
   (`path in setOf(":app:test", ":core:test")`), with the exclusions spelled out
-  (`&& path != ":app:e2eTest"`).
+  (`&& path != ":app:e2eTest"`). Exclude by path, too, any task the inventory marked `supported=no`
+  that matches the name (an unsupported engine, Cucumber without the Companion).
 - `mustRun` holds the classes against external infrastructure inside an in-scope task, fully
   qualified (`*` patterns work, `com.acme.*.Live*Test`); PTS always runs them. Leave it out when step
   2 found none.
@@ -183,6 +184,7 @@ Gradle 8.3). `--info` matters: when the server selects every class, the line onl
 | `<CI_VAR>=true` and `-PptsOnCi=false` | no `Predictive Test Selection` line |
 | an excluded task, with `-PptsOnCi` | no line for that task |
 | `-Dpts.enabled=false` | no line (the kill switch) |
+| with a coverage gate in `check`: `check` on one in-scope project, without `--test-dry-run` | passes |
 
 Then once with `--configuration-cache` when the build uses it, and on Gradle 8.2 or later run the
 in-scope task twice without `--rerun`: the second run is `UP-TO-DATE` or `FROM-CACHE`.

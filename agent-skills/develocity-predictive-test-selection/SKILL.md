@@ -65,10 +65,13 @@ server URL from it.
   `pts.enabled` in a CI command or `gradle.properties` / `.mvn/maven.config`): report where and for
   which builds, and ask whether to continue from there or stop.
 
-Find the CI check the configuration already uses (`isCI` in the settings file, the
-`backgroundBuildScanUpload` expression in `.mvn/develocity.xml`): it names the CI provider variables
-(`<CI_VAR>` below). Without one, detect the providers as `develocity-onboarding` does. When no CI
-provider can be detected, ask the user which CI builds the repository; never guess one.
+Detect the CI providers from the repository's markers as `develocity-onboarding` does (its
+`references/ci-providers.md`), and read the CI check the configuration already uses (`isCI` in the
+settings file, the `backgroundBuildScanUpload` expression in `.mvn/develocity.xml`). `<CI_VAR>` below
+is the variable of each detected provider. The PTS-off check must test every one of them, even when
+the existing check misses one (a Jenkinsfile next to an `isCI` that tests only `CI`, which Jenkins
+does not set). When no CI provider can be detected, ask the user which CI builds the repository;
+never guess one.
 
 ## 2. Inventory the test tasks
 
@@ -89,7 +92,7 @@ with a URL, a host or credentials), and test sources that name a host. A task ca
 classes against external infrastructure become **must-run** classes, which always run while PTS
 selects the rest; a task whose tests are all against external infrastructure stays off. Android
 instrumented tests, Maestro, Appium and other suites that are not a Gradle `Test` task or a Surefire or
-Failsafe goal never run under PTS: list them as external, with nothing to change.
+Failsafe goal never run under PTS: list them as not PTS tasks, with nothing to change.
 
 Show the user one row per task or goal: path, framework and engines, supported or not with the
 reason, the kind with its evidence, and the must-run classes. Ask them to confirm every external and
@@ -111,7 +114,7 @@ Check every row in scope against the floors in the tool's reference, then these:
 | `ignoreFailures` (Gradle) or `testFailureIgnore` (Maven) | report: PTS learns from failures, and hidden ones make the Simulator's results meaningless |
 | `--tests`, `-Dtest=` or `-Dit.test=` in CI commands | report: they make every matching test run |
 | No test retry | report: a flaky class is always selected, which lowers the savings |
-| A coverage gate on pull request builds (JaCoCo, Sonar) | note for enforce |
+| A coverage gate (`jacocoTestCoverageVerification` or `koverVerify` in `check`, `jacoco:check` in `verify`, a Sonar quality gate on pull request builds) | note for enforce: PTS skips tests, so the coverage drops, locally too |
 
 Fix what the table says to fix, as each reference describes, and nothing else: never change test
 code, and report a framework change that takes more than adding an engine. After an engine change,
@@ -154,7 +157,7 @@ One table, one row per task or goal:
 
 | Task | Kind | PTS | Server (step 4) | Simulator, 28 days (step 5) |
 | --- | --- | --- | --- | --- |
-| `:app:test` | unit | on | predicting | <builds> builds, <caught>/<failures> task failures caught (need <band>), <savings> saved, <insufficient> insufficient data: selects tests |
+| `:app:test` | unit | on | predicting | <builds> builds, <caught>/<failures> task failures caught (band <band>), <savings> saved, <insufficient> insufficient data: selects tests |
 | `:app:e2eTest` | external: staging API | off | | |
 
 PTS is **on**, **off** (external infrastructure, with what it talks to), or **blocked** (with the
@@ -182,7 +185,8 @@ request for the fixes.
 
 Rerun steps 1 to 5 first; the numbers may have moved since the last report. Enforce every task the
 build controls, with its must-run classes, and leave out the external ones, as the user confirmed in
-step 2; tasks with little history get PTS too. On Gradle below 8.2, stop and
+step 2; tasks with little history get PTS too. The Simulator's numbers never remove a task from
+scope. On Gradle below 8.2, stop and
 explain that a PTS-enabled test task is never cached nor up-to-date there; continue only if the user
 accepts that.
 
@@ -191,6 +195,7 @@ Read every CI job that builds, and its triggers:
 | Builds | PTS |
 | --- | --- |
 | local | on |
+| local, with a coverage gate in `check` or `verify` | off for the gated tasks, unless the user moves the gate to a CI job that runs every test: otherwise a developer's own build fails once PTS skips tests |
 | pull request jobs | on, through the switch below |
 | pull request jobs with a coverage gate | off, unless the user moves or drops the gate: PTS skips tests, so the coverage drops |
 | main or default branch, merge queue | off: they run the full suite, and they fill the build cache (test results from a run where PTS skipped tests are never stored) |
@@ -207,6 +212,10 @@ Where the CI cannot tell the events apart, split the job.
 
 The configuration keeps PTS off on the CI providers step 1 found, by their environment variables. A
 build on any other CI counts as local and runs PTS, so the pull request names the providers covered.
+
+Some job must still run every in-scope test without the switch: a default-branch, merge-queue or
+scheduled one. When none does (CI runs only on pull requests), say so and propose one; the pull
+request names the jobs that run every test.
 
 Ask the user when a job's role is unclear, and show them this table for their jobs before changing
 anything.
@@ -268,13 +277,14 @@ Enforce, the description:
 
 ```
 Turns on Develocity Predictive Test Selection for <tasks> in local builds and pull request builds.
-Main-branch, nightly and release builds on CI still run every test.
+<jobs that run every test, such as the default-branch and nightly builds> still run every test.
 
 Which tests PTS may skip, as decided with <who> on <date>:
 - On: <unit tasks>; <integration tasks the build controls: what they use>
 - Off, external infrastructure: <task: what it talks to>
 - Always run (must-run), external infrastructure inside a task that has PTS: <class: what it talks to>
 - Not PTS tasks: <Android instrumented tests, other suites>
+- Left out: <task: unsupported engine, not run on CI, ...>
 
 Little or no PTS activity yet: <task: why, when it should start selecting>
 Missed failures in the Simulator: <task: caught/failures, band>
@@ -282,14 +292,15 @@ Missed failures in the Simulator: <task: caught/failures, band>
 - <files changed>
 - Pull request jobs pass <-PptsOnCi | -DptsEnabled=true>: <jobs>
 - PTS stays off on <CI providers>; a build on any other CI counts as local
-- Simulator, last 28 days: <runs, task failures predicted and savings, for the project and the largest tasks>
+- Simulator, last 28 days: <runs, task failures caught and savings, for the project and the largest tasks>
 - -Dpts.enabled=false turns PTS off for any build
 
 Checked with <commands>: <results>.
 
 Before merging:
 - The account behind CI's DEVELOCITY_ACCESS_KEY needs the "Use Predictive Test Selection" permission;
-  without it, pull request builds log "Client not authorized" and run every test.
+  without it, pull request builds log "Client not authorized" and run every test. Developers' own
+  keys (or anonymous access) need it too, or local builds run every test.
 ```
 
 Add to the enforce description, each in one line, only what applies: pull requests from forks get no
@@ -339,8 +350,9 @@ schedule passes the switch.
   a key themselves when the server asks for one.
 - **Nothing is created in someone's tracker or CI without them seeing it first**: an issue, a fork, a
   pushed branch, a pull request. Show it, and wait.
-- **PTS is never enabled on main-branch, nightly, release or deploy builds**, on CI or run by hand,
-  and never on a task that is not on JUnit Platform.
+- **PTS stays off on main-branch, nightly, release and deploy builds on the detected CI**, and never
+  runs on a task that is not on JUnit Platform. Release or deploy builds run by hand pass
+  `-Dpts.enabled=false`, and the pull request says so (step 7).
 - **PTS never selects tests against external infrastructure**: such tasks stay off, and such
   classes are must-run. The user confirms the split, and the pull request records it.
 - **Never change test code.** A framework change beyond adding an engine is reported, not done.
