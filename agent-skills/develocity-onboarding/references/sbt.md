@@ -2,12 +2,12 @@
 
 Use `~=` rather than the sample's `develocityConfiguration :=`. It composes with any Develocity
 configuration the build already has instead of replacing it, and `DevelocityConfiguration.apply`,
-what the assignment calls, has been deprecated since sbt-develocity 1.1.2. The sample stops at the
-server and the scan, so the cache block has to be added:
+what the assignment calls, has been deprecated since sbt-develocity 1.1.2. The plugin turns the
+local cache and remote reads on by default, so the block turns both off; the
+`develocity-onboarding-build-cache` skill turns them on, with its store gate:
 
 ```scala
 val isCI = sys.env.contains("<CI_VAR>")
-val hasAccessKey = sys.env.get("DEVELOCITY_ACCESS_KEY").exists(_.nonEmpty)
 
 ThisBuild / develocityConfiguration ~= { previous =>
   previous
@@ -19,11 +19,8 @@ ThisBuild / develocityConfiguration ~= { previous =>
       previous.buildScan.withBackgroundUpload(!isCI))
     .withBuildCache(
       previous.buildCache
-        .withLocal(previous.buildCache.local.withEnabled(<bool>))
-        .withRemote(
-          previous.buildCache.remote
-            .withEnabled(<bool>)
-            .withStoreEnabled(isCI && hasAccessKey)))
+        .withLocal(previous.buildCache.local.withEnabled(false))
+        .withRemote(previous.buildCache.remote.withEnabled(false)))
 }
 ```
 
@@ -36,7 +33,7 @@ deleting the bottom one takes the closing parentheses with it.
 
 Both files usually exist. Append to them; never replace them.
 
-- `build.sbt`: add the two `val`s and the `ThisBuild / develocityConfiguration ~=` block at the top
+- `build.sbt`: add the `val` and the `ThisBuild / develocityConfiguration ~=` block at the top
   level, after the imports. Take nothing else from the sample's `build.sbt`: its closing
   `lazy val … = (project in file("."))` defines the sample's own project, not this build's.
 - `project/plugins.sbt`: add the sample's `addSbtPlugin(...)` lines, with the versions from step 7,

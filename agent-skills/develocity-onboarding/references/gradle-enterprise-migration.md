@@ -24,10 +24,14 @@ Elements renamed inside the blocks (`publishAlways()`, `termsOfServiceUrl`, `<pu
 follow the guides above. When an old element has no documented equivalent, say so in the pull
 request rather than dropping it silently.
 
-**Rename the access key in CI.** The store gate reads `DEVELOCITY_ACCESS_KEY`, so a pipeline that
-still exports `GRADLE_ENTERPRISE_ACCESS_KEY` never writes to the cache. Rename every reference in the
-pipeline files, and say in the pull request that the repository secret has to be created under the
-new name (the value keeps its format).
+**Rename the access key in CI.** The Develocity configuration reads `DEVELOCITY_ACCESS_KEY`. Rename
+every reference in the pipeline files, and say in the pull request that the repository secret has to
+be created under the new name (the value keeps its format).
+
+**A build cache the build already has is migrated as it is**, `remote(gradleEnterprise.buildCache)`
+or a Maven `<buildCache>` block included: onboarding does not turn a working cache off. Map it, and
+leave its settings alone; this overrides *Build cache off* in the tool's reference. A store gate that tested `GRADLE_ENTERPRISE_ACCESS_KEY` now tests
+`DEVELOCITY_ACCESS_KEY`. The `develocity-onboarding-build-cache` skill reviews the rest.
 
 If the mapping cannot be done with confidence (a heavily customised configuration, a build
 plugin wrapping it), report what is configured and stop, as for an already-onboarded project.
