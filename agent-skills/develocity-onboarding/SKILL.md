@@ -10,7 +10,8 @@ compatibility: Needs git and network access. The GitHub CLI (gh) is optional; it
 Integrate a repository with Develocity, and hand the result over as a reviewable pull request.
 
 The pull request publishes Build Scans and nothing else. The build cache stays off: it is the next
-step, with the `develocity-onboarding-build-cache` skill, once Build Scans arrive.
+step, with the `develocity-onboarding-build-cache` skill, once Build Scans arrive. The one exception
+is a migration from Gradle Enterprise, which keeps the cache the build already had.
 
 The configuration comes from the `common-develocity-*-configuration` samples in the same repository as
 this skill, [develocity-build-config-samples](https://github.com/gradle/develocity-build-config-samples).
@@ -212,13 +213,15 @@ step 7 settled. What is checked must be what ships:
 What is being checked is that the build still loads and the configuration resolves the way it was
 meant to. 
 
-**Then check the build cache stayed off**, since this pull request publishes Build Scans only:
+**Then check the build cache stayed off**, since this pull request publishes Build Scans only. Skip
+this for a Gradle Enterprise migration that kept its cache: check instead that the cache resolves as
+it did before.
 
 | Tool | Command | Expect |
 | --- | --- | --- |
 | Maven | `./mvnw -B -ntp -X validate` | `Not using the build cache: Neither the local or remote build cache were enabled` |
 | sbt | `sbt "print develocityConfiguration"` | `LocalBuildCacheImpl(false,…` and `RemoteBuildCacheImpl(false,…` |
-| Bazel | the `--announce_rc` output above | no `--remote_cache` |
+| Bazel | the `--announce_rc` output above | no `--remote_cache` added by this change; an existing one on another service is unchanged |
 
 Gradle needs no check: without a `buildCache` block the Develocity plugin adds no cache. A build
 that already had `org.gradle.caching=true` keeps its own local cache, unchanged.
@@ -370,7 +373,9 @@ build cache once the secret exists and Build Scans arrive.
   uploading Build Scans in the background. Conversely a developer who exports `CI` locally would
   look like CI. The build cache skill reuses this check for its store gate.
 - **The build cache stays off.** Turning it on is the `develocity-onboarding-build-cache` skill's
-  job, so a maintainer reviewing this pull request only has Build Scans to decide on.
+  job, so a maintainer reviewing this pull request only has Build Scans to decide on. A Gradle
+  Enterprise migration keeps the cache the build already had
+  (`references/gradle-enterprise-migration.md`).
 - **A missing access key must never fail the build.** The Gradle plugin and Maven extension already
   warn and carry on; Bazel does not, hence `--bes_upload_mode=nowait_for_upload_complete` and the
   key-gated `--bes_header`. Check this

@@ -13,7 +13,7 @@ without an error.
 | --- | --- | --- |
 | Gradle | no `Could not store entry` warning, no `The remote build cache was disabled during the build due to errors` | `buildCaches.remote`: `isPushEnabled` true, `isDisabledDueToError` false |
 | Maven | no store failure, no `This build will only read from the build cache` | `buildCaches.remote`: `isPushEnabled` true, `isDisabledDueToError` false |
-| sbt | no store failure | the build cache section of the scan |
+| sbt | no store failure | *Performance > Build cache* in the scan; the API has no sbt endpoint, so the user reads it |
 | Bazel | no remote cache error | none needed |
 
 A run whose build fails stores only part of the work: verify on the first green one. When it fails
@@ -35,7 +35,7 @@ Expect hits from the remote cache:
 | --- | --- | --- |
 | Gradle | `<n> actionable tasks: … <m> from cache`, and `FROM-CACHE` tasks with `--console=plain` | tasks with `avoidanceOutcome` `avoided_from_remote_cache` |
 | Maven | `Loaded from the build cache, saving …` | goals with `avoidanceOutcome` `avoided_from_remote_cache` |
-| sbt | none | the build cache section of the scan |
+| sbt | none | *Performance > Build cache* in the scan, read by the user |
 | Bazel | `INFO: <n> processes: <m> remote cache hit, …` | none needed |
 
 The log alone cannot tell a remote hit from a local one when the CI restores Gradle's or Maven's
@@ -54,13 +54,17 @@ for or use a key to get there.
 | --- | --- | --- |
 | A `403` on every store | the user whose key CI uses cannot "Read and write Build Cache data" | an administrator grants it |
 | A `401`, or the key unused | no key in that job, or none for the cache host (a node on its own host) | the secret's value and the job's environment |
-| Push off on CI | `<CI_VAR>` not set in that job, or the key not exposed to it | the CI condition, the job's environment |
+| Push off on CI | `<CI_VAR>` not set in that job, the key not exposed to it, or the key supplied through a keys file on the agent (`~/.gradle/develocity/keys.properties`, `~/.m2/.develocity/keys.properties`), which the gate does not read | the CI condition, the job's environment, how the job gets its key |
 | Maven reads but never stores | no `clean` in that command | `references/maven.md` |
-| Run 2 loads nothing, with no error | run 1 stored nothing, or the cache keys differ between the runs (an input that changes on every build) | compare the two scans; the Build Caching Optimizer finds the cause |
-| Some tasks or goals load, others run | normal: some work is not cacheable, or has inputs that change | the Build Caching Optimizer, or the [build validation scripts](https://github.com/gradle/develocity-build-validation-scripts) |
+| Run 2 loads nothing, with no error | run 1 stored nothing, or the cache keys differ between the runs (an input that changes on every build) | compare the two scans, then the next paragraph |
+| Some tasks or goals load, others run | normal: some work is not cacheable, or has inputs that change | the next paragraph |
 
-Fixing cache misses is not this skill's job. Name the tasks or goals that missed and point to the
-Build Caching Optimizer.
+Fixing cache misses is not this skill's job. Name the tasks or goals that missed. For Gradle and
+Maven, point to the
+[Develocity Build Caching Optimizer](https://docs.develocity.ai/current/integrations/agentic-ai/skills/develocity-build-caching-optimizer/),
+which finds and fixes their cache misses, and the
+[Develocity Build Validation Scripts](https://github.com/gradle/develocity-build-validation-scripts).
+For sbt and Bazel, naming them is where this skill stops.
 
 ## Forks, and secrets that do not reach the pull request
 

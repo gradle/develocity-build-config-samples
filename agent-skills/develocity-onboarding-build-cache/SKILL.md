@@ -5,14 +5,13 @@ license: Apache-2.0
 compatibility: Needs git, network access and the project's build tools. The GitHub CLI (gh) is optional; it is only used for GitHub repositories.
 ---
 
-# Develocity build cache
+# Develocity Build Cache
 
 Turn on the Develocity Build Cache for a repository that already publishes Build Scans, hand the
 change over as a reviewable pull request, and show on CI that the remote cache fills and hits.
 
 It is the next step after the `develocity-onboarding` skill, which publishes Build Scans only and
-leaves the cache off. The Build Scans of the builds that run before the cache is on are the baseline
-its effect is measured against.
+leaves the cache off.
 
 Reference files (read only the ones the run needs):
 
@@ -28,7 +27,7 @@ The snippets in `references/` are examples: never copy their comments into the p
 | Input | Required | Default |
 | --- | --- | --- |
 | Repository | no | the current working directory; a Git URL is cloned into a scratch directory |
-| Remote cache | no | the server's built-in cache; or the URL of a Build Cache Node |
+| Remote cache | no | the server's built-in cache; or Develocity Edge, through Edge discovery (step 4) |
 | Local builds (Gradle) | no | no: Gradle builds use the cache on CI only |
 | CI condition | no | the one the Develocity configuration already uses, else detected (step 3) |
 | Tracking reference | no | none; an issue, JIRA ticket or other URL the pull request must cite |
@@ -54,7 +53,9 @@ Look for the Develocity configuration each build already has, as `references/<to
 
 Read the server URL from it. The configuration only has to be in the working tree, not merged:
 when `develocity-onboarding` has just prepared a branch that is not pushed yet, offer to add the
-cache to that branch, so both land in one pull request.
+cache to that branch, so both land in one pull request. That pull request stays onboarding's: step 7
+adds to its description rather than replacing it, and the cache is verified after the merge, once
+the secret exists (`references/verification.md`, *Forks*).
 
 For each build, skip it and say why when:
 
@@ -112,7 +113,7 @@ From here on, `<CI_VAR>` stands for that check. Test for presence, never for a v
 variable: CI is whatever passes the cache flags (`references/bazel.md`).
 
 Then find the jobs that build, and where each runs its build command: the pipeline file, or a
-script it calls. Steps 5 and 6 change those commands. When the pipeline is not in the repository (a
+script it calls. Step 5 changes those commands. When the pipeline is not in the repository (a
 job configured on the CI server, a shared library), the pull request says what to change there.
 
 ## 4. Prerequisites
@@ -126,9 +127,12 @@ the pull request.
 | The user whose access key CI uses may "Read and write Build Cache data" | every store is refused with a `403`, and the remote cache stays empty |
 | CI's key covers the cache host | with a Build Cache Node on its own host, the key is not sent to it: the secret's value needs a second entry, `<server host>=<key>;<node host>=<key>` (Gradle, Maven, sbt) |
 
-**Which cache.** The server's built-in cache by default. A Build Cache Node near the runners is an
-option when the user names one; take its URL, and say in the pull request that the node must be
-connected to the server.
+**Which cache.** The server's built-in cache by default. When the runners are far from the server,
+Develocity Edge serves the cache near them, through Edge discovery: the plugin or extension asks the
+server for the Edge at the location set on the CI key's user (*My Settings - Location*). It needs
+the floors and the setting in `references/<tool>.md`, and access key authentication. A build that
+already uses a Build Cache Node keeps it; say in the pull request that Develocity 2027.1 ends support
+for the node and that Edge replaces it.
 
 **Anonymous reads.** Check whether a build without a key can read from the cache. A request for an
 entry that does not exist tells it apart, and sends no credential:
@@ -137,9 +141,10 @@ entry that does not exist tells it apart, and sends no credential:
 curl -s -o /dev/null -w '%{http_code}\n' https://<cache host>/cache/00000000000000000000000000000000
 ```
 
-- `404`: anonymous reads are allowed. Local builds and forks read from the cache with no key.
+- `404`: anonymous reads are allowed. Builds that use the cache read from it with no key.
 - `401` or `403`: reads need a key. Builds without one warn once and go on without the remote
-  cache. Say in the pull request that developers need their own key to benefit:
+  cache. Where local builds use the cache (Maven, sbt, Gradle with `org.gradle.caching=true`), say
+  in the pull request that developers need their own key to benefit:
   `./gradlew provisionDevelocityAccessKey`, `mvn develocity:provision-access-key`,
   `sbt develocityProvisionAccessKey`.
 - anything else: unknown; say so.
@@ -151,9 +156,9 @@ Bazel is not affected: its remote cache is only on where a key is (`references/b
 For each build, apply the configuration and merge rules from `references/<tool>.md`, with the
 inputs. The rules are the same for every tool:
 
-- **Read**: on for every build. A build that cannot authenticate warns and goes on. Bazel is the
-  exception: it fails on an unreachable or unauthenticated cache, so its remote cache is on only
-  with a key.
+- **Read**: on for every build that uses the cache. A build that cannot authenticate warns and goes
+  on. Bazel is the exception: it fails on an unreachable or unauthenticated cache, so its remote
+  cache is on only with a key.
 - **Write**: only when `<CI_VAR>` is set **and** `DEVELOCITY_ACCESS_KEY` is non-empty. Without the
   second condition a fork's CI build tries to push to a cache it cannot authenticate against, and
   logs the failure on every build.
@@ -162,8 +167,14 @@ inputs. The rules are the same for every tool:
   CI first, local builds later. See `references/gradle.md`.
 - **Maven's `clean`**: the extension only stores when the invocation includes `clean`; add it to
   the CI commands. See `references/maven.md`.
-- **Leave release, publish and deploy commands alone.** Whether a release may use cached outputs is
-  the maintainers' decision: name each one in the pull request.
+- **Release, publish and deploy commands**: whether a release may use cached outputs is the
+  maintainers' decision, so never add `--build-cache` or `clean` to them. That keeps them off the
+  cache only for Gradle without `org.gradle.caching=true`. Where the configuration turns the cache
+  on for every build (Maven, sbt, Gradle with `org.gradle.caching=true`), they read from it, and a
+  Maven one that runs `clean` on CI with the key also writes. Name each one, say which applies, and
+  ask whether to keep it off: `--no-build-cache` for Gradle,
+  `-Ddevelocity.cache.local.enabled=false -Ddevelocity.cache.remote.enabled=false` for Maven. sbt
+  has no such switch: say that its releases use the cache.
 
 Extend the existing files; never replace them. Keep the diff minimal: do not reformat, reorder or
 reword anything else.
@@ -182,10 +193,10 @@ Run the checks in `references/<tool>.md`, from the repository root, with the bui
    nothing goes to the remote cache. The second run loads from the local cache.
 
 The access key a developer has exported is not needed for any of this: run every command with it
-unset or set as above. When a check disagrees with the environment it was given (the store off with
-a dummy key set, say), run it again: the first run after an environment change can report the
-previous one, from Gradle's daemon and, in testing, from sbt too. Gradle's `--no-daemon` avoids it. A check that cannot run (the build tool is not available locally) is named in
-the pull request, never claimed.
+unset or set as above. The Gradle checks run with `--no-daemon`: a daemon started under another
+environment can answer with that one. sbt once did the same; when an sbt result disagrees with the
+environment it was given, run it again before reporting it. A check that cannot run (the build tool
+is not available locally) is named in the pull request, never claimed.
 
 **Never commit on the default or integration branch** (`main`, `master`, `develop`, or whatever the
 repository merges into). Create a branch, or commit on the feature branch the user checked out.
@@ -212,13 +223,14 @@ reference**. If none was given, offer to file one: show the exact title and body
 create it as written, edit it first, or take an existing reference instead. Wait for the answer. For
 a GitHub issue, write a closing keyword: `Fixes #123`.
 
-Keep the description short:
+Keep the description short. On an onboarding branch (step 1), keep onboarding's description,
+including its *Before merging* line for the secret, and add these lines to it:
 
 ```
-Turns on the Develocity build cache, served by <the built-in cache of <server> | the Build Cache Node at <URL>>.
+Turns on the Develocity Build Cache, served by <the built-in cache of <server> | Develocity Edge, through Edge discovery | the Build Cache Node at <URL>>.
 
 - <files changed, per build>
-- CI (<CI_VAR>) writes to the remote cache only when DEVELOCITY_ACCESS_KEY is set; local builds and forks only read
+- CI (<CI_VAR>) writes to the remote cache only when DEVELOCITY_ACCESS_KEY is set; <per tool: "other builds only read" (Maven, sbt, Gradle with org.gradle.caching=true) | "local builds do not use the cache until a developer passes --build-cache or sets org.gradle.caching=true" (Gradle) | "local builds and forks use the remote cache only when they opt in" (Bazel)>
 - <one line per behaviour change, see below>
 
 Checked with <commands> on <tool version>: <what they showed>.
@@ -232,9 +244,11 @@ State each as what changed, without commentary:
 
 - `--build-cache` added to the Gradle commands in CI, each one listed; or `org.gradle.caching=true`
   added to `gradle.properties`: the build cache is on for every build, local ones included
+- Maven, sbt: the local build cache and remote reads are now on for every build, local ones included
 - `clean` added to the Maven commands in CI, each one listed
-- each release, publish or deploy command left without the cache
-- developers need their own access key to read from the cache (anonymous reads off)
+- each release, publish or deploy command, and whether it uses the cache (step 5)
+- developers need their own access key to read from the cache (anonymous reads off, and local
+  builds use the cache)
 - each review finding fixed, for a cache that was already on
 
 Add anything that was guessed, and nothing else.
@@ -265,7 +279,7 @@ Every failure falls into one of four buckets:
 - **The cache exposed a build problem**: a task or goal whose cached output is wrong because an
   input is not declared, which shows as a test or compile failure that only happens with the cache.
   Name the task or goal, and turn the cache off for it alone, or leave this build out; ask which.
-  Finding why is the Build Caching Optimizer's job, not this skill's.
+  Finding why is not this skill's job (`references/verification.md`).
 - **The repository's own gate**, which the change cannot satisfy: a CLA or DCO sign-off, a required
   approval, a fork without secrets, a signing rule. Say in the pull request which gate is red and
   what unblocks it, and tell the user.
@@ -287,9 +301,10 @@ user's go-ahead.
 
 When a run takes one of these paths, say in the pull request that it is not tested yet.
 
-- sbt and Bazel end to end, and a Build Cache Node on its own host
+- any build end to end on a real repository: the remote store and hit on CI
+- the Gradle Groovy snippet, Maven's store gate with a key, and Bazel
+- Develocity Edge through Edge discovery, and a Build Cache Node
 - the review of a cache that is already on
-- CI providers other than GitHub Actions
 
 ## Rules
 

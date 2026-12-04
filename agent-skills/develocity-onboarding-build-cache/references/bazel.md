@@ -9,7 +9,7 @@ A `develocity` config in `.bazelrc` whose `--bes_backend` points at the Develoci
 | Found | Means |
 | --- | --- |
 | No `--remote_cache` | the normal case |
-| A `remote-cache` config on the Develocity server | the Develocity cache is already configured: review it |
+| A `remote-cache` config on the Develocity server | the Develocity cache is already configured: review it. The layout an earlier `develocity-onboarding` wrote, `common:ci --remote_upload_local_results=true` with CI passing `--config=remote-cache --config=ci`, is equivalent: leave it, since a pipeline that passes an undefined `--config=ci` fails |
 | `--remote_cache` on the Develocity server in a config every build uses, such as the sample's `develocity` config | every build without a key fails: move it into `remote-cache`, as below |
 | `--remote_cache` or `--remote_executor` on another service | another remote cache: step 2 |
 
@@ -33,7 +33,8 @@ build:remote-cache --remote_upload_local_results=false
 
 These comments stay: they explain flags whose removal silently breaks a build.
 
-`<cache host>` is the server's host, or the node's when the user confirmed it serves Bazel.
+`<cache host>` is the server's host. Bazel has no Edge discovery: an Edge or a Build Cache Node
+goes here only when the user confirms it serves Bazel.
 `develocity-onboarding` already added `try-import %workspace%/develocity.bazelrc` and gitignored
 the file; add both when missing.
 
@@ -51,9 +52,10 @@ if [[ -n "${DEVELOCITY_ACCESS_KEY:-}" ]]; then
     --config=remote-cache --remote_upload_local_results=true
     "--remote_cache_header=Authorization=Bearer ${DEVELOCITY_ACCESS_KEY}")
 fi
-bazel test "${BAZEL_DV_FLAGS[@]}" //...
+bazel test ${BAZEL_DV_FLAGS[@]+"${BAZEL_DV_FLAGS[@]}"} //...
 ```
 
+The `${…[@]+…}` form expands an empty array safely under `set -u` on bash before 4.4, as on macOS.
 `--remote_upload_local_results=true` comes after `--config=remote-cache`, so it wins. Never pass
 the cache flags outside the check: a fork's build, or any build before the secret exists, would send
 an empty token to the cache and fail. With several CI providers, each pipeline gets the same flags.

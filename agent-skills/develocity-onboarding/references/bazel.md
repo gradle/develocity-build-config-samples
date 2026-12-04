@@ -38,9 +38,10 @@ BAZEL_DV_FLAGS=()
 if [[ -n "${DEVELOCITY_ACCESS_KEY:-}" ]]; then
   BAZEL_DV_FLAGS=("--bes_header=Authorization=Bearer ${DEVELOCITY_ACCESS_KEY}")
 fi
-bazel test "${BAZEL_DV_FLAGS[@]}" //...
+bazel test ${BAZEL_DV_FLAGS[@]+"${BAZEL_DV_FLAGS[@]}"} //...
 ```
 
+The `${…[@]+…}` form expands an empty array safely under `set -u` on bash before 4.4, as on macOS.
 The build cache skill later adds its flags to this check.
 
 Passing the key as a header on the command line is fine: the `Authorization` value is redacted in

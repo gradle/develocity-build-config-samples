@@ -33,7 +33,9 @@ ThisBuild / develocityConfiguration ~= { previous =>
 
 With several CI providers: `val isCI = Seq("A", "B").exists(sys.env.contains)`.
 
-With a Build Cache Node, add to the remote, before `.withEnabled(true)`:
+With Develocity Edge, add `.withEdgeDiscovery(true)` to `previous.server` (plugin 1.3 or later).
+A build that already uses a Build Cache Node keeps its URL on the remote, before
+`.withEnabled(true)`:
 
 ```scala
             .withServer(

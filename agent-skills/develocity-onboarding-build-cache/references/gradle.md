@@ -57,8 +57,9 @@ With several CI providers: `val isCI = listOf("A", "B").any { System.getenv(it) 
 
 The local cache, and reading from the remote one, are on by default: nothing to add for them.
 
-With a Build Cache Node, add `server = "<node URL>"` inside `remote(develocity.buildCache)`, without
-any path.
+With Develocity Edge, add `edgeDiscovery = true` to the `develocity {}` block (plugin 3.19 or
+later); the connector above then uses the discovered Edge. A build that already uses a Build Cache
+Node keeps its `server = "<node URL>"` inside `remote(develocity.buildCache)`, without any path.
 
 ## Merging
 
@@ -86,9 +87,9 @@ nothing.
 | Check | Command | Expect |
 | --- | --- | --- |
 | Loads | `./gradlew help --no-scan` | succeeds |
-| Fork-like CI build | `<CI_VAR>=1 DEVELOCITY_ACCESS_KEY= ./gradlew help --no-scan --info --build-cache` | `Using remote Develocity build cache for the root build (pull-only, …` |
-| CI build | `<CI_VAR>=1 DEVELOCITY_ACCESS_KEY=<server host>=dummy ./gradlew help --no-scan --info --build-cache` | the same line, without `pull-only` |
-| Local build | `env -u <CI_VAR> DEVELOCITY_ACCESS_KEY=<server host>=dummy ./gradlew help --no-scan --info --build-cache` | `pull-only` |
+| Fork-like CI build | `<CI_VAR>=1 DEVELOCITY_ACCESS_KEY= ./gradlew help --no-daemon --no-scan --info --build-cache` | `Using remote Develocity build cache for the root build (pull-only, …` |
+| CI build | `<CI_VAR>=1 DEVELOCITY_ACCESS_KEY=<server host>=dummy ./gradlew help --no-daemon --no-scan --info --build-cache` | the same line, without `pull-only` |
+| Local build | `env -u <CI_VAR> DEVELOCITY_ACCESS_KEY=<server host>=dummy ./gradlew help --no-daemon --no-scan --info --build-cache` | `pull-only` |
 | The cache works | `env -u <CI_VAR> -u DEVELOCITY_ACCESS_KEY ./gradlew :<project>:clean :<project>:compileJava --build-cache --no-scan --console=plain`, twice | the second run shows `> Task :<project>:compileJava FROM-CACHE` |
 
 For the last check, pick a project with Java sources (`compileKotlin` for Kotlin). When the remote

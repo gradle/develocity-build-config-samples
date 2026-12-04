@@ -37,7 +37,8 @@ With several CI providers, `env['<CI_VAR>'] != null` becomes `(env['A'] != null 
 The samples' `isTrue(...)` / `isFalse(...)` helpers read the *value* of a variable; presence is what
 is wanted, so use the comparisons above.
 
-With a Build Cache Node, add to `<remote>`:
+With Develocity Edge, add `<edgeDiscovery>true</edgeDiscovery>` to the top-level `<server>`
+(extension 1.23 or later). A build that already uses a Build Cache Node keeps its URL in `<remote>`:
 
 ```xml
 <server>

@@ -57,7 +57,7 @@ The skill never asks for an access key: CI already has the one onboarding set up
 | Input | Default |
 | --- | --- |
 | Repository | the current directory; a Git URL clones to a scratch dir |
-| Remote cache | the server's built-in cache; or the URL of a Build Cache Node |
+| Remote cache | the server's built-in cache; or Develocity Edge, through Edge discovery |
 | Local builds (Gradle) | no: Gradle builds use the cache on CI only |
 | CI condition | the one the Develocity configuration already uses |
 | Tracking reference | none; an issue or JIRA URL, for targets whose PR template demands one |
@@ -73,14 +73,17 @@ The skill never asks for an access key: CI already has the one onboarding set up
 
 The rules are the same for every tool:
 
-- **Reading** from the remote cache is on for every build. Bazel is the exception: it fails on an
-  unreachable or unauthenticated cache, so there the cache is on only with a key.
+- **Reading** from the remote cache is on for every build that uses the cache. Bazel is the
+  exception: it fails on an unreachable or unauthenticated cache, so there the cache is on only
+  with a key.
 - **Writing** needs CI *and* a non-empty `DEVELOCITY_ACCESS_KEY`, so forks and local builds only
   read. CI is recognised through the provider's own environment variable (`GITHUB_ACTIONS`,
   `JENKINS_URL`, …) rather than the generic `CI`, which several providers do not set.
 - **Gradle uses the cache on CI first**, as Develocity's rollout guidance suggests. Local builds
-  follow when you choose, with `org.gradle.caching=true`.
-- **Release, publish and deploy commands are left alone**, and named in the pull request.
+  follow when you choose, with `org.gradle.caching=true`. Maven and sbt use it for every build.
+- **Release, publish and deploy commands** get nothing added. The pull request names each one and
+  whether it still uses the cache, which it does wherever the cache is on for every build, and the
+  skill offers to keep it off.
 
 The skill stops and asks rather than replace another remote cache, or a cache someone turned off
 outside the Develocity configuration.
@@ -95,6 +98,8 @@ and anything else the skill could not confirm.
 
 The skill re-runs a CI job, after asking, to confirm the second run loads from the remote cache.
 For a pull request from a fork, which gets no secrets, that happens on the default branch after
-the merge. Fixing the cache misses that remain is out of scope: that is the job of the Build
-Caching Optimizer and the
-[build validation scripts](https://github.com/gradle/develocity-build-validation-scripts).
+the merge. Fixing the cache misses that remain is out of scope: for Gradle and Maven, that is the
+job of the
+[Develocity Build Caching Optimizer](https://docs.develocity.ai/current/integrations/agentic-ai/skills/develocity-build-caching-optimizer/)
+and the
+[Develocity Build Validation Scripts](https://github.com/gradle/develocity-build-validation-scripts).
