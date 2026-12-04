@@ -3,8 +3,9 @@
 An agent skill, in the [Agent Skills](https://agentskills.io) format, that gets a Gradle or Maven
 repository already onboarded to Develocity ready for
 [Predictive Test Selection](https://docs.develocity.ai/current/guides/predictive-test-selection/)
-(PTS), tells you from the PTS Simulator's numbers when it is ready, and then opens a pull request
-that turns PTS on for local builds and pull request builds.
+(PTS), and opens a pull request that turns PTS on for local builds and pull request builds, on the
+unit tests and integration tests the build controls. Tests against external infrastructure always
+run.
 
 ## Install
 
@@ -36,7 +37,7 @@ From the repository, ask your agent:
 Is this repository ready for Predictive Test Selection?
 ```
 
-That runs **simulate**, the default. Once it reports tasks as ready:
+That runs **simulate**, the default. Then:
 
 ```
 Turn on Predictive Test Selection for this repository
@@ -59,21 +60,18 @@ The server URL comes from the repository's Develocity configuration.
 **simulate** changes nothing about which tests run. It:
 
 - lists every test task or goal, its test framework and engines, and whether PTS can run on it
+- sorts them by what the tests talk to, for you to confirm: unit tests and integration tests the
+  build controls (Testcontainers, an embedded database, a mock server) get PTS; tests against
+  external infrastructure (live servers, shared databases, end-to-end suites) always run, as a task
+  left out or as must-run classes
 - fixes what blocks PTS, in a pull request: a test engine missing for JUnit 4 or TestNG, the Cucumber
   Companion, file fingerprint capture turned off, a plugin or extension too old
-- asks the server, with a dry run that publishes nothing, whether it can predict each task yet
-- reads the Simulator's numbers for the last 28 days and gives each task a verdict: **ready**,
-  **ready, little to gain**, **review**, **not yet** (and when to check again) or **blocked** (and who
-  has to act)
+- asks the server, with a dry run that publishes nothing, and reads the Simulator's numbers for the
+  last 28 days: how much PTS will skip for each task, which tasks have too little history to select
+  much yet (every class needs 50 executions, failing or not), and where it would have missed failures
 
-A task is ready when every one of its test classes has run at least 50 times, failing or not, the
-Simulator has enough data for it (at most 10% of its test time without enough history), PTS would
-have caught the failing runs it had at the rate its duration calls for (99% for tasks under a
-minute, down to 90% for tasks over ten), PTS would save at least 10% of its test time, and the
-server answers for it. Under 10% savings it is **ready, little to gain**; with a catch rate under
-its band, it is **review**. You decide on those two.
-
-**enforce** opens a pull request for the ready tasks:
+**enforce** opens a pull request that turns PTS on for every task the build controls, including those
+with little history yet, and records which tests always run and why:
 
 | Builds | PTS |
 | --- | --- |

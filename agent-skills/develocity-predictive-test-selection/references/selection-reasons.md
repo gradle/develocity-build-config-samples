@@ -14,7 +14,7 @@ savings.
 
 `Predictive Test Selection: all test classes selected` (shown with `--info` / `-X`) means the server
 answered and chose to run everything. Read the per-class reasons below to see why. When none of them
-is one of the two readiness reasons (`fewer than fourteen days`, `fewer than fifty executions`), only
+is one of the two history reasons (`fewer than fourteen days`, `fewer than fifty executions`), only
 normal selection reasons such as changed tests or files, recent changes or recent failures, the task
 is **answered**: the server works for it, and the Simulator decides. A local checkout with changes CI
 has not built selects everything this way.
@@ -26,13 +26,13 @@ them mean the history is still too short:
 
 | Reason | Means | Status |
 | --- | --- | --- |
-| `Test task/goal has fewer than fourteen days of test execution history` | the server has seen this task for less than 14 days | **not yet**: rerun once 14 days have passed since CI started publishing scans for it |
-| `Test has fewer than fifty executions, which is insufficient for prediction` | that class ran fewer than 50 times (flaky runs do not count) | **not yet**: every class of a task needs 50 executions, failing or not; rerun once they have |
+| `Test task/goal has fewer than fourteen days of test execution history` | the server has seen this task for less than 14 days | **not enough history**: PTS runs every test until 14 days have passed since CI started publishing scans for it |
+| `Test has fewer than fifty executions, which is insufficient for prediction` | that class ran fewer than 50 times (flaky runs do not count) | **not enough history**: PTS runs that class every time until it has run 50 times, failing or not |
 
 The other reasons (`High probability test affected by recent changes`, `Test or test fixtures have
 changed`, `Test has failed in the last ten executions`, `Test was flaky within the last seven days`,
 `Test was selected in order to meet the required percentage of test executions`, ...) are normal
-selection decisions, not readiness problems.
+selection decisions, not history problems.
 
 ## The server did not predict
 

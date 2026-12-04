@@ -1,8 +1,9 @@
-# Turns a simulation-performance response (scripts/pts-simulation.sh) into one verdict per test task.
+# Turns a simulation-performance response (scripts/pts-simulation.sh) into one line per test task:
+# its numbers, and what PTS will do for it.
 #
 #   scripts/pts-simulation.sh <server> <project> | jq -r -f scripts/pts-readiness.jq
 #
-# The criteria are in references/simulator.md.
+# What the lines mean is in references/simulator.md.
 
 def num: if type == "number" then (if isnan then null else . end) else null end;
 def pct: if num == null then "-" else (. * 1000 | round / 10 | tostring) + "%" end;
@@ -19,7 +20,7 @@ def counts_known: (.totalTaskFailures | num) != null and (.selectedTaskFailures 
 def total_time: [.serialTimeSavings, .unavoidableTime, .insufficientDataTime] | map(num // 0) | add;
 
 (["project", "target", "builds", "mean", "task failures", "predicted", "need", "test failures predicted",
-  "savings", "insufficient data", "verdict"] | @tsv),
+  "savings", "insufficient data", "PTS activity"] | @tsv),
 ((.content // [])
   | sort_by(-(.buildsWithPTSSimulated // 0))[]
   | .serialTimeSavingsPercent |= num
@@ -28,16 +29,16 @@ def total_time: [.serialTimeSavings, .unavoidableTime, .insufficientDataTime] | 
   | ratio(.selectedTaskFailures; .totalTaskFailures) as $taskPredicted
   | ratio(.insufficientDataTime; $total) as $insufficient
   | band(.meanExecutionDurationMs) as $need
-  | (if (.buildsWithPTSSimulated // 0) == 0 then "not yet: no simulated builds"
-     elif (.targetExecutionsWithInputCaptureIssues // 0) > 0 then "blocked: input capture issues in \(.targetExecutionsWithInputCaptureIssues) runs"
-     elif $total == 0 then "not yet: no test time recorded"
-     elif $insufficient > 0.10 then "not yet: too much insufficient data"
-     elif counts_known | not then "review: failure counts missing"
-     elif .totalTaskFailures > 0 and $taskPredicted < $need then "review: task failures predicted below \($need | pct)"
-     elif (.serialTimeSavingsPercent // 0) < 0.10 then "ready, little to gain"
-     else "ready" end) as $verdict
+  | (if (.buildsWithPTSSimulated // 0) == 0 then "none yet: no simulated builds"
+     elif (.targetExecutionsWithInputCaptureIssues // 0) > 0 then "fix first: \(.targetExecutionsWithInputCaptureIssues) runs without file fingerprints"
+     elif $total == 0 then "none yet: no test time recorded"
+     elif $insufficient > 0.10 then "little yet: \($insufficient | pct) of test time in classes with too little history"
+     elif counts_known | not then "selects tests; failure counts missing"
+     elif .totalTaskFailures > 0 and $taskPredicted < $need then "selects tests; missed failures: \(.selectedTaskFailures)/\(.totalTaskFailures) caught, band \($need | pct)"
+     elif (.serialTimeSavingsPercent // 0) < 0.10 then "selects tests; little to gain"
+     else "selects tests" end) as $activity
   | [.project, .target, .buildsWithPTSSimulated, (.meanExecutionDurationMs | duration),
      "\(.selectedTaskFailures)/\(.totalTaskFailures)", ($taskPredicted | pct), ($need | pct),
      (ratio(.selectedClassFailures; .totalClassFailures) | pct),
-     (.serialTimeSavingsPercent | pct), ($insufficient | pct), $verdict]
+     (.serialTimeSavingsPercent | pct), ($insufficient | pct), $activity]
   | @tsv)

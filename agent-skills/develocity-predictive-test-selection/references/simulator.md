@@ -33,53 +33,36 @@ asks anonymously. The key needs **View Build Scans** on current servers (older o
 
 | Status | Means | Next |
 | --- | --- | --- |
-| 200, empty `content` | the project has no simulated builds in the window: wrong name, no scans with tests, or the Simulator is new | check the name with `""`; otherwise **not yet** |
+| 200, empty `content` | the project has no simulated builds in the window: wrong name, no scans with tests, or the Simulator is new | check the name with `""`; otherwise no PTS activity yet |
 | 401, 403 | no key, or no permission | the user provisions a key (`./gradlew provisionDevelocityAccessKey`, `./mvnw com.gradle:develocity-maven-extension:provision-access-key`) and reruns; else fall back |
-| 404, 503 | neither the Simulator nor PTS is enabled on the license, or the server has no such endpoint | **blocked**: the Develocity administrator or Solutions Engineer enables the Simulator; else fall back |
+| 404, 503 | neither the Simulator nor PTS is enabled on the license, or the server has no such endpoint | the Develocity administrator or Solutions Engineer enables the Simulator; else fall back |
 
-## The criteria
+## What the numbers say
 
-`pts-readiness.jq` applies them in this order and prints the first that fails:
+The numbers do not decide which tasks get PTS: every task whose tests the build controls does
+(SKILL.md step 2). They say how much PTS will do for each, and where to look. `pts-readiness.jq`
+prints the first line that applies:
 
-| Check | Ready when | Why |
+| Line | When | Means |
 | --- | --- | --- |
-| Simulated builds | more than 0 | nothing to judge |
-| `targetExecutionsWithInputCaptureIssues` | 0 | runs without file fingerprints cannot be predicted: fix capture first |
-| Insufficient data | at most 10% of the task's test time | PTS runs every test for a class with under 50 executions, and for a task the server has seen for under 14 days; a high share means the model has not learned the task yet |
-| Task failures predicted | when the task failed in the window: at least the band for its mean duration, under 1 min 99%, 1 to 5 min 98%, 5 to 10 min 95%, over 10 min 90% | a missed failure is a failing change that would have merged green |
-| Savings | 10% or more for a plain **ready**; below that, **ready, little to gain** | PTS would pay off little |
+| none yet: no simulated builds, no test time recorded | no simulated run of the task in the window, or none with test time | PTS runs every test of the task until CI has published scans for it for 14 days and its classes have run 50 times |
+| fix first: runs without file fingerprints | `targetExecutionsWithInputCaptureIssues` above 0 | those runs cannot be predicted: turn fingerprint capture back on (SKILL.md step 3) |
+| little yet | more than 10% of the task's test time in classes with too little history | PTS runs every class with fewer than 50 executions, failing or not, and every test of a task the server has seen for under 14 days; it selects more as they build up history, about two weeks for a task CI runs daily |
+| selects tests; missed failures | task failures caught under the band for its mean duration: under 1 min 99%, 1 to 5 min 98%, 5 to 10 min 95%, over 10 min 90% | a missed failure is a failing change that would have merged green: look at the missed runs |
+| selects tests; little to gain | savings under 10% | PTS will skip little |
+| selects tests | none of the above | |
 
-The readiness rule is that every test class of the task has run at least 50 times, failing or not.
-The Simulator shows only the share of test time spent on classes below that; the dry run (SKILL.md
-step 4) names them, and a task with any is **not yet**. A task that did not fail in the window is not
-held back: its history decides, and the failures it does have must be caught at the band.
+For missed failures, open the Simulator, switch on *Only incorrect*, and look at the missed runs.
+Failures from infrastructure (a timeout, a dead agent, an out-of-memory) are not something PTS should
+predict. If 98 of 100 failures were caught and one miss was infrastructure, the rate is 98 of 99. A
+miss on a test against external infrastructure means it should be a must-run class.
 
-A **review** verdict is not a no:
-
-- Failures predicted below the band: open the Simulator, switch on *Only incorrect*, and look at the
-  missed runs. Failures from infrastructure (a timeout, a dead agent, an out-of-memory) are not
-  something PTS should predict. If 98 of 100 failures were caught and one miss was infrastructure,
-  the rate is 98 of 99.
-- Failure counts missing: the response lacks them for the task; read them off the Simulator page.
-
-Either way, let the user decide with those numbers in front of them. **Ready, little to gain** is
-also the user's call: enforce it only if they want it.
-
-The bands are the thresholds Gradle recommends for enabling PTS, at the low end of each recommended
-range. The 14 days and 50 executions are the server's own limits. Rule of thumb from the field: two
-weeks of scans is the minimum, eight weeks gives a well-trained model.
+The dry run (SKILL.md step 4) names the classes under 50 executions; the Simulator shows only their
+share of test time. The bands are the thresholds Gradle recommends for enabling PTS, at the low end
+of each recommended range. The 14 days and 50 executions are the server's own limits.
 
 Tell the user, with the savings, that the Simulator replays past builds: live savings depend on the
 changes still to come, and will differ.
-
-## Not yet: when to rerun
-
-- Insufficient data, classes with fewer than 50 executions, or no test time recorded: once CI has run
-  them 50 times, about two weeks for a task CI runs daily; rerun simulate then.
-- No row for an in-scope task: CI published no scans with its tests in the window. Once it does, two
-  weeks later.
-- No simulated builds, on a project that publishes scans: a newly enabled Simulator backfills the last
-  56 days, which takes hours to a few days. Rerun tomorrow.
 
 ## The Simulator page
 

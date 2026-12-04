@@ -1,34 +1,38 @@
 ---
 name: develocity-predictive-test-selection
-description: Turns on Develocity Predictive Test Selection (PTS) for a Gradle or Maven repository that is already onboarded to Develocity. In simulate mode it inventories the test tasks and goals, fixes what keeps PTS from running on them, asks the server whether it can predict yet, reads the PTS Simulator's results, and says plainly whether there is enough data to enable PTS. In enforce mode it opens a pull request that enables PTS for local builds and pull request builds only. Use when asked to set up, evaluate, simulate, check readiness for, or enable Predictive Test Selection or PTS.
+description: Turns on Develocity Predictive Test Selection (PTS) for a Gradle or Maven repository that is already onboarded to Develocity. In simulate mode it inventories the test tasks and goals, sorts them into tests the build controls and tests against external infrastructure, fixes what keeps PTS from running on them, asks the server and reads the PTS Simulator's results, and reports how much PTS will do for each task. In enforce mode it opens a pull request that enables PTS for local builds and pull request builds, on unit tests and integration tests the build controls, and records which tests always run. Use when asked to set up, evaluate, simulate, check readiness for, or enable Predictive Test Selection or PTS.
 license: Apache-2.0
-compatibility: Needs git, bash, curl, network access, Java, and the repository's own Gradle or Maven build. jq turns the Simulator's numbers into verdicts; without it they are read by hand. The GitHub CLI (gh) is optional; it is only used for GitHub repositories.
+compatibility: Needs git, bash, curl, network access, Java, and the repository's own Gradle or Maven build. jq turns the Simulator's numbers into a line per task; without it they are read by hand. The GitHub CLI (gh) is optional; it is only used for GitHub repositories.
 ---
 
 # Develocity Predictive Test Selection
 
-Get a repository that already publishes Build Scans ready for Predictive Test Selection, tell the user
-from data when it is ready, and then turn it on for the builds where fast feedback matters.
+Get a repository that already publishes Build Scans ready for Predictive Test Selection, and turn it
+on for the builds where fast feedback matters, on every test the build controls. Tests against
+external infrastructure always run: PTS cannot see a change there. The server's data shows how much
+PTS will do for each task; a task without enough history yet still gets PTS, and the report says when
+it will start selecting.
 
 PTS has no build-side simulation mode. The **Simulator** runs on the Develocity server: once the
 license enables the Simulator or PTS, it replays every published Build Scan that has test results
 and file fingerprints, and estimates what PTS would have skipped and which failures it would have
 caught. So the skill works in two modes:
 
-- **simulate** (default): make every test task or goal produce Build Scans the Simulator can use,
-  fix what blocks PTS, ask the server whether it can predict yet, read the Simulator's numbers, and
-  report. A pull request only when a blocker was fixed.
-- **enforce**: once simulate reports *ready*, a pull request that enables PTS for local builds and
-  pull request builds. Main-branch, nightly, release and deploy builds keep running every test.
+- **simulate** (default): sort the tests into what PTS may select and what must always run, fix what
+  blocks PTS, ask the server, read the Simulator's numbers, and report. A pull request only when a
+  blocker was fixed.
+- **enforce**: a pull request that enables PTS for local builds and pull request builds, and records
+  the decision on which tests always run. Main-branch, nightly, release and deploy builds keep running
+  every test.
 
 Reference files (read only the ones the run needs):
 
 - `references/gradle.md`: versions, inventory, blocker fixes, the dry run, the enforce configuration and its checks
 - `references/maven.md`: the same for Maven
 - `references/selection-reasons.md`: what each line PTS prints means, and what to do about it
-- `references/simulator.md`: reading the Simulator's numbers from the API, the readiness criteria, the UI links
+- `references/simulator.md`: reading the Simulator's numbers from the API, what they say about each task, the UI links
 - `scripts/pts-readiness.init.gradle`: the Gradle inventory
-- `scripts/pts-simulation.sh` and `scripts/pts-readiness.jq`: the Simulator's numbers and a verdict per task
+- `scripts/pts-simulation.sh` and `scripts/pts-readiness.jq`: the Simulator's numbers, one line per task
 
 ## Inputs
 
@@ -36,7 +40,7 @@ Reference files (read only the ones the run needs):
 | --- | --- | --- |
 | Repository | no | the current working directory |
 | Mode | no | `simulate`; `enforce` when the user asks to enable or turn on PTS |
-| Test tasks or goals in scope | no | every supported one found in step 2, confirmed by the user |
+| Test tasks or goals in scope | no | every supported one found in step 2 whose tests the build controls, confirmed by the user |
 | Tracking reference | no | none; an issue, JIRA ticket or other URL the pull request must cite |
 
 Notes
@@ -71,12 +75,25 @@ provider can be detected, ask the user which CI builds the repository; never gue
 Gradle: run the init script (`references/gradle.md`, *Inventory*). Maven: read the effective POM and
 the test dependencies (`references/maven.md`, *Inventory*).
 
+Then sort every task or goal by what its tests talk to:
+
+| Kind | Looks like | PTS |
+| --- | --- | --- |
+| Unit | no I/O beyond the build's own files; Robolectric, mocks | on |
+| Integration the build controls | Testcontainers, an embedded or in-memory database (H2, HSQLDB), WireMock, MockWebServer, a server the test starts, a database that is fresh for each test class | on: what it depends on is declared in the build, so a change to it is a change PTS sees |
+| External infrastructure | live servers or shared databases the build does not start (staging, a cloud service, a shared test database), end-to-end suites | off: PTS cannot see a change there, and could skip a test that should fail |
+
+The evidence: the inventory's `testLibs` (what is on the classpath), the task's name (`e2e`, `smoke`,
+`acceptance`, `live`, `IT`), what the build passes it (`systemProperty`, `environment`, `-D` in CI
+with a URL, a host or credentials), and test sources that name a host. A task can be mixed: its
+classes against external infrastructure become **must-run** classes, which always run while PTS
+selects the rest; a task whose tests are all against external infrastructure stays off. Android
+instrumented tests, Maestro, Appium and other suites that are not a Gradle `Test` task or a Surefire or
+Failsafe goal never run under PTS: list them as external, with nothing to change.
+
 Show the user one row per task or goal: path, framework and engines, supported or not with the
-reason, and whether it looks like an integration test (`integrationTest`, Failsafe, `*IT` classes,
-Testcontainers on its classpath). PTS sees file inputs only: a test whose outcome depends on a
-database, a service or a container image it does not see as a changed input can be skipped when it
-should have run. Recommend unit test tasks; leave integration tests out unless the user wants them.
-Ask the user to confirm the scope.
+reason, the kind with its evidence, and the must-run classes. Ask them to confirm every external and
+every unclear one, and keep their answers: the enforce pull request records them (step 10).
 
 ## 3. Versions and blockers
 
@@ -105,18 +122,18 @@ In enforce mode, every fix here must already be merged: if one is outstanding, s
 ## 4. Ask the server
 
 Run the dry run in the tool's reference on the in-scope tasks the inventory marked supported. It
-uses the user's own credentials and publishes nothing. Classify each task with
+uses the user's own credentials and publishes nothing. Read each task's lines with
 `references/selection-reasons.md`:
 
 | Status | When |
 | --- | --- |
 | **predicting** | the selection line names fewer selected classes than it has |
 | **answered** | all classes selected, for none of the reasons below |
-| **not yet** | `fewer than fourteen days` reasons, or `fewer than fifty executions` for any of the task's classes: every class needs 50 executions, failing or not |
+| **not enough history** | `fewer than fourteen days` reasons, or `fewer than fifty executions` for some of the task's classes: PTS runs those classes every time until each has run 50 times, failing or not |
 | **never seen** | `Insufficient change history available for task/goal.`: CI does not publish scans for this task yet |
 | **blocked** | not authorized, extension disabled, unreachable, or another reason in the second table |
 
-A task that matches both **predicting** and **not yet** is **not yet**.
+None of these keeps a task out of scope; they say how much PTS will do for it at first.
 
 When the dry run cannot run here (no Java, no network to the server, the build does not compile
 locally), say so and go on with step 5 alone.
@@ -124,48 +141,48 @@ locally), say so and go on with step 5 alone.
 ## 5. Read the Simulator
 
 Fetch the Simulator's numbers for the project over the last 28 days with `scripts/pts-simulation.sh`,
-and judge each in-scope task with `scripts/pts-readiness.jq` (`references/simulator.md`). It prints,
+and read each in-scope task with `scripts/pts-readiness.jq` (`references/simulator.md`). It prints,
 per task, the simulated builds, the task failures PTS would have caught against the band for the
-task's duration, the savings, the share of insufficient data, and a verdict: **ready**, **ready,
-little to gain**, **review**, **not yet** or **blocked**. An in-scope task with no row is **not yet**:
-the Simulator has no builds of it in the window. The reference says what to do when the endpoint
-cannot be reached, and how to handle a **review**.
-
-A task's verdict for the report is the worse of steps 4 and 5, from worst: **blocked**, **not yet**
-(step 4's **never seen** counts as not yet), **review**, **ready, little to gain**, **ready**. Step
-4's **predicting** and **answered** add nothing to step 5. So a task the dry run calls **not yet**
-is not ready, whatever the 28-day window says. When only one of the two could run, use it and say
-which one is missing.
+task's duration, the savings, the share of test time with too little history, and a one-line read:
+whether PTS selects tests for it, has too little history yet, missed failures, or has little to gain.
+An in-scope task with no row has no simulated builds in the window. The reference says what to do
+when the endpoint cannot be reached.
 
 ## 6. Report
 
-One table, one row per task in scope:
+One table, one row per task or goal:
 
-| Task | Engines | Server (step 4) | Simulator, 28 days (step 5) | Verdict |
+| Task | Kind | PTS | Server (step 4) | Simulator, 28 days (step 5) |
 | --- | --- | --- | --- | --- |
-| `:app:test` | junit-jupiter | predicting | <builds> builds, <caught>/<failures> task failures caught (need <band>), <savings> saved, <insufficient> insufficient data | **ready** |
+| `:app:test` | unit | on | predicting | <builds> builds, <caught>/<failures> task failures caught (need <band>), <savings> saved, <insufficient> insufficient data: selects tests |
+| `:app:e2eTest` | external: staging API | off | | |
 
-The verdict is **ready**, **ready, little to gain** (with the savings), **review** (with the reason
-and its numbers: the missed runs to look at), **not yet** (with what
-is missing and the date to rerun simulate), **blocked** (with who has to do what), or **out of
-scope** (with the reason). Under the table:
+PTS is **on**, **off** (external infrastructure, with what it talks to), or **blocked** (with the
+reason and who has to act). Under the table:
 
+- **Little or no PTS activity yet**: the tasks with not enough history or no simulated builds, and
+  when they should start selecting (their classes reach 50 executions, about two weeks for a task CI
+  runs daily). They still get PTS.
+- **Missed failures**: the tasks whose caught failures are under the band, with the missed runs to
+  look at in the Simulator (*Only incorrect*). A miss from infrastructure (a timeout, a dead agent)
+  is not something PTS should predict.
+- **Must-run classes** and **external tasks**, with the evidence, as the user confirmed them.
 - the Simulator link for the project (`references/simulator.md`), for the user to look at themselves
 - with any savings figure: the Simulator replays past builds, so live savings will differ
 - what the server side needs that the skill cannot check: the Simulator or PTS entitlement; on a
   self-hosted server, enough memory for PTS (at least 4608 MiB of application heap, the background
   processor on busy instances)
 - the reports from step 3
-- the next step: rerun simulate on the date given, or run enforce for the tasks that are ready
+- the next step: run enforce
 
 When step 3 changed nothing, simulate ends here. Otherwise it continues at step 9 with a pull
 request for the fixes.
 
 ## 7. enforce: choose the builds
 
-Rerun steps 1 to 5 first; the numbers may have moved since the last report. Enforce the tasks whose
-verdict is **ready**, and the **review** or **ready, little to gain** ones the user accepts after
-seeing their numbers; show the user the ones left out. On Gradle below 8.2, stop and
+Rerun steps 1 to 5 first; the numbers may have moved since the last report. Enforce every task the
+build controls, with its must-run classes, and leave out the external ones, as the user confirmed in
+step 2; tasks with little history get PTS too. On Gradle below 8.2, stop and
 explain that a PTS-enabled test task is never cached nor up-to-date there; continue only if the user
 accepts that.
 
@@ -197,12 +214,12 @@ anything.
 ## 8. enforce: configure and wire CI
 
 Add the configuration in the tool's reference (*enforce: the configuration*): PTS on for in-scope
-tasks when the build is not CI, or when the switch is passed. Then add the switch to the pull request
+tasks when the build is not CI, or when the switch is passed, with the must-run classes. Then add the switch to the pull request
 jobs' build commands: `-PptsOnCi` for Gradle, `-DptsEnabled=true` for Maven. When a pipeline is not
 defined in the repository, change nothing there and say in the pull request what has to change, and
 where.
 
-Keep it to that: STANDARD profile, no must-run tests, no mode change. The pull request mentions the
+Keep it to that: STANDARD profile, must-run only for external infrastructure, no mode change. The pull request mentions the
 options instead (*step 10*).
 
 ## 9. Check locally
@@ -253,10 +270,19 @@ Enforce, the description:
 Turns on Develocity Predictive Test Selection for <tasks> in local builds and pull request builds.
 Main-branch, nightly and release builds on CI still run every test.
 
+Which tests PTS may skip, as decided with <who> on <date>:
+- On: <unit tasks>; <integration tasks the build controls: what they use>
+- Off, external infrastructure: <task: what it talks to>
+- Always run (must-run), external infrastructure inside a task that has PTS: <class: what it talks to>
+- Not PTS tasks: <Android instrumented tests, other suites>
+
+Little or no PTS activity yet: <task: why, when it should start selecting>
+Missed failures in the Simulator: <task: caught/failures, band>
+
 - <files changed>
 - Pull request jobs pass <-PptsOnCi | -DptsEnabled=true>: <jobs>
 - PTS stays off on <CI providers>; a build on any other CI counts as local
-- Simulator, last 28 days: <per task: runs, task failures predicted, savings>
+- Simulator, last 28 days: <runs, task failures predicted and savings, for the project and the largest tasks>
 - -Dpts.enabled=false turns PTS off for any build
 
 Checked with <commands>: <results>.
@@ -315,8 +341,8 @@ schedule passes the switch.
   pushed branch, a pull request. Show it, and wait.
 - **PTS is never enabled on main-branch, nightly, release or deploy builds**, on CI or run by hand,
   and never on a task that is not on JUnit Platform.
-- **No enforce without a ready verdict** from the data in steps 4 and 5, or a **review** or **ready,
-  little to gain** one the user accepted, for each task enforced.
+- **PTS never selects tests against external infrastructure**: such tasks stay off, and such
+  classes are must-run. The user confirms the split, and the pull request records it.
 - **Never change test code.** A framework change beyond adding an engine is reported, not done.
 - **A PTS problem never fails a build.** Server errors already degrade to running every test; the
   configuration must keep PTS off where it cannot run.

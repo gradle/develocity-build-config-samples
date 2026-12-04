@@ -32,7 +32,11 @@ Take `<release>`, never `<latest>`.
 
 One line for the build and one per `Test` task. It resolves each task's test runtime classpath, so the
 first run downloads dependencies. `supported=no` comes with the reason; `ptsEnabled=true` means PTS is
-already configured for that task (SKILL.md step 1). `fileFingerprints=default` means on.
+already configured for that task (SKILL.md step 1). `fileFingerprints=default` means on. `testLibs`
+names what on the classpath tells the kind of test (SKILL.md step 2): `testcontainers`, `wiremock`,
+`mockwebserver`, `h2`, `hsqldb` and `robolectric` point to tests the build controls; `rest-assured`,
+`selenium`, `playwright`, `jdbc-driver` without `testcontainers`, or `cloud-sdk` point to a test that
+may talk to external infrastructure. Read the task's configuration and the tests to be sure.
 
 ## Fixing blockers
 
@@ -119,6 +123,7 @@ gradle.allprojects {
         val inScope = name == "test"
         extensions.getByType<com.gradle.develocity.agent.gradle.test.DevelocityTestConfiguration>().predictiveTestSelection {
             enabled.set(provider { inScope && options is JUnitPlatformOptions && (!isCI || ptsOnCi) })
+            mustRun { includeClasses.addAll("com.acme.payments.LivePaymentGatewayTest") }
         }
     }
 }
@@ -133,16 +138,21 @@ gradle.allprojects {
         def inScope = task.name == 'test'
         task.develocity.predictiveTestSelection {
             enabled = provider { inScope && task.options instanceof JUnitPlatformOptions && (!isCI || ptsOnCi) }
+            mustRun { includeClasses.addAll('com.acme.payments.LivePaymentGatewayTest') }
         }
     }
 }
 ```
 
-- `inScope` holds the scope the user confirmed. By name when the in-scope tasks share one
+- `inScope` holds the scope the user confirmed: the tasks the build controls, with the tasks against
+  external infrastructure as the exclusions. By name when the in-scope tasks share one
   (`name == "test"`, `name in setOf("test", "unitTest")`; on Android the variant CI runs, such as
   `name == "testDebugUnitTest"`, one variant per module), by path when they do not
   (`path in setOf(":app:test", ":core:test")`), with the exclusions spelled out
-  (`&& path != ":legacy:test"`).
+  (`&& path != ":app:e2eTest"`).
+- `mustRun` holds the classes against external infrastructure inside an in-scope task, fully
+  qualified (`*` patterns work, `com.acme.*.Live*Test`); PTS always runs them. Leave it out when step
+  2 found none.
 - The `options is JUnitPlatformOptions` check is lazy, so it sees what the project's build script set
   later. It keeps PTS off a task that is not on JUnit Platform, which would otherwise fail the build.
 - `gradle.allprojects`, not `gradle.lifecycle.beforeProject`: an isolated `beforeProject` action

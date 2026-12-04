@@ -52,6 +52,11 @@ Platform engine is on its test classpath:
 | `junit:junit` with no JUnit Platform engine | JUnit 4 provider: not on JUnit Platform |
 | `org.testng:testng` with no `testng-engine` | TestNG provider: not on JUnit Platform |
 
+The same lists tell the kind of test (SKILL.md step 2): `org.testcontainers`, WireMock, MockWebServer,
+H2 and HSQLDB point to tests the build controls; REST Assured, Selenium, Playwright, a JDBC driver
+without Testcontainers, or a cloud SDK point to tests that may talk to external infrastructure. Read
+the goal's configuration and the tests to be sure.
+
 ## Fixing blockers
 
 **JUnit 4 or TestNG without JUnit Platform.** Add `junit-vintage-engine` (JUnit 4) or `testng-engine`
@@ -113,6 +118,11 @@ usually the parent POM's `<pluginManagement>`:
       <predictiveSelection>
         <enabled>${ptsEnabled}</enabled>
         <fallbackToRegularExecutionOnMissingPrerequisites>true</fallbackToRegularExecutionOnMissingPrerequisites>
+        <mustRun>
+          <includeClasses>
+            <include>com.acme.payments.LivePaymentGatewayTest</include>
+          </includeClasses>
+        </mustRun>
       </predictiveSelection>
     </properties>
   </configuration>
@@ -154,6 +164,9 @@ a CI no profile names counts as local and runs PTS: the pull request names the p
 - `-DptsEnabled=true` on the command line beats the profile: CI pull request jobs add it.
 - The fallback keeps a module that is not on JUnit Platform running its tests normally, with a
   warning, instead of failing.
+- `<mustRun>` holds the classes against external infrastructure inside an in-scope goal, fully
+  qualified (`*` patterns work); PTS always runs them. Leave it out when SKILL.md step 2 found none.
+- A Failsafe execution against external infrastructure gets no `<predictiveSelection>` block.
 - To leave modules out, put the `<predictiveSelection>` block in the in-scope modules' own Surefire
   configuration instead of the parent's `<pluginManagement>`. `-DptsEnabled=true` does nothing to a
   goal without the block.
