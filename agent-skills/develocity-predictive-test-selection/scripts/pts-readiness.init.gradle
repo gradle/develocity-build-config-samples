@@ -28,6 +28,19 @@ static boolean kotestBelow56(String version) {
     major < 5 || (major == 5 && minor < 6)
 }
 
+// The jars on a Test task's runtime classpath, except other projects' outputs: those do not exist
+// until they are built, and resolving them here fails. Engines come from external or file
+// dependencies. Falls back to the task's whole classpath when the configuration is not found.
+static Set<File> testEngineScanFiles(Project p, Test t) {
+    def android = t.name =~ /^test(\w+)UnitTest$/
+    def name = android.matches() ? "${android.group(1).uncapitalize()}UnitTestRuntimeClasspath" : "${t.name}RuntimeClasspath"
+    def configuration = p.configurations.findByName(name)
+    if (configuration == null) return t.classpath.files
+    configuration.incoming.artifactView {
+        componentFilter { !(it instanceof org.gradle.api.artifacts.component.ProjectComponentIdentifier) }
+    }.files.files
+}
+
 settingsEvaluated { settings ->
     if (settings.gradle.parent != null) return
     def fingerprints = 'unknown'
@@ -45,7 +58,8 @@ settingsEvaluated { settings ->
 gradle.projectsEvaluated { g ->
     def buildKind = g.parent == null ? 'root' : 'included'
     g.rootProject.allprojects { p ->
-        p.tasks.withType(Test).each { t ->
+        // A snapshot: resolving a classpath can register more tasks, which breaks a live iteration.
+        p.tasks.withType(Test).toList().each { t ->
             def options = t.options
             def framework = options instanceof org.gradle.api.tasks.testing.junitplatform.JUnitPlatformOptions ? 'junit-platform'
                 : options instanceof org.gradle.api.tasks.testing.testng.TestNGOptions ? 'testng' : 'junit4'
@@ -55,7 +69,7 @@ gradle.projectsEvaluated { g ->
             String kotestVersion = null
             String problem = null
             try {
-                t.classpath.files.findAll { it.isFile() && it.name.endsWith('.jar') }.each { jar ->
+                testEngineScanFiles(p, t).findAll { it.isFile() && it.name.endsWith('.jar') }.each { jar ->
                     def m = jar.name =~ /^kotest-runner-junit5(?:-jvm)?-(\d+)\.(\d+)/
                     if (m.find()) kotestVersion = "${m.group(1)}.${m.group(2)}"
                     new JarFile(jar).withCloseable { j ->

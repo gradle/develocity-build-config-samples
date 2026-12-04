@@ -13,7 +13,11 @@ not representative: the dry-run flag is itself an input PTS sees as a change. Th
 savings.
 
 `Predictive Test Selection: all test classes selected` (shown with `--info` / `-X`) means the server
-answered and chose to run everything. Read the per-class reasons below to see why.
+answered and chose to run everything. Read the per-class reasons below to see why. When none of them
+is one of the two readiness reasons (`fewer than fourteen days`, `fewer than fifty executions`), only
+normal selection reasons such as changed tests or files, recent changes or recent failures, the task
+is **answered**: the server works for it, and the Simulator decides. A local checkout with changes CI
+has not built selects everything this way.
 
 ## Per-class reasons
 
@@ -23,7 +27,7 @@ them mean the history is still too short:
 | Reason | Means | Status |
 | --- | --- | --- |
 | `Test task/goal has fewer than fourteen days of test execution history` | the server has seen this task for less than 14 days | **not yet**: rerun once 14 days have passed since CI started publishing scans for it |
-| `Test has fewer than fifty executions, which is insufficient for prediction` | that class ran fewer than 50 times (flaky runs do not count) | **not yet** for those classes; others may already be predicted |
+| `Test has fewer than fifty executions, which is insufficient for prediction` | that class ran fewer than 50 times (flaky runs do not count) | **not yet**: every class of a task needs 50 executions, failing or not; rerun once they have |
 
 The other reasons (`High probability test affected by recent changes`, `Test or test fixtures have
 changed`, `Test has failed in the last ten executions`, `Test was flaky within the last seven days`,

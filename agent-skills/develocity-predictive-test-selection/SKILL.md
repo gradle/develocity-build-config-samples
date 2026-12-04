@@ -63,7 +63,8 @@ server URL from it.
 
 Find the CI check the configuration already uses (`isCI` in the settings file, the
 `backgroundBuildScanUpload` expression in `.mvn/develocity.xml`): it names the CI provider variables
-(`<CI_VAR>` below). Without one, detect the providers as `develocity-onboarding` does.
+(`<CI_VAR>` below). Without one, detect the providers as `develocity-onboarding` does. When no CI
+provider can be detected, ask the user which CI builds the repository; never guess one.
 
 ## 2. Inventory the test tasks
 
@@ -110,7 +111,8 @@ uses the user's own credentials and publishes nothing. Classify each task with
 | Status | When |
 | --- | --- |
 | **predicting** | the selection line names fewer selected classes than it has |
-| **not yet** | `fewer than fourteen days` reasons, or `fewer than fifty executions` reasons for most of the task's classes |
+| **answered** | all classes selected, for none of the reasons below |
+| **not yet** | `fewer than fourteen days` reasons, or `fewer than fifty executions` for any of the task's classes: every class needs 50 executions, failing or not |
 | **never seen** | `Insufficient change history available for task/goal.`: CI does not publish scans for this task yet |
 | **blocked** | not authorized, extension disabled, unreachable, or another reason in the second table |
 
@@ -125,13 +127,15 @@ Fetch the Simulator's numbers for the project over the last 28 days with `script
 and judge each in-scope task with `scripts/pts-readiness.jq` (`references/simulator.md`). It prints,
 per task, the simulated builds, the task failures PTS would have caught against the band for the
 task's duration, the savings, the share of insufficient data, and a verdict: **ready**, **ready,
-little to gain**, **review**, **not yet** or **blocked**. The reference says what to do when the
-endpoint cannot be reached, and how to handle a **review**.
+little to gain**, **review**, **not yet** or **blocked**. An in-scope task with no row is **not yet**:
+the Simulator has no builds of it in the window. The reference says what to do when the endpoint
+cannot be reached, and how to handle a **review**.
 
 A task's verdict for the report is the worse of steps 4 and 5, from worst: **blocked**, **not yet**
-(step 4's **never seen** counts as not yet), **review**, **ready, little to gain**, **ready**. Step 4's
-**predicting** adds nothing to step 5. So a task the dry run calls **not yet** is not ready, whatever
-the 28-day window says. When only one of the two could run, use it and say which one is missing.
+(step 4's **never seen** counts as not yet), **review**, **ready, little to gain**, **ready**. Step
+4's **predicting** and **answered** add nothing to step 5. So a task the dry run calls **not yet**
+is not ready, whatever the 28-day window says. When only one of the two could run, use it and say
+which one is missing.
 
 ## 6. Report
 
@@ -141,10 +145,10 @@ One table, one row per task in scope:
 | --- | --- | --- | --- | --- |
 | `:app:test` | junit-jupiter | predicting | <builds> builds, <caught>/<failures> task failures caught (need <band>), <savings> saved, <insufficient> insufficient data | **ready** |
 
-The verdict is **ready**, **ready, little to gain** (with the savings), **review** (with the missed
-runs to look at, or the note that no task failure was seen), **not yet** (with what is missing and
-the date to rerun simulate), **blocked** (with who has to do what), or **out of scope** (with the
-reason). Under the table:
+The verdict is **ready**, **ready, little to gain** (with the savings), **review** (with the reason
+and its numbers: the missed runs to look at), **not yet** (with what
+is missing and the date to rerun simulate), **blocked** (with who has to do what), or **out of
+scope** (with the reason). Under the table:
 
 - the Simulator link for the project (`references/simulator.md`), for the user to look at themselves
 - with any savings figure: the Simulator replays past builds, so live savings will differ
@@ -175,6 +179,7 @@ Read every CI job that builds, and its triggers:
 | main or default branch, merge queue | off: they run the full suite, and they fill the build cache (test results from a run where PTS skipped tests are never stored) |
 | nightly, scheduled | off |
 | release, publish, deploy | off |
+| release, publish, deploy run from a developer machine | off: ask whether any run outside CI; the Maven release plugin gets `-Dpts.enabled=false` in its `<arguments>`, otherwise the pull request says such builds pass `-Dpts.enabled=false` |
 
 A job that runs on pull requests and on anything else (a push to the default branch, a merge queue,
 a schedule) gets the switch for the pull request event only: on GitHub Actions
@@ -183,10 +188,8 @@ a schedule) gets the switch for the pull request event only: on GitHub Actions
 `$CI_PIPELINE_SOURCE == "merge_request_event"` and `$CI_MERGE_REQUEST_EVENT_TYPE != "merge_train"`.
 Where the CI cannot tell the events apart, split the job.
 
-Ask which CI systems run builds the repository does not define (main, nightly, release or deploy
-jobs on a Jenkins or TeamCity server, for example). The configuration keeps PTS off on CI by its
-environment variables; a system that sets none of them needs its variable added (the tool's
-reference, *enforce: the configuration*).
+The configuration keeps PTS off on the CI providers step 1 found, by their environment variables. A
+build on any other CI counts as local and runs PTS, so the pull request names the providers covered.
 
 Ask the user when a job's role is unclear, and show them this table for their jobs before changing
 anything.
@@ -248,10 +251,11 @@ Enforce, the description:
 
 ```
 Turns on Develocity Predictive Test Selection for <tasks> in local builds and pull request builds.
-Main-branch, nightly and release builds still run every test.
+Main-branch, nightly and release builds on CI still run every test.
 
 - <files changed>
 - Pull request jobs pass <-PptsOnCi | -DptsEnabled=true>: <jobs>
+- PTS stays off on <CI providers>; a build on any other CI counts as local
 - Simulator, last 28 days: <per task: runs, task failures predicted, savings>
 - -Dpts.enabled=false turns PTS off for any build
 
@@ -296,8 +300,11 @@ unrelated or flaky, check the base branch's recent runs of the same job.
 
 For enforce, read the pull request job's log: it shows `Predictive Test Selection: N of M test
 classes selected`, or the reason PTS did not run (`references/selection-reasons.md`). Report that line
-per task. Then confirm that no job running on the default branch, a merge queue or a schedule passes
-the switch.
+per task. No line is not proof that PTS ran: when the server selects every class, the line only shows
+at `--info` (Gradle) or `-X` (Maven), and a switch that never reached the job prints nothing either.
+Confirm from the job's Build Scan (the test task's Predictive Test Selection section) or from one run
+at `--info` / `-X`. Then confirm that no job running on the default branch, a merge queue or a
+schedule passes the switch.
 
 ## Rules
 
@@ -306,8 +313,8 @@ the switch.
   a key themselves when the server asks for one.
 - **Nothing is created in someone's tracker or CI without them seeing it first**: an issue, a fork, a
   pushed branch, a pull request. Show it, and wait.
-- **PTS is never enabled on main-branch, nightly, release or deploy builds**, and never on a task that
-  is not on JUnit Platform.
+- **PTS is never enabled on main-branch, nightly, release or deploy builds**, on CI or run by hand,
+  and never on a task that is not on JUnit Platform.
 - **No enforce without a ready verdict** from the data in steps 4 and 5, or a **review** or **ready,
   little to gain** one the user accepted, for each task enforced.
 - **Never change test code.** A framework change beyond adding an engine is reported, not done.

@@ -24,12 +24,13 @@ and say so in the pull request: it changes how every test runs.
 ## Inventory
 
 ```
-./mvnw -B -ntp help:effective-pom -Doutput=<scratch>/effective-pom.xml
-./mvnw -B -ntp dependency:list -DincludeScope=test -DoutputFile=target/pts-deps.txt -DappendOutput=false
+./mvnw -B -ntp help:effective-pom -Doutput=<scratch>/effective-pom.xml -Ddevelocity.scan.disabled=true
+./mvnw -B -ntp test-compile dependency:list -DincludeScope=test -DoutputFile=target/pts-deps.txt -DappendOutput=false -Ddevelocity.scan.disabled=true
 ```
 
-The relative `outputFile` resolves against each module, so every module gets its own
-`target/pts-deps.txt`; read them all.
+`test-compile` lets the reactor hand sibling modules to each other: `dependency:list` alone fails on
+a fresh checkout whose modules depend on each other. The relative `outputFile` resolves against each
+module, so every module gets its own `target/pts-deps.txt`; read them all.
 
 From the effective POM, per module: each `maven-surefire-plugin` and `maven-failsafe-plugin`
 execution (its id, version, `<includes>`, `<groups>`), an existing `<predictiveSelection>` block
@@ -69,11 +70,12 @@ and `-Ddevelocity.scan.captureFileFingerprints=false` from CI commands and `.mvn
 
 **After any engine change, compare test counts.** Run before and after, with PTS off. `clean`
 matters: Surefire leaves old reports in place, and a change that discovers zero tests would still
-count them:
+count them. Use `verify` instead of `test` when the build runs Failsafe: the new engine changes how
+Failsafe finds tests too.
 
 ```
 ./mvnw -B -ntp clean test -Dpts.enabled=false -Ddevelocity.scan.disabled=true
-find . -path '*/target/surefire-reports/*' -name 'TEST-*.xml' -exec grep -o '<testcase ' {} + | wc -l
+find . \( -path '*/target/surefire-reports/*' -o -path '*/target/failsafe-reports/*' \) -name 'TEST-*.xml' -exec grep -o '<testcase ' {} + | wc -l
 ```
 
 A different count is a broken change: revert it and report.
@@ -119,9 +121,10 @@ usually the parent POM's `<pluginManagement>`:
 
 A Surefire `<properties>` block that already exists is extended, never replaced.
 
-In the same POM, the property and one profile per CI variable, so a build on any CI turns PTS off:
-one for `CI`, and one for the variable of every CI provider that builds the repository (onboarding's
-`references/ci-providers.md`), including the ones step 7 finds running jobs defined outside it.
+In the same POM, the property and one profile per variable of the CI providers SKILL.md step 1
+found (the `backgroundBuildScanUpload` expression in `.mvn/develocity.xml` names them; onboarding's
+`references/ci-providers.md` lists the variables), so a build on any of them turns PTS off. A build on
+a CI no profile names counts as local and runs PTS: the pull request names the providers it covers.
 
 ```xml
 <properties>
@@ -143,9 +146,8 @@ one for `CI`, and one for the variable of every CI provider that builds the repo
 </profiles>
 ```
 
-- A profile activates on the presence of its variable. Maven allows one property per activation,
-  hence one profile per variable. `CI` covers most providers; one that sets neither `CI` nor a
-  variable with a profile here runs PTS on every job, main and release included.
+- A profile activates on the presence of its variable, matching onboarding's CI check. Maven allows
+  one property per activation, hence one profile per variable.
 - Activating any profile in a POM turns off that POM's `<activeByDefault>` profiles. If the POM has
   one, put the property and the profiles in a POM above it that has none; if there is no such POM
   the build owns, stop and report.

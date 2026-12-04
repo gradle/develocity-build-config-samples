@@ -11,11 +11,13 @@ often would PTS have caught a failing run, and how much test time would it have 
 jq -r -f <skill dir>/scripts/pts-readiness.jq <scratch>/simulation.json
 ```
 
-- `<project>` is the Build Scan project name: the Gradle root project name, or `groupId:artifactId`
-  of a Maven build's top-level POM. An empty `""` lists every project the key may see, which helps
-  when the name is unclear.
-- Optional third to fifth arguments: the window in days (28), the profile (`standard`; also
-  `conservative`, `fast`), and a Build Scan tag to narrow to the builds PTS would run on.
+- `<project>` is the Build Scan project name. Gradle: the root project name. Maven: the
+  `groupId:artifactId` of the module that runs the goal, not of the top-level POM; for a multi-module
+  build pass `""` and keep the rows of the repository's modules. An empty `""` lists every project the
+  key may see, which also helps when the name is unclear.
+- Optional third to sixth arguments: the window in days (28), the profile (`standard`; also
+  `conservative`, `fast`), a Build Scan tag to narrow to the builds PTS would run on (`""` for none),
+  and the window's end as `YYYY-MM-DDTHH:MM:SSZ` (now), to look back at an earlier period.
 - Targets are named as in Build Scans: `:app:test` for Gradle, `surefire:test@default-test` or
   `failsafe:integration-test@default` for Maven.
 - Without jq, read the JSON and apply the criteria below by hand.
@@ -44,9 +46,13 @@ asks anonymously. The key needs **View Build Scans** on current servers (older o
 | Simulated builds | more than 0 | nothing to judge |
 | `targetExecutionsWithInputCaptureIssues` | 0 | runs without file fingerprints cannot be predicted: fix capture first |
 | Insufficient data | at most 10% of the task's test time | PTS runs every test for a class with under 50 executions, and for a task the server has seen for under 14 days; a high share means the model has not learned the task yet |
-| Task failures in the window | at least 1; none gives **review** | with no failing run, nothing shows whether PTS would have caught one |
-| Task failures predicted | at least the band for the task's mean duration: under 1 min 99%, 1 to 5 min 98%, 5 to 10 min 95%, over 10 min 90% | a missed failure is a failing change that would have merged green |
+| Task failures predicted | when the task failed in the window: at least the band for its mean duration, under 1 min 99%, 1 to 5 min 98%, 5 to 10 min 95%, over 10 min 90% | a missed failure is a failing change that would have merged green |
 | Savings | 10% or more for a plain **ready**; below that, **ready, little to gain** | PTS would pay off little |
+
+The readiness rule is that every test class of the task has run at least 50 times, failing or not.
+The Simulator shows only the share of test time spent on classes below that; the dry run (SKILL.md
+step 4) names them, and a task with any is **not yet**. A task that did not fail in the window is not
+held back: its history decides, and the failures it does have must be caught at the band.
 
 A **review** verdict is not a no:
 
@@ -54,8 +60,7 @@ A **review** verdict is not a no:
   missed runs. Failures from infrastructure (a timeout, a dead agent, an out-of-memory) are not
   something PTS should predict. If 98 of 100 failures were caught and one miss was infrastructure,
   the rate is 98 of 99.
-- No failures in the window: rerun the script with a 56-day window (third argument) and judge from
-  that. Still none: the savings are known, but whether PTS catches failures is unproven.
+- Failure counts missing: the response lacks them for the task; read them off the Simulator page.
 
 Either way, let the user decide with those numbers in front of them. **Ready, little to gain** is
 also the user's call: enforce it only if they want it.
@@ -69,7 +74,10 @@ changes still to come, and will differ.
 
 ## Not yet: when to rerun
 
-- Insufficient data: two weeks later, as long as CI keeps publishing scans for the task.
+- Insufficient data, classes with fewer than 50 executions, or no test time recorded: once CI has run
+  them 50 times, about two weeks for a task CI runs daily; rerun simulate then.
+- No row for an in-scope task: CI published no scans with its tests in the window. Once it does, two
+  weeks later.
 - No simulated builds, on a project that publishes scans: a newly enabled Simulator backfills the last
   56 days, which takes hours to a few days. Rerun tomorrow.
 
