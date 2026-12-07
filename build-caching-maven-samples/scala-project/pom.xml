@@ -381,6 +381,15 @@
                                                         <name>target</name>
                                                     </property>
                                                     <property>
+                                                        <name>testRelease</name>
+                                                    </property>
+                                                    <property>
+                                                        <name>testSource</name>
+                                                    </property>
+                                                    <property>
+                                                        <name>testTarget</name>
+                                                    </property>
+                                                    <property>
                                                         <name>useCanonicalPath</name>
                                                     </property>
                                                 </properties>
