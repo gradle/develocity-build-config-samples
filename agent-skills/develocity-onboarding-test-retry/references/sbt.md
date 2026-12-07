@@ -23,8 +23,12 @@ Below these, ScalaCheck and µTest retry the whole class: fine, but say so in th
 
 ## Existing retry mechanisms
 
-- `Test / testOptions += Tests.Argument(...)` retry arguments, or a custom `testOnly` wrapper that reruns failures: remove them once the Develocity retry is on, and list them in the pull request.
-- A ScalaTest `Retries` trait or `@Retryable` tag on specific suites: leave them alone and mention them in the pull request.
+A build tool with any of these is already configured: report it and change nothing (SKILL.md step 3).
+
+- `develocityConfiguration` with `.withTestRetry(...)`, or `.withTestRetryConfiguration(...)` before 1.2.
+- `Test / testOptions += Tests.Argument(...)` retry arguments, or a custom `testOnly` wrapper that reruns failures.
+
+A ScalaTest `Retries` trait or `@Retryable` tag on specific suites is not a build-wide retry: leave them alone and mention them in the pull request.
 
 ## Configuration
 

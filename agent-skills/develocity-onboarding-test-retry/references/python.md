@@ -16,8 +16,14 @@ Fail on flaky tests: not supported by the agent or pytest-retry. Say so when it 
 
 ## Existing retry mechanisms
 
-- `pytest-rerunfailures` (`--reruns`, `@pytest.mark.flaky(reruns=...)`): the agent reports its reruns as passed, not flaky, and it retries local runs too. Replace it: swap the dependency for pytest-retry in place, remove `--reruns` from `addopts` (the whole `addopts` line when nothing else is left) and the CI commands, and update the lock file. Keep `@pytest.mark.flaky` markers on specific tests, but convert their arguments, which pytest-retry ignores (a test that needs `reruns=3` would get its default single retry): `reruns` to `retries`, `reruns_delay` to `delay`. `only_rerun` and `rerun_except` match error messages, while pytest-retry's `only_on` and `exclude` take exception types: convert them when the patterns are exception class names, else flag them in the pull request. List the converted markers in the pull request.
-- `pytest-retry` already there with `retries` in the pytest configuration or `--retries` in `addopts`: it retries local runs too. Move it to the CI-only setting below.
+A build tool with any of these is already configured: report it and change nothing (SKILL.md step 3).
+
+- `pytest-rerunfailures`, with `--reruns` in `addopts` or the CI commands. Also tell the user that the Develocity agent reports its reruns as passed, not flaky: moving to pytest-retry is how flaky tests would show up in Develocity, which the project may do on its own.
+- `pytest-retry` with `retries` in the pytest configuration, or `--retries` in `addopts` or the CI commands.
+
+- `pytest-rerunfailures` installed, even when only `@pytest.mark.flaky(reruns=...)` markers on a few tests use it: pytest-retry cannot be added next to it, as both register the `flaky` marker. Report it the same way.
+
+pytest-retry `@pytest.mark.flaky` markers on a few tests, without a build-wide setting, are not a build-wide retry: configure pytest-retry, leave the markers alone and mention them in the pull request.
 
 ## Configuration
 
@@ -54,7 +60,6 @@ pytest-retry reruns in the same process, so a counter is enough.
 
 ## Verify
 
-After replacing pytest-rerunfailures, use a fresh virtual environment, or uninstall it from the existing one: both plugins register the `flaky` marker.
 
 Run pytest the way CI does (`uv run pytest`, `poetry run pytest`, or `python -m pytest` in the virtual environment), with the dependencies installed:
 

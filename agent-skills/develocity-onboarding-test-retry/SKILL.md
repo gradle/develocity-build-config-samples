@@ -33,7 +33,6 @@ Retries only happen on CI. A local build runs each test once, as before.
 When non-interactive, never ask the user or wait for an answer. Wherever the steps below ask or let the user choose, do this instead:
 
 - Step 1: configure every build tool detected.
-- Step 3: replace an existing retry mechanism as described in `references/<tool>.md`, and say so in the pull request.
 - Step 4: when no CI provider is found, use `CI` and say in the pull request that it is a guess.
 - Step 6: commit on a new local branch, with the pull request title as the commit subject and the description as its body. Show the diff, branch, title and description, then stop: push nothing and create no pull request.
 
@@ -69,8 +68,13 @@ Stop when no build tool is left.
 
 ## 3. Existing retry mechanisms
 
-Look for a retry mechanism each build tool already has: `references/<tool>.md` lists what to look for and how to reconcile it.
-Tell the user what was found and, unless non-interactive, ask before replacing it. When the user wants to keep it, leave that build tool alone and say so in the pull request.
+Look for a retry mechanism each build tool already has: `references/<tool>.md` lists what to look for.
+
+When a build tool already retries the tests of a build, whatever the mechanism, test retry is already configured there: it is a choice the project made. Skip that build tool and change nothing in its configuration, not the number of retries, the CI condition or fail on flaky tests. Tell the user that test retry is already configured and how: the mechanism, the number of retries, the CI condition (or that it retries local builds too), and whether flaky tests fail the build. Say it in the pull request too, under "Not changed".
+
+Retries on a few specific tests (a JUnit `@RetryingTest`, a Bazel `flaky = True` target, ...) are not a build-wide retry: configure the build tool, leave them alone and mention them in the pull request.
+
+Stop without a pull request when no build tool is left, and tell the user why.
 
 ## 4. CI condition
 
@@ -105,7 +109,7 @@ When fail on flaky tests is asked for and `references/<tool>.md` says the tool c
 
 ### 5.2 Verify
 
-Prove the retry works with a temporary flaky test: it fails on its first attempt and passes on the next, as shown in `references/<tool>.md`. Put one next to the existing tests, in their language and framework, for each kind of test task (e.g. Gradle `test` and `integrationTest`, Surefire and Failsafe) and each test framework the build uses, one module each, plus each module whose retry mechanism was replaced.
+Prove the retry works with a temporary flaky test: it fails on its first attempt and passes on the next, as shown in `references/<tool>.md`. Put one next to the existing tests, in their language and framework, for each kind of test task (e.g. Gradle `test` and `integrationTest`, Surefire and Failsafe) and each test framework the build uses, one module each.
 
 Install the dependencies first, as CI does (`npm ci`, a virtual environment with the test requirements, ...).
 The builds publish Build Scans with the access key the developer already has. Every tool but Bazel reads `DEVELOCITY_ACCESS_KEY`. Gradle also reads `~/.gradle/develocity/keys.properties`, Maven `~/.m2/.develocity/keys.properties`, and sbt `~/.sbt/1.0/.develocity/keys.properties`, where `develocityProvisionAccessKey` stores it. npm and Python read a keys file only when their Develocity configuration names one, e.g. `fromPropertiesFile(inGradleUserHome())`. Bazel reads the developer's git-ignored `develocity.bazelrc`. Check the presence of a key only, never its value: `[ -n "${DEVELOCITY_ACCESS_KEY:+set}" ]`, `grep -qs '^<server host>=' <keys file>`. When none holds a key for the server, ask the user to set one, never for its value, and never copy a key from one of these files into another tool's environment; non-interactive, verify from the console only and say so in the pull request. Never write a key to a file, and never show output that could hold one.
@@ -138,14 +142,14 @@ Keep the description short:
 ```
 Changes:
 - <build tool (paths)>: <files changed>, up to <N> retries on CI (<CI_VAR>)[, fails the build on flaky tests]
-- <existing retry mechanism replaced, one line each, e.g. retried local builds too, now CI only>
 - A test that passes on retry passes the build[, except where marked]
 
 Checked with a temporary flaky test, not part of this change:
 - <build tool (paths)>: retried and reported as flaky on CI (<Build Scan link> | no Build Scan: no access key), not retried locally
 
 Not changed:
-- <retry mechanism kept, e.g. `flaky = True` on a Bazel target, a JUnit `@RetryingTest`>
+- <build tool (paths)>: test retry already configured: <mechanism>, <N> retries, <CI condition, or local builds too>, <flaky tests fail the build or not>
+- <retry on specific tests kept, e.g. `flaky = True` on a Bazel target, a JUnit `@RetryingTest`>
 - <build tool or module skipped, with the reason, e.g. TestNG under Maven>
 ```
 

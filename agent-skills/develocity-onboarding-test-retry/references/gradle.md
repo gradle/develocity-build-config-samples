@@ -14,17 +14,13 @@ Tested frameworks: JUnit 4, JUnit 5, Spock 2, TestNG 7. Anything on the JUnit Pl
 
 ## Existing retry mechanisms
 
-- The `org.gradle.test-retry` plugin and its `retry { }` blocks: remove the plugin (from `plugins { }`, the version catalog, `build-logic` dependencies) and rename `retry { }` to `develocity.testRetry { }`, which has the same API. Kotlin DSL imports of `org.gradle.testretry.*` go too. Keep its `filter`, `classRetry` and `maxFailures` settings, and drop its `maxRetries` and `failOnPassedAfterRetry`: the shared configuration below sets them, CI only. When it had `failOnPassedAfterRetry = true`, the fail on flaky tests input defaults to yes for that build: say so in the pull request. The plugin retried local builds too: say in the pull request that retries now only happen on CI. In a Kotlin convention plugin, the renamed block needs the `compileOnly` dependency below, as the plugin dependency that provided `retry { }` is gone. When the renamed block sits in the `Test` configuration that the shared configuration below goes into, merge them into one `develocity.testRetry { }` block. In a build script:
+A build tool with any of these is already configured: report it and change nothing (SKILL.md step 3).
 
-  ```kotlin
-  tasks.test {
-      develocity.testRetry {
-          maxFailures.set(10)
-      }
-  }
-  ```
-- `systemProp.develocity.testretry.enabled=false` in `gradle.properties` turns the Develocity retry off: remove it once the plugin above is gone.
-- A JUnit `@RetryingTest`, `@Rerun` or a custom extension on specific tests: leave them alone and mention them in the pull request.
+- `develocity.testRetry { }` on test tasks, or `testRetry { }` in a Groovy build: report its `maxRetries` (and the condition around it, e.g. `isCI ? 1 : 0`) and `failOnPassedAfterRetry`.
+- The `org.gradle.test-retry` plugin and its `retry { }` blocks. It retries local builds too, and conflicts with the Develocity retry, which `systemProp.develocity.testretry.enabled=false` in `gradle.properties` usually turns off.
+- `systemProp.develocity.testretry.enabled=false` on its own: the project turned the Develocity retry off on purpose.
+
+A JUnit `@RetryingTest`, `@Rerun` or a custom extension on specific tests is not a build-wide retry: leave them alone and mention them in the pull request.
 
 ## Configuration
 
@@ -36,7 +32,7 @@ Configure every `Test` task with `tasks.withType<Test>().configureEach`, once, i
 
 In that place, add to an existing `tasks.withType<Test>().configureEach` or `allprojects`/`subprojects` block when there is one, rather than opening a new one.
 
-Leave the projects' own `Test` configuration alone, except to remove a retry mechanism.
+Leave the projects' own `Test` configuration alone.
 
 Read the environment through `providers`, so the configuration cache keeps working. Gradle below 6.1 has no `providers.environmentVariable`: use `System.getenv("<CI_VAR>") != null`.
 

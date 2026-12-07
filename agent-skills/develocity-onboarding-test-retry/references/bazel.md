@@ -15,8 +15,11 @@ Any Bazel version Develocity supports. Fail on flaky tests: Bazel has no option 
 
 ## Existing retry mechanisms
 
-- `--flaky_test_attempts` in `.bazelrc` or the CI command: when it applies to every build, replace it with the `test-retry` config below.
-- `flaky = True` on test targets: Bazel already reruns them up to 3 attempts on every build. Leave them alone and mention them in the pull request; on CI, the flag below sets the attempts of every target, those included.
+A build tool with any of these is already configured: report it and change nothing (SKILL.md step 3).
+
+- `--flaky_test_attempts` in `.bazelrc` or the CI command.
+
+`flaky = True` on test targets is not a build-wide retry: Bazel reruns those targets up to 3 attempts on every build. Configure the tool, leave them alone and mention them in the pull request; on CI, the `test-retry` config below sets the attempts of every target, those included.
 
 ## Configuration
 

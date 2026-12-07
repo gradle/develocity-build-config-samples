@@ -26,10 +26,14 @@ Below the minimum, say which version to upgrade to, and upgrade it in the parent
 
 ## Existing retry mechanisms
 
-- `rerunFailingTestsCount` in a plugin `configuration`: a value there wins over the properties below. Remove it, or replace it with `${surefire.rerunFailingTestsCount}` (`${failsafe.rerunFailingTestsCount}` for Failsafe), so the CI profile drives it.
-- `surefire.rerunFailingTestsCount` or `failsafe.rerunFailingTestsCount` in `<properties>`: they retry local builds too. Remove them: the CI profile below sets the max retries instead.
-- `-Dsurefire.rerunFailingTestsCount=...` in the CI pipeline: remove it, the profile replaces it.
-- A JUnit `@RetryingTest` or a custom extension on specific tests: leave them alone and mention them in the pull request.
+A build tool with any of these is already configured: report it and change nothing (SKILL.md step 3).
+
+- `rerunFailingTestsCount` in a Surefire or Failsafe plugin `configuration`.
+- `surefire.rerunFailingTestsCount` or `failsafe.rerunFailingTestsCount` in `<properties>` or in a profile: report the profile's activation as the CI condition, or that local builds retry too.
+- `-Dsurefire.rerunFailingTestsCount=...` or `-Dfailsafe.rerunFailingTestsCount=...` in the CI pipeline.
+- `failOnFlakeCount` reports whether flaky tests fail the build.
+
+A JUnit `@RetryingTest` or a custom extension on specific tests is not a build-wide retry: leave them alone and mention them in the pull request.
 
 ## Configuration
 

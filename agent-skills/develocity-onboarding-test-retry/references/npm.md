@@ -31,8 +31,14 @@ retries: {
 
 ## Existing retry mechanisms
 
-- `jest.retryTimes(...)` in a test file or setup file, `retries` in a Mocha config or `this.retries(...)` in a test, `retries` in the Cypress config: when they apply on every build, replace them with the CI-only setting below. When they target a few known flaky tests, leave them and mention them in the pull request.
-- `jest-circus` absent and `testRunner: 'jest-jasmine2'`: `jest.retryTimes` does nothing. Skip and say so.
+A build tool with any of these is already configured: report it and change nothing (SKILL.md step 3).
+
+- `jest.retryTimes(...)` in a setup file, or in every test file.
+- `retries` in a Mocha config, or `--retries` in the test script.
+- `retries` in the Cypress config.
+
+Retries on a few known flaky tests (`jest.retryTimes` in one test file, `this.retries(...)` in a test) are not a build-wide retry: configure the tool, leave them alone and mention them in the pull request.
+`jest-circus` absent and `testRunner: 'jest-jasmine2'`: `jest.retryTimes` does nothing. Skip Jest and say so.
 
 ## Configuration
 

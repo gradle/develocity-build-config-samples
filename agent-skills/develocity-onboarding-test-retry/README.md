@@ -57,7 +57,7 @@ All optional. Non-interactive, the skill never asks, and stops before pushing an
 
 1. Detect the build tools and tell you which ones were found
 2. Check each build tool is connected to Develocity, with versions that support retries
-3. Find retry mechanisms each build tool already has (`org.gradle.test-retry`, Surefire's `rerunFailingTestsCount`, `pytest-rerunfailures`, ...) and offer to replace them
+3. Find retry mechanisms each build tool already has (`develocity.testRetry`, `org.gradle.test-retry`, Surefire's `rerunFailingTestsCount`, `pytest-rerunfailures`, ...). A build tool that already retries its tests is left unchanged and reported as already configured: mechanism, retries, CI condition, fail on flaky tests
 4. Pick the CI condition, so retries only happen on CI
 5. Configure every test task where the project already configures its tests (convention plugin, parent POM, ...), then check it with a temporary flaky test: retried and flaky on CI, not retried locally. The test is deleted afterwards
 6. Open the pull request, once you have seen it
