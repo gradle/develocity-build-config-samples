@@ -43,7 +43,7 @@ Enable test retry on https://github.com/acme/widget, with 3 retries, failing the
 
 ## Inputs
 
-All optional. Non-interactive, the skill never asks, and stops before pushing anything.
+All optional. With `Interactive: no` (non-interactive), the skill never asks, and stops before pushing anything.
 
 | Input               | Default                                                                            | Example                                                   |
 | ------------------- | ---------------------------------------------------------------------------------- | --------------------------------------------------------- |
@@ -51,7 +51,8 @@ All optional. Non-interactive, the skill never asks, and stops before pushing an
 | Max retries         | 2                                                                                  | N                                                         |
 | Fail on flaky tests | no: a test that passes on retry passes the build                                   | yes                                                       |
 | CI condition        | the one the Develocity configuration already uses, else the CI provider's variable | `GITHUB_ACTIONS`                                          |
-| Non-interactive     | no                                                                                 | yes                                                       |
+| Tracking reference  | none                                                                               | an issue or JIRA URL the pull request must cite           |
+| Interactive         | yes                                                                                | no                                                        |
 
 ## Process
 
