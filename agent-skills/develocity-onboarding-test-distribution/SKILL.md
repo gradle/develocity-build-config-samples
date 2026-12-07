@@ -24,6 +24,7 @@ The snippets in `references/` are examples: never copy their comments into the p
 | Verification task                    | `check` (Gradle), `verify` (Maven)                                | `integrationTest`                                                    |
 | Tasks                                | the `<ELIGIBLE_TASKS>` tasks of the baseline, else all test tasks | a given list of tasks or all test tasks                              |
 | Skip verification                    | no                                                                | yes (enables TD without a baseline; no test runs, only a load check) |
+| Tracking reference                   | none                                                              | an issue, JIRA ticket or other URL the pull request must cite        |
 | Interactive                          | yes (asks until the iterations start, see Interactive mode)       | no (non-interactive: never asks, see Interactive mode)               |
 | Local executors                      | not limited                                                       | N (applies globally)                                                 |
 | Remote executors                     | not limited                                                       | N (applies globally)                                                 |
@@ -174,7 +175,7 @@ Show every task processed so far, across all iterations: status (TD enabled, not
 When nothing is left to change, e.g. the only task was reverted because it saved less than 5%, tell the user that nothing was changed and why, and stop without a pull request.
 
 Remove the `remoteExecutionPreferred` settings added in step 5.3. Replace `enabled` = `true` with the enable condition, when one was given (Maven: in the `td.enabled` property, see `references/maven.md`). When TD ended up on every test task with a similar configuration, move the common part to the shared place shown in `references/<tool>.md`, and keep what differs in the project or module of the task. Then run the load check from `references/<tool>.md`.
-Never commit on the default or integration branch. Use the repository's branch naming, else `enable-test-distribution`. Title, also the commit subject: `Enable Develocity Test Distribution`. Read the target's pull request template, `CONTRIBUTING.md` and `AI_POLICY.md` first, and follow them, e.g. title linting or a DCO sign-off (`git commit -s`).
+Never commit on the default or integration branch. Use the repository's branch naming, else `enable-test-distribution`. Title, also the commit subject: `Enable Develocity Test Distribution`. Read the target's pull request template, `CONTRIBUTING.md` and `AI_POLICY.md` first, and follow them, e.g. title linting or a DCO sign-off (`git commit -s`). If the template or the contributing guide requires a linked issue or ticket, use the tracking reference. When none was given, offer to file one: show its exact title and body, and let the user create it as written, edit it first, or give an existing reference instead; non-interactive, file nothing and say in the description that a reference is required. Cite a given tracking reference where the template asks for it, else in the description.
 
 The description has:
 
