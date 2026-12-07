@@ -98,6 +98,9 @@
                             <name>arguments</name>
                           </property>
                           <property>
+                            <name>argumentsFile</name>
+                          </property>
+                          <property>
                             <name>async</name>
                           </property>
                           <property>
