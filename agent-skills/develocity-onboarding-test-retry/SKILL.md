@@ -70,7 +70,7 @@ Stop when no build tool is left.
 
 Look for a retry mechanism each build tool already has: `references/<tool>.md` lists what to look for.
 
-When a build tool already retries the tests of a build, whatever the mechanism, test retry is already configured there: it is a choice the project made. Skip that build tool and change nothing in its configuration, not the number of retries, the CI condition or fail on flaky tests. Tell the user that test retry is already configured and how: the mechanism, the number of retries, the CI condition (or that it retries local builds too), and whether flaky tests fail the build. Say it in the pull request too, under "Not changed".
+When a build tool already retries tests build-wide, whatever the mechanism, test retry is already configured there: it is a choice the project made. This holds even when the retry covers only part of the build, e.g. some modules, Surefire but not Failsafe, Cypress but not Jest. Skip that build tool and change nothing in its configuration, not the number of retries, the CI condition or fail on flaky tests. Tell the user that test retry is already configured and how: the mechanism, the number of retries, the CI condition (or that it retries local builds too), whether flaky tests fail the build, and what it does not cover (modules, tasks or test runners without retry). Say it in the pull request too, under "Not changed".
 
 Retries on a few specific tests (a JUnit `@RetryingTest`, a Bazel `flaky = True` target, ...) are not a build-wide retry: configure the build tool, leave them alone and mention them in the pull request.
 
@@ -148,7 +148,7 @@ Checked with a temporary flaky test, not part of this change:
 - <build tool (paths)>: retried and reported as flaky on CI (<Build Scan link> | no Build Scan: no access key), not retried locally
 
 Not changed:
-- <build tool (paths)>: test retry already configured: <mechanism>, <N> retries, <CI condition, or local builds too>, <flaky tests fail the build or not>
+- <build tool (paths)>: test retry already configured: <mechanism>, <N> retries, <CI condition, or local builds too>, <flaky tests fail the build or not>[, not covering <modules, tasks or runners>]
 - <retry on specific tests kept, e.g. `flaky = True` on a Bazel target, a JUnit `@RetryingTest`>
 - <build tool or module skipped, with the reason, e.g. TestNG under Maven>
 ```
