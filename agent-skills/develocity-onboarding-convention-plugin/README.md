@@ -26,7 +26,7 @@ server https://develocity.acme.com, GitHub Actions, published to https://repo.ac
 
 ## Inputs
 
-The skill asks for each one that was not given. Non-interactive, it stops and lists the missing ones.
+The skill asks for each one that was not given. With `Interactive: no` (non-interactive), it stops and lists the missing ones.
 
 | Input                  | Default                            | Example                                     |
 | ---------------------- | ---------------------------------- | ------------------------------------------- |
@@ -43,7 +43,7 @@ The skill asks for each one that was not given. Non-interactive, it stops and li
 | Target directory       | `./<artifact ID>`                  | a path                                      |
 | Scratch directory      | a new temporary directory          | a path, for the sample and the verification |
 | Anonymous Build Scans  | no: publishing needs an access key | yes, when the server allows it              |
-| Non-interactive        | no                                 | yes                                         |
+| Interactive            | yes                                | no                                          |
 
 The skill never asks for a credential or an access key: the project only names the variables that hold them.
 

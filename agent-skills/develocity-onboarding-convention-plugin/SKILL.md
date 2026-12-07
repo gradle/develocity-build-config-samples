@@ -30,13 +30,13 @@ The result is a new local Git repository with one commit. The skill never pushes
 | Target directory       | `./<artifact ID>`                                    | a path                                                                  |
 | Scratch directory      | a new temporary directory                            | a path, for the sample and the verification                             |
 | Anonymous Build Scans  | no: publishing needs an access key                   | yes, when the server allows anonymous Build Scan publication            |
-| Non-interactive        | no                                                   | yes (never asks, see Non-interactive mode)                              |
+| Interactive            | yes                                                  | no (non-interactive: never asks, see Interactive mode)                  |
 
 Never ask for, read or write a credential or an access key: the project only names the variables that hold them, and CI supplies them.
 
-## Non-interactive mode
+## Interactive mode
 
-When non-interactive, never ask the user or wait for an answer:
+When not interactive (non-interactive), never ask the user or wait for an answer:
 
 - Step 1: when an input without a default is missing, stop before creating anything and list the missing inputs. Extra Build Scan data defaults to none.
 - Step 8: show the summary, then stop.
