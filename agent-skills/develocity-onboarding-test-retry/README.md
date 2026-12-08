@@ -20,13 +20,14 @@ ln -s "$(git rev-parse --show-toplevel)/agent-skills/develocity-onboarding-test-
   ~/.claude/skills/develocity-onboarding-test-retry
 ```
 
-Without cloning, download just the skill directory. Run it again to update:
+Without cloning, download just the skill directory. Run it again to update; a failed download leaves the installed skill as it was:
 
 ```bash
-mkdir -p ~/.claude/skills && rm -rf ~/.claude/skills/develocity-onboarding-test-retry && \
-  curl -sL https://codeload.github.com/gradle/develocity-build-config-samples/tar.gz/main \
-  | tar -xz -C ~/.claude/skills --strip-components=2 \
-    develocity-build-config-samples-main/agent-skills/develocity-onboarding-test-retry
+mkdir -p ~/.claude/skills && tmp=$(mktemp -d) && \
+  curl -fsSL https://codeload.github.com/gradle/develocity-build-config-samples/tar.gz/main \
+  | tar -xz -C "$tmp" --strip-components=2 \
+    develocity-build-config-samples-main/agent-skills/develocity-onboarding-test-retry && \
+  rm -rf ~/.claude/skills/develocity-onboarding-test-retry && mv "$tmp/develocity-onboarding-test-retry" ~/.claude/skills/ && rmdir "$tmp"
 ```
 
 ## Use
