@@ -1,8 +1,8 @@
 ---
 name: develocity-onboarding-convention-plugin
-description: Creates an organization-wide Develocity convention Gradle plugin, Maven extension, or both, as a standalone project ready to push to the organization's source control. Applies the Develocity and Common Custom User Data plugins with the organization's server, CI detection and extra Build Scan data, and adds publishing to the organization's repository, versioning, release notes, build and release pipelines, and a README. Use when asked to create a convention plugin or extension that holds an organization's Develocity configuration in one place.
+description: Creates an organization-wide Develocity convention Gradle plugin, Maven extension, or both, as a standalone project ready to push to the organization's source control. Applies the Develocity and Common Custom User Data plugins with the organization's server, CI detection, extra Build Scan data and, when asked, the build cache, and adds publishing to the organization's repository, versioning, release notes, build and release pipelines, and a README. Use when asked to create a convention plugin or extension that holds an organization's Develocity configuration in one place.
 license: Apache-2.0
-compatibility: Needs git, curl, a JDK 17 or newer, and network access to github.com, Maven Central and the Gradle Plugin Portal (or their mirrors).
+compatibility: Needs git, curl, a JDK 17 or newer, and network access to github.com, Maven Central and the Gradle Plugin Portal (or their mirrors). Gradle projects also download the Gradle distribution from services.gradle.org, and a JDK 8 through the foojay toolchain resolver (api.foojay.io and the JDK vendor's download host) when none is installed.
 ---
 
 # Develocity convention plugin
@@ -24,6 +24,7 @@ The result is a new local Git repository with one commit. The skill never pushes
 | CI provider            | asked                                                | GitHub Actions, GitLab CI, Jenkins                                      |
 | CI variable            | the CI provider's, from `references/ci-providers.md` | `GITHUB_ACTIONS`                                                        |
 | Extra Build Scan data  | asked (none, non-interactive)                        | team from `ACME_TEAM`, cost center from a system property               |
+| Build cache            | asked, off pre-selected (off, non-interactive)       | off (Build Scans only), CI only, or CI and local builds                 |
 | Publication repository | asked                                                | `https://repo.acme.com/artifactory/libs-release-local`                  |
 | Credential variables   | asked                                                | `ACME_REPO_USERNAME`, `ACME_REPO_PASSWORD`                              |
 | Repository mirrors     | the public repositories                              | the organization's mirror of Maven Central and the Gradle Plugin Portal |
@@ -38,19 +39,21 @@ Never ask for, read or write a credential or an access key: the project only nam
 
 When not interactive (non-interactive), never ask the user or wait for an answer:
 
-- Step 1: when an input without a default is missing, stop before creating anything and list the missing inputs. Extra Build Scan data defaults to none.
+- Step 1: when an input without a default is missing, stop before creating anything and list the missing inputs. Extra Build Scan data defaults to none, and the build cache to off.
 - Step 8: show the summary, then stop.
 
 ## 1. Collect the inputs
 
 Ask for each input that was not given, all in one message, with its example. Then check them:
 
-- Group ID: a valid Java package name (`com.acme`). It is also the Java package, with `-` replaced by `_`.
+- Group ID: a Maven group ID of dot-separated parts, each a lowercase letter followed by lowercase letters, digits, `-` or `_` (`com.acme`), and no part a Java keyword.
 - Artifact ID: lowercase letters, digits and `-`.
 - Develocity URL: `https://`, no trailing `/`.
 - CI provider: GitHub Actions, GitLab CI or Jenkins get both pipelines (`references/ci-pipelines.md`). Another provider gets the commands in the README instead, and the user writes the pipeline.
 - Credential variables: names only, e.g. `ACME_REPO_USERNAME`: the CI secrets that hold the publication credentials. A Gradle build reads them as Gradle properties, which the release pipeline sets from these secrets (`references/ci-pipelines.md`). With GitHub Packages as the publication repository (`https://maven.pkg.github.com/<owner>/<repo>`), they are `GITHUB_ACTOR` and `GITHUB_TOKEN`, and nothing else is needed.
 - Target directory: it must not exist, or be empty.
+
+For the build cache, offer the three choices of `references/build-cache.md`, with off pre-selected, and say what each means for the organization's builds.
 
 For the extra Build Scan data, ask what the organization wants on every Build Scan beyond what Common Custom User Data captures (CI links, Git data, OS, IDE), and how to get it. `references/build-scan-data.md` lists the questions and the code. When the user has nothing to add, leave the sample's commented example out of the project.
 
@@ -58,7 +61,7 @@ The names used everywhere below:
 
 | Name                  | Gradle                                 | Maven                 | Both                                                                                   |
 | --------------------- | -------------------------------------- | --------------------- | -------------------------------------------------------------------------------------- |
-| `<package>`           | the group ID                           | the group ID          | the group ID                                                                           |
+| `<package>`           | the group ID, `-` replaced by `_`      | the same              | the same                                                                               |
 | Gradle plugin ID      | `<group ID>.<plugin name>`             |                       | `<group ID>.<plugin name>`                                                             |
 | Artifacts             | `<artifact ID>`, and the plugin marker | `<artifact ID>`       | `<artifact ID>-common`, `<artifact ID>-gradle-plugin`, `<artifact ID>-maven-extension` |
 | `<Maven artifact ID>` |                                        | `<artifact ID>`       | `<artifact ID>-maven-extension`                                                        |
@@ -92,9 +95,9 @@ mvnw text eol=lf
 
 ## 3. Name and configure
 
-Apply `references/<gradle | maven | shared>.md`: the group and artifact IDs, the Java package, the plugin ID, the Develocity URL, the CI variable and the repository mirrors.
+Apply `references/<gradle | maven | shared>.md`: the group and artifact IDs, the Java package, the plugin ID, the Develocity URL, the CI variable and the repository mirrors. Configure the build cache as `references/build-cache.md` says for the input.
 
-Then add the optional `develocity.properties` of `references/develocity-properties.md`, with which a build turns the local or remote cache off, adds Build Scan tags, and sets its Develocity project for project-level access control.
+Then add the optional `develocity.properties` of `references/develocity-properties.md`, with which a build adds Build Scan tags, sets its Develocity project for project-level access control and, with a build cache, turns the local or remote cache off.
 
 Every `CHANGE ME` comment of the sample is a decision: make it with the inputs, then remove the comment. Keep the sample's other comments, except the class Javadoc that calls it "an example": make it `Applies and configures the Develocity <Gradle plugin | Maven extension> for <Organization>.` In the plugin's error messages, "the Convention Develocity plugin" becomes "the <Organization> Develocity convention plugin".
 
@@ -115,14 +118,13 @@ Add the build and release pipelines of the CI provider from `references/ci-pipel
 Pass `-Dmaven.repo.local=<scratch dir>/m2` to every command below, including the examples, so the project's artifacts stay out of the user's `~/.m2/repository`. The Develocity extension still uses `~/.m2/.develocity`, where it reads the developer's access key and keeps its local build cache, and the Maven wrapper installs Maven in `~/.m2/wrapper/dists`.
 
 1. Build and publish locally, as the reference shows. Both must pass.
-2. Run each example build the local way (no `<CI_VAR>`), then the CI way (`<CI_VAR>` set), with the commands of the reference. Set each extra Build Scan item's environment variable or system property to a sample value, e.g. `ACME_TEAM=verify`. Expect:
-   - both ways: `Publishing Build Scan to Develocity...` and a Build Scan link on the Develocity URL, which proves the plugin or extension is applied and points at the right server. The link is published only when the developer has an access key for that server; without one, the upload error names the server, which proves the same.
-   - CI way only: a remote build cache store attempt on `<Develocity URL>/cache/`, e.g. `Could not store entry ... response status 403` followed by `The remote build cache was disabled during the build due to errors.` when the developer may not write to the cache, which proves the CI variable is read. When the developer may write to it, the store succeeds silently: the Build Scan shows it.
-3. The extra Build Scan data is for the user to check: give them the Build Scan links of both runs, and what each should show (e.g. `Team=verify`, a tag and a link on both; `Cost center` on the local one only). A file or command source the machine does not have shows nothing: say so.
-4. The `develocity.properties` check of `references/develocity-properties.md`, and the release checks of `references/release.md`.
-5. No sample leftovers: `grep -rIl -E 'myorg|CHANGE ME|develocity-samples' <target directory>` finds nothing.
+2. Run each example build the local way (no `<CI_VAR>`), then the CI way (`<CI_VAR>` set), with the commands of the reference. Set each extra Build Scan item's environment variable or system property to a sample value, e.g. `ACME_TEAM=verify`. Expect, both ways, `Publishing Build Scan to Develocity...` and a Build Scan link on the Develocity URL, which proves the plugin or extension is applied and points at the right server. The link is published only when the developer has an access key for that server; without one, the upload error names the server, which proves the same.
+3. The build cache checks of `references/build-cache.md`, for the chosen build cache, off included: they read the configuration the build resolved, which also proves the CI variable is read.
+4. The extra Build Scan data is for the user to check: give them the Build Scan links of both runs, and what each should show (e.g. `Team=verify`, a tag and a link on both; `Cost center` on the local one only). A file or command source the machine does not have shows nothing: say so.
+5. The `develocity.properties` check of `references/develocity-properties.md`, and the release checks of `references/release.md`.
+6. No sample leftovers: `grep -rIl -E 'myorg|CHANGE ME|develocity-samples' <target directory>` finds nothing.
 
-When a step fails, fix the project and run it again. Never pass an access key on the command line, and never print one.
+When a step fails, fix the project and run it again. Never pass a real access key on the command line, and never print one: the only key typed is the dummy of `references/build-cache.md`.
 
 Then stop the Gradle daemon (`./gradlew --stop`), remove the build outputs (`build/`, `.gradle/`, `.kotlin/`, `target/`, `.mvn/.develocity/`, at the root, in the modules, in `buildSrc/` and in `examples/*`), run `git init -b main`, and commit everything with the message `Create the <artifact ID> Develocity convention plugin` (`extension` for Maven, `plugin and extension` for both). Check `git status` is clean and that no build output, `release-notes.md` or credential was committed.
 
@@ -132,7 +134,8 @@ Show the user:
 
 - the project tree, and what each part is for
 - the verification results
-- the variables to define as CI secrets: the credential variables, and nothing for GitHub Packages
+- the variables to define as CI secrets: the credential variables, nothing for GitHub Packages, and for Jenkins a "Username with password" credential with the ID `organization-repository` instead
+- the build cache chosen, and what each build must do for it (`references/build-cache.md`): with a cache, `--build-cache` or `org.gradle.caching=true` for Gradle, `clean` on the Maven CI commands
 - how to push it: create an empty repository in their source control, then `git remote add origin <url>` and `git push -u origin main`
 - how to release `1.0.0`: run the release pipeline once the secrets are defined
 - what to do in each build of the organization, from the README's usage section
@@ -140,5 +143,5 @@ Show the user:
 ## Rules
 
 - Never push, create a remote repository or publish an artifact: the user does that.
-- Never ask for, print or write a credential or an access key.
+- Never ask for, print or write a credential or an access key. The dummy key of the build cache checks is the only one typed.
 - Keep the Develocity and Common Custom User Data versions of the sample.

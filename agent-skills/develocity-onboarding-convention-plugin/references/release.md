@@ -1,6 +1,6 @@
 # Publishing, versioning and release notes
 
-Builds apply the plugin with `1.+` (Gradle) or the extension with `(,2.0.0)` (Maven), so a release reaches all of them without a change on their side. That is safe only if nothing but a release lands in the publication repository: only the release pipeline publishes, never a developer or the build pipeline.
+Builds apply the plugin with `1.+` (Gradle) or the extension with `(,2.0.0)` (Maven), so a release reaches all of them without a change on their side. So only the release pipeline publishes there, never a developer or the build pipeline: anything else published there reaches every build too.
 
 ## Version
 
@@ -25,9 +25,9 @@ Semantic versioning: a new minor or patch version must not break a build that ap
 - The integration with [Develocity](<Develocity URL>)
 - Common Custom User Data [plugin](https://github.com/gradle/common-custom-user-data-gradle-plugin) and/or [extension](https://github.com/gradle/common-custom-user-data-maven-extension)
 - Build Scans upload in the background, except on CI.
-- The remote build cache is read by every build, and written by CI builds only<, for Gradle builds that set org.gradle.caching=true>.
+- <the build cache line of the README's "What it configures" section>
 - <one line per extra Build Scan item, e.g. Captures the team from `ACME_TEAM`, as a searchable value.>
-- An optional `develocity.properties` at the root of a build turns the local or remote cache off, adds tags, and sets the Develocity project.
+- An optional `develocity.properties` at the root of a build adds tags, sets the Develocity project<, and turns the local or remote cache off>.
 ```
 
 Keep only the Gradle plugin or Maven extension link the project has. No versions: they are in the build files.
@@ -56,7 +56,7 @@ publishing {
 
 ### Both
 
-`buildSrc/src/main/kotlin/<group ID>.publishing-conventions.gradle.kts`, already applied by the three modules:
+`buildSrc/src/main/kotlin/<group ID>.publishing-conventions.gradle.kts`, already applied by the three modules. Replace the sample's `repositories` block, whose unnamed repository points at `repo.myorg.com`, with this one, rather than adding a second:
 
 ```kotlin
 publishing {
@@ -141,6 +141,8 @@ version=$(./mvnw -B -q help:evaluate -Dexpression=project.version -DforceStdout)
 ```
 
 The tag check needs the tags: the pipeline fetches them.
+
+The pipeline tags after publishing, so a failed publish leaves no tag behind. When the tag or the release fails after a successful publish, a rerun stops at the publish, which the repository refuses for an existing version: tag the commit `v<version>` by hand (and create the release with the notes of `CHANGELOG.md`). The README's "Releasing" section says so.
 
 ## Verify
 

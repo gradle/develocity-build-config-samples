@@ -60,11 +60,13 @@ In `<artifact ID>-common/.../DevelocityConventions.java`, shared by the plugin a
 - `develocity.setServer("<Develocity URL>");`
 - `isCi()`: `return context.environmentVariable("<CI_VAR>").isPresent();`. With several variables, `||` them.
 
-Keep the rest: Build Scans upload in the background except on CI, and the remote build cache is read everywhere and written on CI only. A Gradle build uses the caches only with `org.gradle.caching=true` in its `gradle.properties`: the plugin configures them, but cannot turn caching on.
+- `configureBuildCache`: as `references/build-cache.md` says for the build cache input, for both tools.
+
+Keep the rest: Build Scans upload in the background except on CI.
 
 ## Example builds
 
-- `examples/gradle/settings.gradle.kts`: `id("<group ID>.<plugin name>") version "1.+"`, with `mavenLocal()` first in `pluginManagement.repositories`. Add `gradle.properties` with `org.gradle.caching=true`, and `src/main/java/example/Example.java` (`package example; public class Example {}`), so the build has a cacheable task.
+- `examples/gradle/settings.gradle.kts`: `id("<group ID>.<plugin name>") version "1.+"`, with `mavenLocal()` first in `pluginManagement.repositories`. Add `gradle.properties` with `org.gradle.caching=true` only for the build cache on CI and local builds (`references/gradle.md`), and `src/main/java/example/Example.java` (`package example; public class Example {}`), so the build has a cacheable task.
 - `examples/maven/.mvn/extensions.xml`: `<groupId><group ID></groupId>`, `<artifactId><artifact ID>-maven-extension</artifactId>`, `<version>(,2.0.0)</version>`. `examples/maven/pom.xml`: `<groupId><group ID>.example</groupId>`, `<artifactId>example-build</artifactId>`, `<name><Organization> Develocity convention extension example</name>`, and add the same `Example.java` under `src/main/java/example/`.
 
 ## Verify
@@ -81,7 +83,11 @@ env -u <CI_VAR> <item variables> ./gradlew build --rerun-tasks -Dmaven.repo.loca
 <CI_VAR>=true <item variables> ./gradlew build --rerun-tasks -Dmaven.repo.local=<scratch dir>/m2 <item system properties>
 cd ../maven
 env -u <CI_VAR> <item variables> ./mvnw -B clean verify -Dmaven.repo.local=<scratch dir>/m2 <item system properties>
-<CI_VAR>=true <item variables> ./mvnw -B clean verify -Dmaven.repo.local=<scratch dir>/m2 -Ddevelocity.cache.local.enabled=false <item system properties>
+<CI_VAR>=true <item variables> ./mvnw -B clean verify -Dmaven.repo.local=<scratch dir>/m2 <item system properties>
 ```
 
 Expect what `references/gradle.md` and `references/maven.md` describe for their example.
+
+## The cost of this layout
+
+One Gradle build produces both artifacts, through the common module, a `configurable/` layer of interfaces, and a Gradle and a Maven adapter for each. A team that only maintains Maven builds still maintains this Gradle build, and a setting the `configurable/` layer does not cover yet (Predictive Test Selection, Test Distribution, test retry) needs a new interface plus both adapters, where two separate projects would need one edit each. It pays off when the organization has both tools and wants one configuration for both. The README's "Changing the configuration" section says how a setting is added.

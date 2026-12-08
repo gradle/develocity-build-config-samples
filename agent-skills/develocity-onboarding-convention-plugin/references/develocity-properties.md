@@ -3,7 +3,7 @@
 A build that applies the convention plugin or extension can adjust it with an optional `develocity.properties` file at its root, next to `settings.gradle(.kts)` or the top-level `pom.xml`. Without the file, the conventions apply as they are.
 
 ```properties
-# Build caching, both on by default (Gradle builds also need org.gradle.caching=true)
+# Build caching, both on by default where the conventions turn the cache on
 localCacheEnabled=true
 remoteCacheEnabled=true
 
@@ -14,7 +14,9 @@ tags=payments,team-a
 projectId=payments
 ```
 
-The CI rules stay: the remote cache is written on CI only, even with `remoteCacheEnabled=true`. On Gradle 5, the plugin cannot configure the build cache, so the two cache keys have no effect there.
+With the build cache off (`references/build-cache.md`), leave the two cache keys out: of the file, the class, the README and the CHANGELOG. With a cache, the conventions' rules stay: `true` never turns on a cache the conventions keep off (local builds with CI only), and the remote cache is written on CI with an access key only. On Gradle 5, the plugin cannot configure the build cache, so the two cache keys have no effect there.
+
+A value other than `true` or `false` fails the build with the key's name, so that a typo never turns a cache off silently.
 
 ## The class
 
@@ -59,8 +61,8 @@ public final class DevelocityProperties {
     }
 
     private DevelocityProperties(Properties properties) {
-        this.localCacheEnabled = Boolean.parseBoolean(properties.getProperty("localCacheEnabled", "true").trim());
-        this.remoteCacheEnabled = Boolean.parseBoolean(properties.getProperty("remoteCacheEnabled", "true").trim());
+        this.localCacheEnabled = booleanProperty(properties, "localCacheEnabled");
+        this.remoteCacheEnabled = booleanProperty(properties, "remoteCacheEnabled");
         List<String> tags = new ArrayList<>();
         for (String tag : properties.getProperty("tags", "").split(",")) {
             if (!tag.trim().isEmpty()) {
@@ -70,6 +72,14 @@ public final class DevelocityProperties {
         this.tags = Collections.unmodifiableList(tags);
         String projectId = properties.getProperty("projectId", "").trim();
         this.projectId = projectId.isEmpty() ? null : projectId;
+    }
+
+    private static boolean booleanProperty(Properties properties, String key) {
+        String value = properties.getProperty(key, "true").trim();
+        if (value.equalsIgnoreCase("true") || value.equalsIgnoreCase("false")) {
+            return Boolean.parseBoolean(value);
+        }
+        throw new IllegalArgumentException(FILE_NAME + ": " + key + " must be true or false, not '" + value + "'");
     }
 
     public boolean isLocalCacheEnabled() {
@@ -92,7 +102,7 @@ public final class DevelocityProperties {
 }
 ```
 
-With the configuration cache, Gradle tracks the file: creating or changing it invalidates the cached configuration.
+With the configuration cache, recent Gradle versions track this read: creating or changing the file invalidates the cached configuration. Older versions that support the configuration cache do not track `FileInputStream` or `File.isFile` (see the configuration cache chapter of the Gradle user manual for the version): there, delete `.gradle/configuration-cache` after changing the file. Say so in the README when the organization has such builds.
 
 ## Wiring
 
@@ -113,12 +123,12 @@ if (properties.getProjectId() != null) {
 properties.getTags().forEach(develocity.getBuildScan()::tag);  // both: buildScan.tag(...)
 ```
 
-And in the build cache configuration, `setEnabled(properties.isLocalCacheEnabled())` for the local cache and `setEnabled(properties.isRemoteCacheEnabled())` for the remote one, instead of `true`.
+And, with a build cache, in the build cache configuration: the local cache's `enabled` of `references/build-cache.md` `&& properties.isLocalCacheEnabled()`, and the remote one's `&& properties.isRemoteCacheEnabled()`.
 
 ## Verify
 
-After the runs of SKILL.md step 7, write `remoteCacheEnabled=false` in the example build's `develocity.properties` and run the CI way once more: the remote store attempt is gone. Delete the file afterwards.
+After the runs of SKILL.md step 7, with a build cache, write `remoteCacheEnabled=false` in the example build's `develocity.properties` and run the CI check of `references/build-cache.md` once more: Gradle no longer logs `Using remote Develocity build cache`, and Maven logs `Remote build cache: disabled`. Then write `localCacheEnabled=false` instead, and run the cache hit check: the second run no longer loads from the cache. Then `localCacheEnabled=maybe`: the build fails, naming the key. Delete the file afterwards. With the cache off, write `tags=verify` instead, and check the tag on the Build Scan of one more local run.
 
 ## README
 
-The README's "Adjusting a build" section shows the file above, and says that every key is optional.
+The README's "Adjusting a build" section shows the file above, without the cache keys when the cache is off, and says that every key is optional.

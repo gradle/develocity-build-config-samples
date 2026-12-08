@@ -53,14 +53,17 @@ For an item captured on CI or locally only, pass the CI flag to the action's con
     }
 ```
 
-A value that is not there is left out, without an error. The project targets Java 8: no `var`, `isBlank()` or `Files.readString`.
+A value that is not there is left out, without an error. A command's error output is discarded, so a warning never becomes the value. The project targets Java 8: no `var`, `isBlank()` or `Files.readString`.
 
-The first line of a file, relative to the build's root directory for a project file, or absolute:
+With the configuration cache, Gradle 7.4 and newer track the action's `System.getenv` and `System.getProperty` reads as configuration inputs. Gradle 6.6 to 7.3 do not: there, a changed value is only picked up once the cached configuration is invalidated. When the organization has such builds and uses the configuration cache, say so in the README.
+
+The first line of a file, relative to the build's root directory for a project file, or absolute. A relative path is resolved against the root directory, never the working directory, which differs when a build runs from a subproject, with `-p` or with `-f`: pass the root directory to the action's constructor, from where it is created, as `references/develocity-properties.md` loads it, and keep it in a `private final File rootDirectory` field.
 
 ```java
-    private static String firstLine(String path) {
+    private String firstLine(String path) {
         try {
-            java.util.List<String> lines = java.nio.file.Files.readAllLines(java.nio.file.Paths.get(path));
+            java.nio.file.Path file = rootDirectory.toPath().resolve(path);
+            java.util.List<String> lines = java.nio.file.Files.readAllLines(file);
             return lines.isEmpty() ? null : lines.get(0);
         } catch (java.io.IOException e) {
             return null;
@@ -73,7 +76,9 @@ A command's output, with a timeout so a hanging command never holds the build:
 ```java
     private static String commandOutput(String... command) {
         try {
-            Process process = new ProcessBuilder(command).redirectErrorStream(true).start();
+            Process process = new ProcessBuilder(command)
+                    .redirectError(ProcessBuilder.Redirect.appendTo(new java.io.File(System.getProperty("os.name").startsWith("Windows") ? "NUL" : "/dev/null")))
+                    .start();
             if (!process.waitFor(10, java.util.concurrent.TimeUnit.SECONDS)) {
                 process.destroyForcibly();
                 return null;

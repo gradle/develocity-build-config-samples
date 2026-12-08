@@ -6,9 +6,24 @@ The result is a standalone project, with publishing, versioning, release notes, 
 
 ## Install
 
+Put the skill directory in your agent's skills directory. The examples use Claude Code's
+(`~/.claude/skills`); other agents read skills from their own location, see their documentation.
+
+From a clone of this repository, symlink it. The link follows the checkout, so pulling updates the
+skill:
+
 ```bash
 ln -s "$(git rev-parse --show-toplevel)/agent-skills/develocity-onboarding-convention-plugin" \
   ~/.claude/skills/develocity-onboarding-convention-plugin
+```
+
+Without cloning, download just the skill directory. Run it again to update:
+
+```bash
+mkdir -p ~/.claude/skills && rm -rf ~/.claude/skills/develocity-onboarding-convention-plugin && \
+  curl -sL https://codeload.github.com/gradle/develocity-build-config-samples/tar.gz/main \
+  | tar -xz -C ~/.claude/skills --strip-components=2 \
+    develocity-build-config-samples-main/agent-skills/develocity-onboarding-convention-plugin
 ```
 
 ## Use
@@ -37,6 +52,7 @@ The skill asks for each one that was not given. With `Interactive: no` (non-inte
 | CI provider            | asked                              | GitHub Actions, GitLab CI, Jenkins          |
 | CI variable            | the CI provider's                  | `GITHUB_ACTIONS`                            |
 | Extra Build Scan data  | asked                              | the team, from `ACME_TEAM`                  |
+| Build cache            | asked, off pre-selected            | off, CI only, or CI and local builds        |
 | Publication repository | asked                              | `https://repo.acme.com/releases`            |
 | Credential variables   | asked                              | `ACME_REPO_USERNAME`, `ACME_REPO_PASSWORD`  |
 | Repository mirrors     | the public repositories            | the organization's mirror of Maven Central  |
@@ -51,11 +67,11 @@ The skill never asks for a credential or an access key: the project only names t
 
 1. Collect the inputs
 2. Fetch the `convention-develocity-*` sample from this repository's `main`
-3. Name and configure it: IDs, Java package, server, CI detection, and an optional `develocity.properties` with which a build turns the caches off, adds tags or sets its Develocity project
+3. Name and configure it: IDs, Java package, server, CI detection, the build cache (off by default, like the Develocity onboarding: Build Scans only), and an optional `develocity.properties` with which a build adds tags, sets its Develocity project or turns the caches off
 4. Add the extra Build Scan data
 5. Add publishing, the version `1.0.0`, `CHANGELOG.md` and `release.sh`
 6. Add the build and release pipelines, and the README
-7. Build it, publish it to a scratch local repository, and run the example builds the local way and the CI way
+7. Build it, publish it to a scratch local repository, run the example builds the local way and the CI way, and read the build cache configuration they resolved
 8. Commit it in a new Git repository, and explain how to push and release it
 
 ## Output

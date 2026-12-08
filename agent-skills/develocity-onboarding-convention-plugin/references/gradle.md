@@ -41,7 +41,17 @@ release-version.txt
   ```
 
 - Java sources: move `src/main/java/com/myorg/` to `src/main/java/<package as a path>/`, and set `package <package>;` in each file.
-- Repository mirrors: replace `gradlePluginPortal()` in `build.gradle` with the mirror, e.g. `maven { url = 'https://repo.acme.com/gradle-plugins' }`. Without a mirror, keep it.
+- Repository mirrors: replace `gradlePluginPortal()` in `build.gradle` with the mirror, e.g. `maven { url = 'https://repo.acme.com/gradle-plugins' }`. The sample's `settings.gradle` applies the foojay toolchain resolver with no `pluginManagement` block, so it would still resolve from the public Plugin Portal: add one before `plugins { }`. Without a mirror, change neither.
+
+  ```groovy
+  pluginManagement {
+      repositories {
+          maven { url = 'https://repo.acme.com/gradle-plugins' }
+      }
+  }
+  ```
+
+  A mirror covers the plugins only: the Gradle wrapper still downloads from services.gradle.org (point `distributionUrl` in `gradle/wrapper/gradle-wrapper.properties` at the organization's copy when it has one), and foojay downloads a JDK 8 from the vendor when the machine has none. Say so in the README's "Building" section.
 
 ## Configuration
 
@@ -50,14 +60,16 @@ In `ConventionDevelocityGradlePlugin.java`:
 - `develocity.getServer().set("<Develocity URL>");`
 - `isCi()`: `return environmentVariable("<CI_VAR>").isPresent();`. With several variables, `||` them.
 
-Keep the rest: Build Scans upload in the background except on CI, and the remote build cache is read everywhere and written on CI only. When the user asked for another behavior (no remote cache, `allowUntrusted`, ...), change it here and say so. A Gradle build uses the caches only with `org.gradle.caching=true` in its `gradle.properties`: the plugin configures them, but cannot turn caching on.
+- `configureBuildCache`: as `references/build-cache.md` says for the build cache input.
+
+Keep the rest: Build Scans upload in the background except on CI. When the user asked for another behavior (`allowUntrusted`, ...), change it here and say so.
 
 ## Example build
 
 `examples/gradle/` shows how a build applies the plugin, and the pipelines and the verification use it.
 
 - `settings.gradle`: `id '<group ID>.<plugin name>' version '1.+'`. Keep `mavenLocal()` first in `pluginManagement.repositories`, then the mirror or `gradlePluginPortal()`.
-- Add `gradle.properties` with `org.gradle.caching=true`, as every build applying the plugin needs for the caches.
+- With the build cache on CI and local builds, add `gradle.properties` with `org.gradle.caching=true`, as such builds need. With CI only, the commands pass `--build-cache` instead (`references/build-cache.md`); with the cache off, add nothing.
 - Add `src/main/java/example/Example.java`, so the build has a cacheable task:
 
   ```java
@@ -76,4 +88,4 @@ env -u <CI_VAR> <item variables> ./gradlew build --rerun-tasks -Dmaven.repo.loca
 <CI_VAR>=true <item variables> ./gradlew build --rerun-tasks -Dmaven.repo.local=<scratch dir>/m2 <item system properties>
 ```
 
-`mavenLocal()` and `publishToMavenLocal` both honor `-Dmaven.repo.local`. Expect the Build Scan lines of SKILL.md step 7 in both runs, and on the CI run only `Could not store entry ... in remote build cache: Storing entry at '<Develocity URL>/cache/...'`. When the developer may write to the cache, the store succeeds without a warning: check the remote cache stores in the CI run's Build Scan instead (Performance, Build cache).
+`mavenLocal()` and `publishToMavenLocal` both honor `-Dmaven.repo.local`. Expect the Build Scan lines of SKILL.md step 7 in both runs, then run the checks of `references/build-cache.md`.

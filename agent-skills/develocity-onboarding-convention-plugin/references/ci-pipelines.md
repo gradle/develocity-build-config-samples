@@ -10,8 +10,10 @@ The Gradle wrapper needs JDK 17 or newer to run. The sample compiles for Java 8 
 | Project | Build                                 | Examples                                                                                  |
 | ------- | ------------------------------------- | ----------------------------------------------------------------------------------------- |
 | Gradle  | `./gradlew build publishToMavenLocal` | `(cd examples/gradle && ./gradlew build)`                                                 |
-| Maven   | `./mvnw -B install`                   | `(cd examples/maven && ./mvnw -B verify)`                                                 |
-| Both    | `./gradlew build publishToMavenLocal` | `(cd examples/gradle && ./gradlew build)`, then `(cd examples/maven && ./mvnw -B verify)` |
+| Maven   | `./mvnw -B install`                   | `(cd examples/maven && ./mvnw -B clean verify)`                                           |
+| Both    | `./gradlew build publishToMavenLocal` | `(cd examples/gradle && ./gradlew build)`, then `(cd examples/maven && ./mvnw -B clean verify)` |
+
+With the build cache on CI only, the Gradle example command adds `--build-cache`, as the builds of the organization do (`references/build-cache.md`).
 
 The example builds publish Build Scans to the Develocity server. Without an access key on the agent, the upload fails with a warning and the build still passes. With `DEVELOCITY_ACCESS_KEY` as a CI secret, add it to the build pipeline's environment.
 
@@ -79,6 +81,10 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Build
+        run: |
+          <build command>
+          <examples command>
       - name: Publish
         run: ./release.sh
         env:
@@ -92,6 +98,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
 ```
 
+The release job builds and runs the examples again before publishing: a manual workflow cannot wait for the build workflow of the same commit, so it checks the commit itself.
+
 With GitHub Packages, `permissions` adds `packages: write`, and the publish step's environment is `<USERNAME_ENV>: ${{ github.actor }}` and `<PASSWORD_ENV>: ${{ github.token }}`, with no secret to define.
 
 ## GitLab CI
@@ -104,7 +112,7 @@ Not run by the skill's authors yet: say so when handing over.
 stages: [build, release]
 
 default:
-  image: eclipse-temurin:17-jdk
+  image: eclipse-temurin:17.0.21_9-jdk
 
 build:
   stage: build
@@ -117,6 +125,7 @@ release:
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
       when: manual
+      allow_failure: true
   variables:
     GIT_DEPTH: 0
     <USERNAME_ENV>: $<USERNAME_VAR>
@@ -134,7 +143,7 @@ release:
 create-release:
   stage: release
   needs: [release]
-  image: registry.gitlab.com/gitlab-org/release-cli:latest
+  image: registry.gitlab.com/gitlab-org/release-cli:v0.24.0
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
   script:
@@ -146,13 +155,13 @@ create-release:
     description: release-notes.md
 ```
 
-`<USERNAME_VAR>` and `<PASSWORD_VAR>` are masked and protected CI/CD variables of the project. For Maven, `<USERNAME_ENV>` is `<USERNAME_VAR>`: drop the two mapping lines.
+`allow_failure: true` keeps the default branch's pipelines from showing as blocked while nobody releases. The images are pinned, like the GitHub Actions: update them on purpose. `<USERNAME_VAR>` and `<PASSWORD_VAR>` are masked and protected CI/CD variables of the project. For Maven, `<USERNAME_ENV>` is `<USERNAME_VAR>`: drop the two mapping lines.
 
 ## Jenkins
 
 Not run by the skill's authors yet: say so when handing over.
 
-`Jenkinsfile`, with the credentials as a Jenkins "Username with password" credential, whose ID the user gives (default `organization-repository`):
+`Jenkinsfile`, with the credentials as a Jenkins "Username with password" credential with the ID `organization-repository`, which the hand-over and the README tell the user to create:
 
 ```groovy
 pipeline {
@@ -169,10 +178,7 @@ pipeline {
         }
         stage('Release') {
             when {
-                allOf {
-                    branch 'main'
-                    expression { params.RELEASE }
-                }
+                expression { params.RELEASE && (env.GIT_BRANCH ?: '').replaceFirst('^origin/', '') == 'main' }
             }
             steps {
                 sh 'git fetch --tags'
@@ -186,7 +192,7 @@ pipeline {
 }
 ```
 
-Pushing the tag needs the job's Git credentials to allow it. The release notes stay in `CHANGELOG.md`: Jenkins has no release page.
+`GIT_BRANCH` is `main` in a Multibranch Pipeline and `origin/main` in a Pipeline job from SCM: the expression works in both, where `when { branch 'main' }` only works in a Multibranch Pipeline. `main` is the branch the skill creates: use the repository's default branch if it differs. Pushing the tag needs the job's Git credentials to allow it. The release notes stay in `CHANGELOG.md`: Jenkins has no release page.
 
 ## Other providers
 
