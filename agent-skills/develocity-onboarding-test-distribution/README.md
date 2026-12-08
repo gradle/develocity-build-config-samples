@@ -17,13 +17,14 @@ ln -s "$(git rev-parse --show-toplevel)/agent-skills/develocity-onboarding-test-
   ~/.claude/skills/develocity-onboarding-test-distribution
 ```
 
-Without cloning, download just the skill directory. Run it again to update:
+Without cloning, download just the skill directory. Run it again to update; a failed download leaves the installed skill as it was:
 
 ```bash
-mkdir -p ~/.claude/skills && rm -rf ~/.claude/skills/develocity-onboarding-test-distribution && \
-  curl -sL https://codeload.github.com/gradle/develocity-build-config-samples/tar.gz/main \
-  | tar -xz -C ~/.claude/skills --strip-components=2 \
-    develocity-build-config-samples-main/agent-skills/develocity-onboarding-test-distribution
+mkdir -p ~/.claude/skills && tmp=$(mktemp -d) && \
+  curl -fsSL https://codeload.github.com/gradle/develocity-build-config-samples/tar.gz/main \
+  | tar -xz -C "$tmp" --strip-components=2 \
+    develocity-build-config-samples-main/agent-skills/develocity-onboarding-test-distribution && \
+  rm -rf ~/.claude/skills/develocity-onboarding-test-distribution && mv "$tmp/develocity-onboarding-test-distribution" ~/.claude/skills/ && rmdir "$tmp"
 ```
 
 ## Use
@@ -52,10 +53,10 @@ The inputs, their defaults and examples are listed in [`SKILL.md`](SKILL.md#inpu
 4. Iterate on the tasks, `<TASKS_TO_INTEGRATE_PER_ITERATION>` at a time, up to `<MAX_ITERATIONS>`. Each iteration:
    - shows its tasks and goes on without asking
    - enables Test Distribution on them
-   - runs the verification build preferring agents for the tests (until the pull request), fixes failing tests or makes them `localOnly`, and compares each task that ran on agents to the baseline. A task saving less than 5%, or an iteration running over 3 times the baseline, is reverted and the iterations stop. If no agent runs the tests of the iteration, verification is skipped from then on
+   - runs the verification build preferring agents for the tests (until the pull request), fixes failing tests or makes them `localOnly`, and compares each task that ran on agents to the baseline. A task saving less than 5%, or an iteration running over 3 times the baseline, is reverted and the iterations stop. If no agent can run the tests, the time check is skipped from then on, but the tests still run with Test Distribution on local executors
    - shows the results so far: status, wall clock time, difference with the baseline and the time TD reports it saved
 
-When nothing is left to change, e.g. the only task was reverted because it saved less than 5%, the skill says so and prepares no pull request.
+When nothing is left to change, no task kept Test Distribution and the plugin or extension was not upgraded, the skill says so and prepares no pull request.
 
 With verification skipped, no test runs, only a load check: a single iteration enables Test Distribution on the Tasks input, else all test tasks.
 
@@ -73,4 +74,4 @@ A pull request to review, with:
 Listed in the pull request:
 
 - when tests did not run on agents, or verification was skipped: create an access key for a user with the "Use Test Distribution" permission, and make sure an agent with the required capabilities is running
-- when tasks are left: run the skill again
+- when tasks are left: run the skill again, with them as the Tasks input

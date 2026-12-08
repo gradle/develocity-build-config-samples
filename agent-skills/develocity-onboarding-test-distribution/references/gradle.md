@@ -31,7 +31,7 @@ https://docs.develocity.ai/current/miscellaneous/compatibility/#gradle_plugin_de
 
 ## Test tasks
 
-Every task of type `Test` (subclasses included). The baseline scan lists the ones that ran.
+Every task of type `Test` (subclasses included), Android unit test tasks too (see Android). The baseline scan lists the ones that ran.
 
 ## Verification build
 
@@ -63,6 +63,8 @@ With verification skipped, no test runs, and `--dry-run` does not resolve the te
 ./gradlew :<project>:dependencies --configuration <source set>RuntimeClasspath
 ```
 
+For an Android unit test task, the configuration is `<variant>UnitTestRuntimeClasspath`, e.g. `debugUnitTestRuntimeClasspath`.
+
 ## JUnit Platform
 
 https://docs.gradle.org/current/userguide/java_testing.html#using_junit5
@@ -84,6 +86,19 @@ dependencies {
 ```
 
 Gradle 9 no longer provides the JUnit Platform launcher: add it whenever a task is moved to the JUnit Platform.
+
+A task that filters JUnit 4 categories (`useJUnit { includeCategories(...); excludeCategories(...) }`) loses the filter with `useJUnitPlatform()`, so excluded tests would start running. Carry it over: the Vintage engine exposes each category as a tag named after its fully qualified class name.
+
+```kotlin
+tasks.test {
+    useJUnitPlatform {
+        includeTags("com.example.SlowTests")
+        excludeTags("com.example.FlakyTests")
+    }
+}
+```
+
+Check that the task runs as many test classes as in the baseline.
 
 ## TD configuration
 
@@ -168,6 +183,44 @@ tasks.named('test', Test).configure {
     }
 }
 ```
+
+## Predictive Test Selection
+
+To turn PTS off on a task while verifying, when the project has no switch of its own (SKILL.md step 3):
+
+```kotlin
+develocity.predictiveTestSelection {
+    enabled.set(false)
+}
+```
+
+In the same `tasks.named<Test>(...)` block as the TD configuration; Groovy: `enabled = false`.
+
+## Android
+
+The Android Gradle plugin registers its unit test tasks (`test<Variant>UnitTest`, e.g. `testDebugUnitTest`) after the build script is evaluated: `tasks.named("testDebugUnitTest")` fails with `Task with name 'testDebugUnitTest' not found`. Configure them lazily, by name, wherever the snippets above use `tasks.named`:
+
+```kotlin
+tasks.withType<Test>().configureEach {
+    if (name == "testDebugUnitTest") {
+        develocity.testDistribution {
+            enabled.set(true)
+        }
+    }
+}
+```
+
+```groovy
+tasks.withType(Test).configureEach {
+    if (name == 'testDebugUnitTest') {
+        develocity.testDistribution {
+            enabled = true
+        }
+    }
+}
+```
+
+Instrumented tests (`connected<Variant>AndroidTest`) are not `Test` tasks: TD does not run them. Unit tests that use Robolectric download its Android jars at run time: an agent needs access to them, or the project's offline setup.
 
 ## Quarkus
 

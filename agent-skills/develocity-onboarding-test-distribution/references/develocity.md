@@ -13,17 +13,23 @@ Make every API call this way, extracting the key in the same shell command, sinc
 
 - `SERVER`: the Develocity server URL (it can be collected in the console output of a build), `HOST`: its host name
 - `KEYS_FILE`: the keys file path from `references/<tool>.md`
-- `ENDPOINT`: the path to call, e.g. `/api/builds?maxBuilds=1`
+- `ENDPOINT`: the path to call, e.g. `/api/builds`; each query parameter goes in a `--data-urlencode` argument, as `maxBuilds=1` below
 
 ```
 KEY=$(printf '%s' "$DEVELOCITY_ACCESS_KEY" | tr ';' '\n' | awk -v host="$HOST" 'index($0, host "=") == 1 { print substr($0, length(host) + 2); exit }')
 [ -n "$KEY" ] || KEY=$(awk -v host="$HOST" 'index($0, host "=") == 1 { print substr($0, length(host) + 2); exit }' "$KEYS_FILE")
-printf 'Authorization: Bearer %s\n' "$KEY" | curl -s -H @- "$SERVER$ENDPOINT"
+printf 'Authorization: Bearer %s\n' "$KEY" | curl -s -G -H @- -w '\nHTTP %{http_code}\n' "$SERVER$ENDPOINT" --data-urlencode 'maxBuilds=1'
 ```
 
-The header goes through stdin, so the key does not show in the command or the process list.
+The header goes through stdin, so the key does not show in the command or the process list. The last line of the output is the HTTP status code; the body is above it.
 
 The test performance endpoints answer 503 until the Build Scan is processed, which can take a while after the build: add `availabilityWaitTimeoutSecs=120` to their query, and call again on a 503, up to 3 times.
+
+## Find a build
+
+A verification build is found by its tag, unique to the run: call `/api/builds` with `query=tag:<tag>`, `reverse=true`, `maxBuilds=1` and `models=<gradle | maven>-attributes`.
+
+The build's `id` is the Build Scan ID. Its `models.<gradleAttributes | mavenAttributes>.model` has `hasFailed` and `buildDuration` (milliseconds). The build shows up once the Build Scan is processed: when the list is empty, wait 10 seconds and call again, up to 6 times, then say the build could not be found. Without `reverse=true`, the list starts from the oldest builds.
 
 ## Server version
 
@@ -32,7 +38,7 @@ The test performance endpoints answer 503 until the Build Scan is processed, whi
 
 ## Verify the API can be accessed
 
-Call `/api/builds?maxBuilds=1`, adding `-o /dev/null -w '%{http_code}\n'` to `curl`.
+Call `/api/builds` with `maxBuilds=1`, as above.
 Access is granted when the status code is 200. A 404 can also mean the key lacks the permission to access build data via the API.
 
 ## Inspect the TD agent configuration
