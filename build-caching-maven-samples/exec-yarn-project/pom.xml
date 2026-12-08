@@ -15,7 +15,7 @@
       <plugin>
         <groupId>org.codehaus.mojo</groupId>
         <artifactId>exec-maven-plugin</artifactId>
-        <version>3.7.0</version>
+        <version>3.8.0</version>
         <executions>
           <execution>
             <id>yarn-install</id>
@@ -96,6 +96,9 @@
                           </property>
                           <property>
                             <name>arguments</name>
+                          </property>
+                          <property>
+                            <name>argumentsFile</name>
                           </property>
                           <property>
                             <name>async</name>

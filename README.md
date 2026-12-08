@@ -27,7 +27,9 @@ The samples can be grouped into the following categories:
 
 ## Agent skills
 
-[`develocity-onboarding`](agent-skills/develocity-onboarding) is an [agent skill][agent-skills] that opens a pull request to onboard a repository to Develocity. See its [README](agent-skills/develocity-onboarding/README.md) for installation and usage.
+[`develocity-onboarding`](agent-skills/develocity-onboarding) is an [agent skill][agent-skills] that opens a pull request to onboard a repository to Develocity Build Scans. See its [README](agent-skills/develocity-onboarding/README.md) for installation and usage.
+
+[`develocity-onboarding-build-cache`](agent-skills/develocity-onboarding-build-cache) is an [agent skill][agent-skills] that opens a pull request to turn on the Develocity Build Cache for a repository already onboarded to Develocity, and verifies that the remote cache is filled and hit. See its [README](agent-skills/develocity-onboarding-build-cache/README.md) for installation and usage.
 
 [`develocity-onboarding-test-retry`](agent-skills/develocity-onboarding-test-retry) enables test retry on a project already connected to Develocity, so flaky tests show up there, and opens a pull request. See its [README](agent-skills/develocity-onboarding-test-retry/README.md).
 
