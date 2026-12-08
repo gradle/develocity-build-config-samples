@@ -157,12 +157,14 @@ gradle.allprojects {
 - The `options is JUnitPlatformOptions` check is lazy, so it sees what the project's build script set
   later. It keeps PTS off a task that is not on JUnit Platform, which would otherwise fail the build.
 - `gradle.allprojects`, not `gradle.lifecycle.beforeProject`: an isolated `beforeProject` action
-  cannot reference the settings script's variables, and fails the build.
+  cannot reference the settings script's variables, and fails the build. `gradle.allprojects` is
+  cross-project configuration, so a build with Isolated Projects on
+  (`org.gradle.unsafe.isolated-projects=true`) gets the convention-plugin placement instead.
 - `isCI` is the CI check the settings file already has (onboarding adds it), testing for the
   variables of the CI providers the repository uses. When there is none, define it from the providers
   SKILL.md step 1 found, testing for presence, as onboarding does:
-  `val isCI = listOf("GITHUB_ACTIONS").any { System.getenv(it) != null }` (onboarding's
-  `references/ci-providers.md` lists the variables). A build on a CI it does not name counts as local
+  `val isCI = listOf("GITHUB_ACTIONS").any { System.getenv(it) != null }` (`ci-providers.md` lists
+  the variables). A build on a CI it does not name counts as local
   and runs PTS: the pull request names the providers it covers.
 - `ptsOnCi` reads the value: `-PptsOnCi` and `-PptsOnCi=true` turn PTS on, `-PptsOnCi=false` does not,
   so a CI template can pass a condition.

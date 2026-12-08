@@ -132,8 +132,8 @@ usually the parent POM's `<pluginManagement>`:
 A Surefire `<properties>` block that already exists is extended, never replaced.
 
 In the same POM, the property and one profile per variable of the CI providers SKILL.md step 1
-found (the `backgroundBuildScanUpload` expression in `.mvn/develocity.xml` names them; onboarding's
-`references/ci-providers.md` lists the variables), so a build on any of them turns PTS off. A build on
+found (the `backgroundBuildScanUpload` expression in `.mvn/develocity.xml` names them;
+`ci-providers.md` lists the variables), so a build on any of them turns PTS off. A build on
 a CI no profile names counts as local and runs PTS: the pull request names the providers it covers.
 
 ```xml

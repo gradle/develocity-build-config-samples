@@ -30,6 +30,7 @@ Reference files (read only the ones the run needs):
 - `references/gradle.md`: versions, inventory, blocker fixes, the dry run, the enforce configuration and its checks
 - `references/maven.md`: the same for Maven
 - `references/selection-reasons.md`: what each line PTS prints means, and what to do about it
+- `references/ci-providers.md`: each CI provider's environment variable and repository marker
 - `references/simulator.md`: reading the Simulator's numbers from the API, what they say about each task, the UI links
 - `scripts/pts-readiness.init.gradle`: the Gradle inventory
 - `scripts/pts-simulation.sh` and `scripts/pts-readiness.jq`: the Simulator's numbers, one line per task
@@ -65,8 +66,7 @@ server URL from it.
   `pts.enabled` in a CI command or `gradle.properties` / `.mvn/maven.config`): report where and for
   which builds, and ask whether to continue from there or stop.
 
-Detect the CI providers from the repository's markers as `develocity-onboarding` does (its
-`references/ci-providers.md`), and read the CI check the configuration already uses (`isCI` in the
+Detect the CI providers from the repository's markers (`references/ci-providers.md`), and read the CI check the configuration already uses (`isCI` in the
 settings file, the `backgroundBuildScanUpload` expression in `.mvn/develocity.xml`). `<CI_VAR>` below
 is the variable of each detected provider. The PTS-off check must test every one of them, even when
 the existing check misses one (a Jenkinsfile next to an `isCI` that tests only `CI`, which Jenkins
