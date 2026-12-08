@@ -39,7 +39,7 @@ bazel test --config=test-retry ${BAZEL_DV_FLAGS[@]+"${BAZEL_DV_FLAGS[@]}"} //...
 
 ## Temporary flaky test
 
-Attempts run in fresh sandboxes, so the marker goes outside of it, in a path given on the command line of the CI run only. The retry deletes it, so no run leaves it behind. With a shell test, in the `BUILD` file of an existing test package:
+Attempts run in fresh sandboxes, so the marker goes outside of it, in a path given on the command line of the CI run only. The retry deletes it, so no run leaves it behind. With a shell test, in the `BUILD` file of an existing test package, after the check of SKILL.md step 5.2 (copy it first when it has uncommitted changes):
 
 ```python
 sh_test(

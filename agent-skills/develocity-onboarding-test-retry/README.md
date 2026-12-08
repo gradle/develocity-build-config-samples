@@ -70,7 +70,11 @@ The skill says so in the pull request when it takes one of these paths:
 - Cypress, including fail on flaky tests (13.4+)
 - Gradle below 8.8 with project isolation, a Groovy convention plugin, a convention plugin written as a class
 - Maven next to an `activeByDefault` profile (the properties on the pipeline command)
-- the remote build cache store switches, against a build that stores in a remote cache
+- the build cache turned off for the CI-way runs (Maven properties, sbt session setting), against a build with a remote cache
+- Jest with a multi-project config
+- Bazel next to `flaky = True` targets (at least 3 attempts)
+- restoring a file edited for the temporary test that had uncommitted changes
+- pytest with no `conftest.py` in the rootdir (a new one is created)
 - interactive mode
 
 ## Output

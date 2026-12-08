@@ -116,6 +116,7 @@ When fail on flaky tests is asked for and `references/<tool>.md` says the tool c
 ### 5.2 Verify
 
 Prove the retry works with a temporary flaky test: it fails on its first attempt and passes on the next, as shown in `references/<tool>.md`. Put one next to the existing tests, in their language and framework, for each kind of test task (e.g. Gradle `test` and `integrationTest`, Surefire and Failsafe) and each test framework the build uses, one module each.
+Before editing a tracked file only for the test (e.g. a Bazel `BUILD` file), check it has no uncommitted change (`git status --porcelain -- <path>` is empty), else copy it to the scratch directory first.
 
 Install the dependencies first, as CI does (`npm ci`, a virtual environment with the test requirements, ...).
 The builds publish Build Scans with the access key the developer already has. Every tool but Bazel reads `DEVELOCITY_ACCESS_KEY`. Gradle also reads `~/.gradle/develocity/keys.properties`, Maven `~/.m2/.develocity/keys.properties`, and sbt `~/.sbt/1.0/.develocity/keys.properties`, where `develocityProvisionAccessKey` stores it. npm and Python read a keys file only when their Develocity configuration names one, e.g. `fromPropertiesFile(inGradleUserHome())`. Bazel reads the developer's git-ignored `develocity.bazelrc`. Check the presence of a key only, never its value: `[ -n "${DEVELOCITY_ACCESS_KEY:+set}" ]`, `grep -qs '^<server host>=' <keys file>`. When none holds a key for the server, ask the user to set one, never for its value, and never copy a key from one of these files into another tool's environment; non-interactive, verify from the console only and say so in the pull request. Never write a key to a file, and never show output that could hold one.
@@ -135,7 +136,7 @@ The evidence is local: the test report and the console, as `references/<tool>.md
 
 When a run does not behave as expected, fix the configuration and run again. When the build tool is not available locally, use the project's wrapper, or a launcher that installs nothing in the project (`npx --yes @bazel/bazelisk`, which honours `.bazelversion`); when none works, say so in the pull request instead of claiming it was checked.
 
-Then, before moving to the next build tool, delete the files you created (the temporary test, and its build outputs when they are not git-ignored), each by its path inside the repository, never with a wildcard or a recursive delete, and restore the tracked files you edited only for the test (e.g. a Bazel `BUILD` file) to the content they had before: before editing such a file, check it has no uncommitted change (`git status --porcelain -- <path>` is empty), else copy it to the scratch directory first; afterwards restore it with `git checkout -- <path>` when it was clean, else from that copy. Then check `git status`: only configuration files are left to commit, and the user's own changes are untouched.
+Then, before moving to the next build tool, delete the files you created (the temporary test, and its build outputs when they are not git-ignored), each by its path inside the repository, never with a wildcard or a recursive delete, and restore the tracked files you edited only for the test (e.g. a Bazel `BUILD` file) to the content they had before: with `git checkout -- <path>` when it had no uncommitted change, else from its copy in the scratch directory. Then check `git status`: only configuration files are left to commit, and the user's own changes are untouched.
 
 Finally, run the build's usual test command once the CI way and once the local way, so that the tests really run and nothing is stored in the remote cache: both pass. E.g. `./gradlew check --rerun-tasks --no-build-cache`, `./mvnw verify -Ddevelocity.cache.local.enabled=false -Ddevelocity.cache.remote.enabled=false`, `bazel test --nocache_test_results //...`, and for sbt `test` after the session setting of `references/sbt.md`. Up-to-date or cached results prove nothing.
 
@@ -178,7 +179,11 @@ These paths have not been run by the skill's authors. When the run takes one, sa
 - Cypress, including fail on flaky tests (13.4+)
 - Gradle below 8.8 with project isolation, a Groovy convention plugin, a convention plugin written as a class
 - Maven next to an `activeByDefault` profile (the properties on the pipeline command)
-- the remote build cache store switches, against a build that stores in a remote cache
+- the build cache turned off for the CI-way runs (Maven properties, sbt session setting), against a build with a remote cache
+- Jest with a multi-project config
+- Bazel next to `flaky = True` targets (at least 3 attempts)
+- restoring a file edited for the temporary test that had uncommitted changes
+- pytest with no `conftest.py` in the rootdir (a new one is created)
 - interactive mode
 
 ## Rules

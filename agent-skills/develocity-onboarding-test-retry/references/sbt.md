@@ -78,10 +78,10 @@ The marker is only created on CI, and the retry deletes it, so no run leaves it 
 ## Verify
 
 ```
-<CI_VAR>=true sbt 'set ThisBuild / develocityConfiguration ~= (c => c.withBuildCache(c.buildCache.withRemote(c.buildCache.remote.withStoreEnabled(false))))' "<project>/testOnly *TemporaryFlakyTest"
+<CI_VAR>=true sbt 'set ThisBuild / develocityConfiguration ~= (c => c.withBuildCache(c.buildCache.withLocal(c.buildCache.local.withEnabled(false)).withRemote(c.buildCache.remote.withEnabled(false))))' "<project>/testOnly *TemporaryFlakyTest"
 ```
 
-The `set` command keeps every CI-way run, the final one included, from storing in the remote cache, whatever condition `build.sbt` uses for storing: it only lasts for that sbt session. `<project>` is the project id, e.g. `root` for `lazy val root = (project in file("."))`. Expect the test failed, then `All tests passed after retry, indicating that some tests are flaky.` and `[success]`. With fail on flaky tests, `[error]` after `This build is configured to reject flaky tests.` The Build Scan shows it as FLAKY.
+The `set` command turns the local and remote build cache off for every CI-way run, the final one included: nothing is read from or stored in a cache, whatever condition `build.sbt` uses. It only lasts for that sbt session. `<project>` is the project id, e.g. `root` for `lazy val root = (project in file("."))`. Expect the test failed, then `All tests passed after retry, indicating that some tests are flaky.` and `[success]`. With fail on flaky tests, `[error]` after `This build is configured to reject flaky tests.` The Build Scan shows it as FLAKY.
 
 ```
 env -u <CI_VAR> sbt "<project>/testOnly *TemporaryFlakyTest"
