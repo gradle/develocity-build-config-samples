@@ -1,6 +1,6 @@
 ---
 name: develocity-onboarding
-description: Onboards a repository to Develocity. Detects the build tool (Maven, Gradle, npm, sbt, Bazel), adapts the official configuration sample, wires the access key into CI, checks the build still loads, and opens a pull request. Use when asked to onboard a project or repository to Develocity, integrate a build with a Develocity server, or add Build Scan configuration.
+description: Onboards a repository to Develocity Build Scans. Detects the build tool (Maven, Gradle, npm, sbt, Bazel), adapts the official configuration sample, wires the access key into CI, checks the build still loads, and opens a pull request. Leaves the build cache off; the develocity-onboarding-build-cache skill turns it on. Use when asked to onboard a project or repository to Develocity, integrate a build with a Develocity server, or add Build Scan configuration.
 license: Apache-2.0
 compatibility: Needs git and network access. The GitHub CLI (gh) is optional; it is only used for GitHub repositories.
 ---
@@ -8,6 +8,10 @@ compatibility: Needs git and network access. The GitHub CLI (gh) is optional; it
 # Develocity onboarding
 
 Integrate a repository with Develocity, and hand the result over as a reviewable pull request.
+
+The pull request publishes Build Scans and nothing else. The build cache stays off: it is the next
+step, with the `develocity-onboarding-build-cache` skill, once Build Scans arrive. The one exception
+is a migration from Gradle Enterprise, which keeps the cache the build already had.
 
 The configuration comes from the `common-develocity-*-configuration` samples in the same repository as
 this skill, [develocity-build-config-samples](https://github.com/gradle/develocity-build-config-samples).
@@ -29,8 +33,6 @@ Reference files (read only the ones the run needs):
 | Develocity server URL | no | asks the user |
 | Tracking reference | no | none; an issue, JIRA ticket or other URL the pull request must cite |
 | `allowUntrusted` | no | left out of the generated config |
-| Local build cache | no | enabled |
-| Remote build cache | no | enabled |
 | CI provider | no | detected from the repository |
 
 Notes
@@ -60,18 +62,17 @@ Take only those files. The samples are working projects, so they also carry othe
 Look for Develocity, Gradle Enterprise or other build infrastructure the build already relies on:
 
 - **Already onboarded**: an existing `develocity` block or `.mvn/develocity.xml`. Report what is
-  configured and stop rather than opening a PR. The next step for such a repository is usually the
-  `develocity-onboarding-artifact-setup-cache` skill, which turns on the Artifact Cache and Setup Cache in CI:
-  mention it.
+  configured and stop rather than opening a PR. When the build does not use the Develocity build
+  cache yet, the next step is the `develocity-onboarding-build-cache` skill; to turn on the Artifact
+  Cache and Setup Cache in CI, it is the `develocity-onboarding-artifact-setup-cache` skill. Mention
+  both.
 - **Gradle Enterprise**: `com.gradle.enterprise`, `com.gradle.build-scan`,
   `gradle-enterprise-maven-extension`, `.mvn/gradle-enterprise.xml` or `sbt-gradle-enterprise`. This is
   a migration: follow `references/gradle-enterprise-migration.md`.
-- **Another remote cache or build event backend**: a Gradle `buildCache { remote(...) }` that is not
-  Develocity's, another Maven build cache extension, or a Bazel `--remote_cache`, `--remote_executor`,
-  `--bes_backend` or `--bes_results_url` pointing at another service (BuildBuddy, EngFlow, a
-  self-hosted cache). The Develocity configuration would silently replace infrastructure the build
-  relies on, since Gradle settings take a single remote, and Bazel a single cache and BES backend. Stop and ask
-  the user: keep the existing one and onboard Build Scans only, replace it, or abandon.
+- **Another build event backend** (Bazel): a `--bes_backend` or `--bes_results_url` pointing at
+  another service (BuildBuddy, EngFlow). Bazel takes a single BES backend, so the Develocity
+  configuration would silently replace one the build relies on. Stop and ask the user: replace it,
+  or abandon. A remote cache on another service is not affected: onboarding adds no cache.
 
 ## 3. Detect the CI provider
 
@@ -107,15 +108,16 @@ to whatever now plays that role.
 
 ## 5. Modifications
 
-The samples are meant to be changed: they hard-code `CI`, hard-code a server, and gate the cache on nothing else. Every change below is required.
+The samples are meant to be changed: they hard-code `CI`, hard-code a server, and turn the build cache on. Every change below is required.
 
 - **Server URL**: the input, replacing `https://develocity-samples.gradle.com` (Bazel's sample uses a `<<develocity-server>>` placeholder, and takes the host only).
 - **`allowUntrusted` / `allowUntrustedServer`: delete the whole line unless the input was given.** A server with a trusted certificate does not need it.
 - **CI detection**: replace the sample's `CI` check with `<CI_VAR>` from step 3, testing for *presence*, never for a value.
 - **Background Build Scan upload**: on when not CI, off on CI.
-- **Remote cache store**: on only when CI **and** `DEVELOCITY_ACCESS_KEY` is set and non-empty.
-  For Bazel the remote cache itself is gated too.
-- **Local and remote cache enablement**: the inputs, both `true` unless turned off.
+- **Build cache off**: leave out the samples' `buildCache` block (Gradle, Maven) and `--remote_cache`
+  line (Bazel), and the Gradle sample's `gradle.properties`. The Maven extension and sbt plugin turn
+  their cache on by default, so for them the reference file writes it off explicitly. The
+  `develocity-onboarding-build-cache` skill turns it on.
 
 Then apply the tool-specific changes in `references/<tool>.md`. They are required too, merge rules
 included: the target's existing files are extended, never replaced.
@@ -170,10 +172,9 @@ request must spell out the exact value for the tool it configures:
 
 The server host is the URL's host, without scheme or path. The key comes from the server under
 *My settings → Access keys*.
-Not every user may write to the build cache, so the key CI uses must belong to an account that can
-both publish Build Scans and write to the build cache, often a dedicated CI account rather than a
-person's. Without cache write access, CI logs a `403` on every cache store and the remote cache
-stays empty. Say this next to the secret in the pull request.
+The key CI uses must belong to an account that can publish Build Scans, often a dedicated CI
+account rather than a person's. The build cache skill later needs the same account to write to the
+build cache, so a dedicated account is worth creating now.
 
 ## 7. Resolve versions
 
@@ -214,20 +215,18 @@ step 7 settled. What is checked must be what ships:
 What is being checked is that the build still loads and the configuration resolves the way it was
 meant to. 
 
-**Then check the store gate**, the pull request's main claim. Run once more with the CI variable set
-and `DEVELOCITY_ACCESS_KEY` empty, which is what a fork's CI build looks like, and confirm the remote cache
-does not store:
+**Then check the build cache stayed off**, since this pull request publishes Build Scans only. Skip
+this for a Gradle Enterprise migration that kept its cache: check instead that the cache resolves as
+it did before.
 
 | Tool | Command | Expect |
 | --- | --- | --- |
-| Gradle | `<CI_VAR>=1 DEVELOCITY_ACCESS_KEY= ./gradlew help --no-scan --info` | `Using remote Develocity build cache … (pull-only, …)` |
-| Maven | `<CI_VAR>=1 DEVELOCITY_ACCESS_KEY= ./mvnw -B -ntp -X clean validate` | `storeEnabled: false` under `Remote build cache` |
-| sbt | `<CI_VAR>=1 DEVELOCITY_ACCESS_KEY= sbt "print develocityConfiguration"` | `RemoteBuildCacheImpl(true,false,…)`: enabled, store off |
+| Maven | `./mvnw -B -ntp -X validate` | `Not using the build cache: Neither the local or remote build cache were enabled` |
+| sbt | `sbt "print develocityConfiguration"` | `LocalBuildCacheImpl(false,…` and `RemoteBuildCacheImpl(false,…` |
+| Bazel | the `--announce_rc` output above | no `--remote_cache` added by this change; an existing one on another service is unchanged |
 
-With several CI variables, set one at a time. Maven only prints the remote cache's configuration
-when the server answers; otherwise it logs `Remote build cache: disabled`, and the pull request says
-the gate was not observed. npm has no cache, and Bazel's gate is the key check in the CI script,
-which the pull request's own run exercises.
+Gradle needs no check: without a `buildCache` block the Develocity plugin adds no cache. A build
+that already had `org.gradle.caching=true` keeps its own local cache, unchanged.
 
 **A published Build Scan is not the bar.** Publishing needs an access key, which usually only exists
 once the reviewer creates the secret, so a build that logs a credential error has still passed this
@@ -277,7 +276,7 @@ Keep the description short: what was added, what changes for the people building
 what the reviewer still has to do:
 
 ```
-Publishes Build Scans to <Develocity server URL> and enables the Develocity build cache.
+Publishes Build Scans to <Develocity server URL>.
 
 - <files added or changed, with the plugin or extension versions>
 - The <workflow/pipeline> exports DEVELOCITY_ACCESS_KEY from a secret
@@ -300,17 +299,13 @@ Get a key from <server> → My settings → Access keys; see <the tool's authent
 | npm | https://docs.develocity.ai/npm/current/npm-agent/#authenticating-with-develocity |
 | Bazel | https://docs.develocity.ai/bazel/current/bazel-config/#authenticating |
 
-For npm, which has no build cache, the first line stops at the Build Scans.
-
 **Behaviour changes** are anything a maintainer would otherwise first notice in their own builds.
 State each as what changed, without commentary:
 
-- `org.gradle.caching=true` added to `gradle.properties`: the build cache is now on for every build, local ones included
-- `clean` added to the Maven invocations in CI, each one listed
 - `NODE_OPTIONS` now inherited by the scripts that override it, each one listed
 - a test reporter added, or one that replaces the console reporter
 
-The "Checked with" line is the outcome of step 8, the store gate included. Write what actually ran
+The "Checked with" line is the outcome of step 8, the cache check included. Write what actually ran
 and what it showed, including a check that could not run. 
 
 Mention `allowUntrusted` only when it was set. Leaving it out is the normal case and needs no line in the description. 
@@ -362,7 +357,9 @@ Before calling any failure unrelated, pre-existing or flaky, **check the base br
 own recent runs for the same job. A failure that is already red on the base is not yours; one that is
 green there is, whatever it looks like. Never assert this without having looked.
 
-Report the final state plainly: green, or red with which bucket and why.
+Report the final state plainly: green, or red with which bucket and why. For a Gradle, Maven, sbt
+or Bazel build, name the next step: the `develocity-onboarding-build-cache` skill turns on the
+build cache once the secret exists and Build Scans arrive.
 
 ## Rules
 
@@ -371,19 +368,17 @@ Report the final state plainly: green, or red with which bucket and why.
   fork, a branch or a commit pushed to a shared remote, anything the skill has to produce: show the
   content, offer to create it as written or to edit it, and wait. This holds for every such step,
   not only the linked issue and the pull request in step 9.
-- **Existing infrastructure is never replaced silently.** Another remote cache or build event
-  backend means stop and ask (step 2).
+- **Existing infrastructure is never replaced silently.** Another build event backend means stop
+  and ask (step 2).
 - **CI is detected by the provider's own environment variable**, not `CI`. Jenkins, TeamCity,
   Bamboo and GoCD do not set `CI`, so the samples' `CI` check leaves those builds looking local,
-  uploading Build Scans in the background and never populating the cache. Conversely a developer
-  who exports `CI` locally would look like CI.
-- **Writing to the remote cache requires CI *and* an access key.** Without the second condition a
-  fork's CI build tries to push to a cache it cannot authenticate against, and every build logs the failure.
-- **We are assuming that reading from the remote cache stays on for everyone.** Only writing is gated.
-  On a server that denies anonymous reads, a build without a key warns and carries on, and simply
-  does not use the remote cache. Bazel is the exception: it fails the build on an unreachable or
-  unauthenticated cache, so its cache is on only with a key.
+  uploading Build Scans in the background. Conversely a developer who exports `CI` locally would
+  look like CI. The build cache skill reuses this check for its store gate.
+- **The build cache stays off.** Turning it on is the `develocity-onboarding-build-cache` skill's
+  job, so a maintainer reviewing this pull request only has Build Scans to decide on. A Gradle
+  Enterprise migration keeps the cache the build already had
+  (`references/gradle-enterprise-migration.md`).
 - **A missing access key must never fail the build.** The Gradle plugin and Maven extension already
   warn and carry on; Bazel does not, hence `--bes_upload_mode=nowait_for_upload_complete` and the
-  key-gated `remote-cache` config. Check this
+  key-gated `--bes_header`. Check this
   on the pull request's own CI run, which is the first build to execute with no secret configured.
