@@ -21,7 +21,7 @@ A build tool with any of these is already configured: report it and change nothi
 - `pytest-rerunfailures`, with `--reruns` in `addopts` or the CI commands. Also tell the user that the Develocity agent reports its reruns as passed, not flaky: moving to pytest-retry is how flaky tests would show up in Develocity, which the project may do on its own.
 - `pytest-retry` with `retries` in the pytest configuration, or `--retries` in `addopts` or the CI commands.
 
-- `pytest-rerunfailures` installed, even when only `@pytest.mark.flaky(reruns=...)` markers on a few tests use it: pytest-retry cannot be added next to it, as both register the `flaky` marker. Report it the same way.
+`pytest-rerunfailures` installed without such a build-wide setting, e.g. only for `@pytest.mark.flaky(reruns=...)` markers on a few tests, is not a configured retry, but pytest-retry cannot be added next to it, as both register the `flaky` marker. Skip the build, change nothing, and report it under "Not changed" as "pytest-rerunfailures installed, which conflicts with pytest-retry", not as "test retry already configured".
 
 pytest-retry `@pytest.mark.flaky` markers on a few tests, without a build-wide setting, are not a build-wide retry: configure pytest-retry, leave the markers alone and mention them in the pull request.
 
@@ -29,7 +29,7 @@ pytest-retry `@pytest.mark.flaky` markers on a few tests, without a build-wide s
 
 Add `pytest-retry`, pinned the way pytest is (take the latest version from `python3 -m pip index versions pytest-retry`, or let `uv add`/`poetry add` pick it), where the project declares its test dependencies, next to pytest: `requirements-dev.txt`, `requirements-test.txt`, the `test`/`dev` extra or dependency group of `pyproject.toml`, `tox.ini` `deps`, ... With a lock file (`poetry.lock`, `uv.lock`, `Pipfile.lock`), edit the declaration next to pytest, then update the lock with the project's tool (`poetry lock`, `uv lock`, `pipenv lock`) and commit it.
 
-Turn it on for CI only in the top-level `conftest.py`: the existing one closest to the root, else a new one in the `testpaths` directory (e.g. `tests/conftest.py`):
+Turn it on for CI only in the `conftest.py` of the rootdir: the directory of the pytest configuration file (`pytest.ini`, `pyproject.toml` with `[tool.pytest.ini_options]`, `tox.ini`, `setup.cfg`), else the project root. Create it when it does not exist. A `conftest.py` deeper down is loaded only for the tests under it, so it would miss the others:
 
 ```python
 import os

@@ -4,7 +4,8 @@ Manual: https://docs.develocity.ai/gradle/current/gradle-plugin/#test_retry
 
 ## Connected to Develocity
 
-The `com.gradle.develocity` plugin is applied, with a `server` set: in `settings.gradle(.kts)`, the root `build.gradle(.kts)` on Gradle 5, a convention plugin, or an init script.
+The `com.gradle.develocity` plugin is applied, with a `server` set, by the build itself: in `settings.gradle(.kts)`, the root `build.gradle(.kts)` on Gradle 5, or a convention plugin.
+A build connected only through an init script (CI injection with `-I`, wherever the script lives) counts as not connected: the configuration below goes in build or settings files, where `develocity` does not resolve without that script. Skip it and say so.
 `com.gradle.enterprise` instead is not supported.
 
 ## Minimum versions
@@ -18,7 +19,8 @@ A build tool with any of these is already configured: report it and change nothi
 
 - `develocity.testRetry { }` on test tasks, or `testRetry { }` in a Groovy build: report its `maxRetries` (and the condition around it, e.g. `isCI ? 1 : 0`) and `failOnPassedAfterRetry`.
 - The `org.gradle.test-retry` plugin and its `retry { }` blocks. It retries local builds too, and conflicts with the Develocity retry, which `systemProp.develocity.testretry.enabled=false` in `gradle.properties` usually turns off.
-- `systemProp.develocity.testretry.enabled=false` on its own: the project turned the Develocity retry off on purpose.
+
+`systemProp.develocity.testretry.enabled=false` on its own is not a configured retry: the project turned the Develocity retry off on purpose. Skip the build, change nothing, and report it under "Not changed" as "Develocity test retry turned off on purpose in `gradle.properties`", not as "test retry already configured".
 
 A JUnit `@RetryingTest`, `@Rerun` or a custom extension on specific tests is not a build-wide retry: leave them alone and mention them in the pull request.
 

@@ -56,6 +56,8 @@ if (process.env['<CI_VAR>'] !== undefined) {
 setupFilesAfterEnv: ['<rootDir>/jest.retry.js'],
 ```
 
+With a multi-project config (`projects` in the Jest config), the root `setupFilesAfterEnv` does not reach the projects: add the entry to each project that runs tests, with a path that resolves from that project's `rootDir`, e.g. `'<rootDir>/../../jest.retry.js'` for a project in `packages/app`, keeping its existing entries.
+
 In native ES modules, Jest never injects `jest` as a global, whatever `injectGlobals` says: start the file with `import { jest } from '@jest/globals';`. A project is in native ES modules when `package.json` has `"type": "module"` or Jest runs with `--experimental-vm-modules`; with CommonJS around ESM tests, name the file `jest.retry.mjs`. When `@jest/globals` is not a dependency of the project yet, add it to `devDependencies` at the project's Jest version and update the lock file: it only resolves through npm's hoisting otherwise, not with pnpm or Yarn Plug'n'Play. With several CI variables: `['A', 'B'].some(v => process.env[v] !== undefined)`.
 
 ### Mocha
@@ -109,6 +111,6 @@ env -u <CI_VAR> NODE_OPTIONS="$NODE_OPTIONS -r @gradle-tech/develocity-agent/pre
 
 Append to `NODE_OPTIONS`, never replace it: when the project's test script sets options (e.g. `--experimental-vm-modules` in native ES modules), add them too, or run the test through that script (`npm test -- <path>`).
 
-The first passes, and the agent prints a Build Scan link where the test is FLAKY. The second fails: no retry. Jest prints `RETRY 1`. Mocha with only the Develocity reporter prints nothing but the link: add `--reporter spec` to the temporary runs to see the retry, and the exit codes (0 on CI, 1 locally) confirm it.
+The first passes, and the agent prints a Build Scan link where the test is FLAKY. The second fails: no retry. Jest prints `RETRY 1`. Mocha with only the Develocity reporter prints nothing but the link: rely on the exit codes (0 on CI, 1 locally). Do not add `--reporter spec`: it replaces the Develocity reporter, so no Build Scan would be published.
 
 Without an access key, the agent prints a `403` / `AUTHENTICATION_REQUIRED` error instead of the link, and the test result is unchanged: no Build Scan, say so in the pull request.

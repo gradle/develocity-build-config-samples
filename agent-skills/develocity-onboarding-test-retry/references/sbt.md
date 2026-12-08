@@ -25,7 +25,7 @@ Below these, ScalaCheck and µTest retry the whole class: fine, but say so in th
 
 A build tool with any of these is already configured: report it and change nothing (SKILL.md step 3).
 
-- `develocityConfiguration` with `.withTestRetry(...)`, or `.withTestRetryConfiguration(...)` before 1.2.
+- `develocityConfiguration` with `.withTestRetry(...)`, or `.withTestRetryConfiguration(...)` on 1.0 and 1.1: report it as configured, whatever the plugin version, never as needing an upgrade.
 - `Test / testOptions += Tests.Argument(...)` retry arguments, or a custom `testOnly` wrapper that reruns failures.
 
 A ScalaTest `Retries` trait or `@Retryable` tag on specific suites is not a build-wide retry: leave them alone and mention them in the pull request.
@@ -78,10 +78,10 @@ The marker is only created on CI, and the retry deletes it, so no run leaves it 
 ## Verify
 
 ```
-<CI_VAR>=true sbt "<project>/testOnly *TemporaryFlakyTest"
+<CI_VAR>=true sbt 'set ThisBuild / develocityConfiguration ~= (c => c.withBuildCache(c.buildCache.withRemote(c.buildCache.remote.withStoreEnabled(false))))' "<project>/testOnly *TemporaryFlakyTest"
 ```
 
-Prefix it with `env -u DEVELOCITY_ACCESS_KEY` only when the remote cache store condition in `build.sbt` reads that key (see SKILL.md step 5.2): the Build Scan is then published only with a key in the keys file. `<project>` is the project id, e.g. `root` for `lazy val root = (project in file("."))`. Expect the test failed, then `All tests passed after retry, indicating that some tests are flaky.` and `[success]`. With fail on flaky tests, `[error]` after `This build is configured to reject flaky tests.` The Build Scan shows it as FLAKY.
+The `set` command keeps every CI-way run, the final one included, from storing in the remote cache, whatever condition `build.sbt` uses for storing: it only lasts for that sbt session. `<project>` is the project id, e.g. `root` for `lazy val root = (project in file("."))`. Expect the test failed, then `All tests passed after retry, indicating that some tests are flaky.` and `[success]`. With fail on flaky tests, `[error]` after `This build is configured to reject flaky tests.` The Build Scan shows it as FLAKY.
 
 ```
 env -u <CI_VAR> sbt "<project>/testOnly *TemporaryFlakyTest"

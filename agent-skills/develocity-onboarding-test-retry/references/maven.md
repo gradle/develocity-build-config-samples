@@ -11,7 +11,7 @@ The retry is Surefire's and Failsafe's `rerunFailingTestsCount`: a failing test 
 
 ## Minimum versions
 
-- JUnit 4: any Surefire or Failsafe version
+- JUnit 4: Surefire and Failsafe 2.18, the first with `rerunFailingTestsCount`. Maven 3.8 and older bind Surefire 2.12.4 when the project does not pin a version: that build gets no retry, so it is below the minimum.
 - JUnit 5: Surefire and Failsafe 3.0.0-M4
 - Fail on flaky tests (`failOnFlakeCount`): Surefire and Failsafe 3.0.0-M6
 - TestNG: not supported by `rerunFailingTestsCount`. Skip the module and say so.
@@ -22,7 +22,7 @@ The version used is the one in the effective POM, which comes from Maven's super
 ./mvnw -B -q help:effective-pom -Doutput=/dev/stdout | grep -A1 -E 'maven-(surefire|failsafe)-plugin</artifactId>' | grep -v -- '^--$' | tr -d ' ' | paste - - | sort -u
 ```
 
-Below the minimum, say which version to upgrade to, and upgrade it in the parent POM's `pluginManagement` once the user agrees.
+Below the minimum, skip the build tool and say which version unblocks it (SKILL.md step 2): never upgrade the plugin as part of this change.
 
 ## Existing retry mechanisms
 
@@ -66,7 +66,7 @@ When fail on flaky tests is asked for, add to the same `<properties>`:
 Add the profile to an existing `<profiles>` block when there is one. A profile activates on a single property, so with several CI variables add one profile per variable, `ci-test-retry-<provider>`, with the same properties.
 Leave out the Failsafe properties when no module uses Failsafe.
 
-Activating a profile turns off every `activeByDefault` profile of the same POM: Maven keeps those only while no other profile of that POM is active. Check the POM that would get the profile for `<activeByDefault>true</activeByDefault>`. When there is one, add no profile: pass the properties on the Maven command of the CI pipeline instead, e.g. `./mvnw -B verify -Dsurefire.rerunFailingTestsCount=2 -Dfailsafe.rerunFailingTestsCount=2` (plus `-Dsurefire.failOnFlakeCount=1 -Dfailsafe.failOnFlakeCount=1` for fail on flaky tests). CI is then the pipeline itself, not `<CI_VAR>`: say so in the pull request. Verify the CI way with the same properties instead of `<CI_VAR>=true`. Never change the activation of the existing profile.
+Activating a profile turns off every `activeByDefault` profile of the same POM: Maven keeps those only while no other profile of that POM is active. Check the POM that would get the profile for `<activeByDefault>true</activeByDefault>`. When there is one, add no profile: pass the properties on the Maven command of the CI pipeline instead, e.g. `./mvnw -B verify -Dsurefire.rerunFailingTestsCount=2 -Dfailsafe.rerunFailingTestsCount=2` (plus `-Dsurefire.failOnFlakeCount=1 -Dfailsafe.failOnFlakeCount=1` for fail on flaky tests). CI is then the pipeline itself, not `<CI_VAR>`: say so in the pull request. Verify the CI way with `<CI_VAR>=true` and the same properties: the temporary test needs `<CI_VAR>` to create its marker. That covers the Failsafe commands too. Never change the activation of the existing profile.
 
 When the root `pom.xml` is only an aggregator, use the top-most parent the modules share instead. Only modules no shared parent reaches get the profile in their own POM. Never repeat it in modules that inherit it.
 
@@ -115,8 +115,10 @@ env -u <CI_VAR> ./mvnw -B -q help:active-profiles -Doutput=/dev/stdout
 The two lists, per module, differ by `ci-test-retry` only. Profiles from the user's `settings.xml` (`source: external`) show up in both, which is expected.
 
 ```
-<CI_VAR>=true ./mvnw -B -pl <module> -am test -Dtest=TemporaryFlakyTest -Dsurefire.failIfNoSpecifiedTests=false -Ddevelocity.cache.remote.storeEnabled=false
+<CI_VAR>=true ./mvnw -B -pl <module> -am test -Dtest=TemporaryFlakyTest -Dsurefire.failIfNoSpecifiedTests=false -Ddevelocity.cache.local.enabled=false -Ddevelocity.cache.remote.enabled=false
 ```
+
+Next to an `activeByDefault` profile, add the `-D` retry properties to this command and to the Failsafe one, keeping `<CI_VAR>=true`.
 
 Expect `Flakes: 1` in the Surefire summary and `BUILD SUCCESS`. With fail on flaky tests, `BUILD FAILURE` with `There is 1 flake and failOnFlakeCount is set to 1.` The Build Scan shows the test as FLAKY.
 
@@ -131,8 +133,8 @@ Expect `BUILD FAILURE` with `There are test failures.`, the failure listed once 
 Failsafe: name the test `TemporaryFlakyIT`, in `src/test/java` of a module using Failsafe, and run:
 
 ```
-<CI_VAR>=true ./mvnw -B -pl <module> -am verify -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=TemporaryFlakyIT -Dfailsafe.failIfNoSpecifiedTests=false -Ddevelocity.cache.remote.storeEnabled=false
-env -u <CI_VAR> ./mvnw -B -pl <module> -am verify -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=TemporaryFlakyIT -Dfailsafe.failIfNoSpecifiedTests=false
+<CI_VAR>=true ./mvnw -B -pl <module> -am verify -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=TemporaryFlakyIT -Dfailsafe.failIfNoSpecifiedTests=false -Dit.failIfNoSpecifiedTests=false -Ddevelocity.cache.local.enabled=false -Ddevelocity.cache.remote.enabled=false
+env -u <CI_VAR> ./mvnw -B -pl <module> -am verify -Dtest=NONE -Dsurefire.failIfNoSpecifiedTests=false -Dit.test=TemporaryFlakyIT -Dfailsafe.failIfNoSpecifiedTests=false -Dit.failIfNoSpecifiedTests=false
 ```
 
-Expect the same as with Surefire: `Flakes: 1` and `BUILD SUCCESS`, then `BUILD FAILURE` with `There are test failures.` and no `Run 2:` line. The report is in `failsafe-reports`.
+`failsafe.failIfNoSpecifiedTests` exists from Failsafe 3.0.0 and `it.failIfNoSpecifiedTests` before it: passing both keeps an upstream module that runs Failsafe from failing on `-Dit.test` with `-am`, whatever its version. Expect the same as with Surefire: `Flakes: 1` and `BUILD SUCCESS`, then `BUILD FAILURE` with `There are test failures.` and no `Run 2:` line. The report is in `failsafe-reports`.

@@ -5,7 +5,7 @@ project, and opens a pull request. A test that fails, then passes on retry, show
 
 Gradle, Maven, sbt, npm (Jest, Mocha, Cypress), Python (pytest), Bazel.
 
-Prerequisite: the project is connected to Develocity. If it is not, use the [`develocity-onboarding`](../develocity-onboarding) skill first.
+Prerequisite: the project is connected to Develocity. If it is not, use the [`develocity-onboarding`](../develocity-onboarding) skill first, or for Python follow the [Develocity Python agent documentation](https://docs.develocity.ai/python/current/python-agent/).
 
 ## Install
 

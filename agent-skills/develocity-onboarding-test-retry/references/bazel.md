@@ -19,7 +19,7 @@ A build tool with any of these is already configured: report it and change nothi
 
 - `--flaky_test_attempts` in `.bazelrc` or the CI command.
 
-`flaky = True` on test targets is not a build-wide retry: Bazel reruns those targets up to 3 attempts on every build. Configure the tool, leave them alone and mention them in the pull request; on CI, the `test-retry` config below sets the attempts of every target, those included.
+`flaky = True` on test targets is not a build-wide retry: Bazel reruns those targets up to 3 attempts on every build. Configure the tool, leave them alone and mention them in the pull request; on CI, the `test-retry` config below sets the attempts of every target, those included. So with such targets, never set fewer than 3 attempts (max retries 2): with fewer, they would retry less on CI than they do today. When max retries below 2 is asked for, still write 3 attempts and say why in the pull request.
 
 ## Configuration
 
@@ -29,13 +29,13 @@ A build tool with any of these is already configured: report it and change nothi
 test:test-retry --flaky_test_attempts=<max retries + 1>
 ```
 
-Pass it unconditionally on every CI command running `bazel test`, in the pipeline or the script it calls:
+Pass it unconditionally on every CI command running `bazel test`, in the pipeline or the script it calls. Only insert `--config=test-retry` right after `bazel test` in the existing command, keeping the rest as it is, e.g.:
 
 ```bash
-bazel test --config=test-retry "${BAZEL_DV_FLAGS[@]}" //...
+bazel test --config=test-retry ${BAZEL_DV_FLAGS[@]+"${BAZEL_DV_FLAGS[@]}"} //...
 ```
 
-Leave the `ci` config and `BAZEL_DV_FLAGS` of the `develocity-onboarding` skill alone: `ci` only applies with an access key, and moving `--config=ci` around changes which of its flags win, e.g. `--remote_upload_local_results`.
+(`${ARRAY[@]+"${ARRAY[@]}"}` expands an empty array on bash 3.2 with `set -u`, where `"${ARRAY[@]}"` fails.) Leave the existing Develocity configs and flags alone: moving a `--config=...` around changes which of its flags win, e.g. `--remote_upload_local_results`.
 
 ## Temporary flaky test
 
@@ -76,4 +76,4 @@ bazel test //<package>:temporary_flaky_test
 `<scratch dir>` is any absolute directory the test can write to. The first passes, with the target `FLAKY, failed in 1 out of 2`. The second fails with `FAILED in <time>` on the target line, not `FAILED in <n> out of <n>`, and no `test_attempts/` directory: no retry. The `Executed 1 out of 1 test` summary is printed either way.
 `bazel-testlogs/<package>/temporary_flaky_test/test_attempts/` keeps the log of the failed attempt. Bazel prints the Build Scan link even when the upload fails: add `--bes_upload_mode=wait_for_upload_complete` to see upload errors.
 Locally, the Build Scan is published only when the developer's own git-ignored `develocity.bazelrc` holds the `--bes_header`. Never write or pass the key yourself: without that file, verify from the console only, and say in the pull request that the link was printed but the upload is not confirmed.
-Restore the `BUILD` file to its committed content (`git checkout -- <package>/BUILD`, or `BUILD.bazel`), and delete the script.
+Restore the `BUILD` file (or `BUILD.bazel`) as SKILL.md step 5.2 says: with `git checkout` when it had no uncommitted change before the test, else from its copy in the scratch directory. Delete the script.
