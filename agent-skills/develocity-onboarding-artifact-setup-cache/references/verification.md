@@ -71,8 +71,9 @@ read, ask for or use a key to get there.
 
 ## Forks, and secrets that do not reach the pull request
 
-Pull requests from forks get no secrets, and a GitLab merge request from an unprotected branch gets
-no protected variables: the cache skips both phases, by design. Say so in the pull request, and
+Pull requests from forks get no secrets (on GitHub, under `pull_request`), Dependabot pull requests
+get no Actions secrets, and a GitLab merge request from an unprotected branch gets no protected
+variables: the cache skips both phases, by design. Say so in the pull request, and
 verify on two default-branch runs after the merge: the first stores the default-branch image, the
 second restores it. Offer to check them when the user is back after the merge.
 
@@ -86,6 +87,7 @@ fall back to from then on.
 Report hits as confirmed only with run 2's numbers: entries and size restored, or the scan's
 restored artifacts with failed and missing at 0. Without them, write "not verified" and why. For
 measurement over time, point to the "Dependency Caching" dashboard in Develocity Reporting and
-Visualization, filtered to the Develocity Artifact Cache. That filter needs the Develocity Gradle
-plugin 4.6.0 or Maven extension 2.6.0; below them, artifacts show as "Unknown", so filter by the
-`ARTIFACT_CACHE` tag instead. Savings are not this skill's claim.
+Visualization, filtered to the Develocity Artifact Cache. That filter needs dashboard bundle 2.4,
+and the Develocity Gradle plugin 4.6.0 or Maven extension 2.6.0; below them, artifacts show as
+"Unknown", so filter by the `ARTIFACT_CACHE` tag instead, and say that the tag filter credits every
+cache those builds used, not the Artifact Cache alone. Savings are not this skill's claim.

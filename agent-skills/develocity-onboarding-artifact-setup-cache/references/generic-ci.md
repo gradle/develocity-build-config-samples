@@ -77,13 +77,29 @@ With a dedicated Edge, the key's user must be allowed on that Edge; the host in 
 matter, since the script builds the Edge entry itself.
 
 **Workload identity** has no key to derive. Request the CI's OIDC token with the audience the
-existing Develocity step requests, exchange it at
-`$DEVELOCITY_EDGE_URL/api/auth/token?expiresInHours=2` (`POST`, the OIDC token as
-`Authorization: Bearer`), mask the result, and use it as `ac_key`. Ask for
-two hours: the script exchanges the token again for one. The sample's verification workflow
-(`.github/workflows/artifact-cache-cli-verification.yml`) does this on GitHub Actions. A failed
-exchange leaves `ac_key` empty, so the guard below skips the cache. If it is not confirmed that the
-Edge's workload identity rule accepts that CI's tokens, leave the job out and say so.
+existing Develocity step requests, and exchange it for a two-hour token at the Edge:
+
+```sh
+set +x
+oidc=$(<request the CI's OIDC token>) || oidc=
+ac_key=
+if [ -n "$oidc" ]; then
+  ac_key=$(curl -fsS --max-time 30 -X POST -H "Authorization: Bearer $oidc" \
+    "$DEVELOCITY_EDGE_URL/api/auth/token?expiresInHours=2") || ac_key=
+fi
+```
+
+- **The `|| ac_key=` fallbacks are required.** CI shells run with `-e`, so a failed request without
+  them fails the job instead of leaving `ac_key` empty for the guard below. The sample's
+  verification workflow (`.github/workflows/artifact-cache-cli-verification.yml`) shows the request
+  on GitHub Actions but has no fallback: do not copy its exchange as is.
+- **Right before each call**, restore and store separately, like the key derivation. The script
+  exchanges the token again for one hour and needs at least an hour of validity left, so a token
+  taken before a long build makes the store skip.
+- **Mask the result** as above.
+
+If it is not confirmed that the Edge's workload identity rule accepts that CI's tokens, leave the job
+out and say so.
 
 The script stops with an error when the key or the branch is empty. The key is empty in every build
 without the secret: forks, and on GitLab a merge request from an unprotected branch when the
@@ -123,6 +139,9 @@ fi
   checksum tool the job **fails**, with an error that the CLI does not match its SHA-256. Check the
   image before wiring the job. When a tool is missing, say so, and leave the job out rather than
   switch the image unasked.
+- **A POSIX shell**: the script needs `sh`. A job on a Windows agent without one (a Jenkins agent
+  running `bat` steps, a self-hosted Windows runner without Git Bash) cannot run it: leave the job
+  out and say so.
 - **Results**: keep the two metrics files and the CLI log (`~/.develocity/artifact-cache/` by
   default) as job artifacts, also when the job fails. They are written outside the checkout so a
   build that checks for a clean working tree is not affected. Where the provider only collects
@@ -135,9 +154,11 @@ Start from the sample's `gitlab-ci-gradle.yml` or `gitlab-ci-maven.yml`, and fit
 
 - Drop the sample's header comment that asks for a separate `ARTIFACT_CACHE_ACCESS_KEY` variable,
   and wrap its calls in the derivation and guard above.
-- Remove `cache:` entries whose paths are, or are inside, a home the CLI covers (`.gradle/`,
-  `.m2/repository/`, `.npm/`, `.cache/pip/`), and keep the variables that point the tools there
-  (`GRADLE_USER_HOME: $CI_PROJECT_DIR/.gradle`).
+- Where the CLI covers the directory (`SKILL.md` step 5), remove `cache:` entries whose paths are a
+  home it covers (`.gradle/`, `.m2/repository/`, `.npm/`, `.cache/pip/`, as the tools' homes moved
+  into the project), or a directory inside one that holds what the CLI restores. Keep the variables
+  that point the tools there (`GRADLE_USER_HOME: $CI_PROJECT_DIR/.gradle`), and keep entries for
+  anything else.
 - A Maven repository moved through `MAVEN_OPTS` (`-Dmaven.repo.local=…`) is invisible to the CLI:
   pass the same path as `--maven-repository` to both commands.
 - The Develocity GitLab template for Maven reduces `DEVELOCITY_ACCESS_KEY` to the server's entry.
@@ -151,7 +172,8 @@ Run the script in *Execute shell* steps (Pipeline `sh` steps), with the key from
 credential bound as `DEVELOCITY_ACCESS_KEY`, and the store in a step that runs only on success. Each
 step starts with `set +x` and derives the key again (*The key*). Project and job: `JOB_NAME`
 (without `/${JOB_BASE_NAME}` in a multibranch pipeline); branch and base branch: `BRANCH_NAME` and
-`CHANGE_TARGET` in a multibranch pipeline, elsewhere the branch the job builds, as a literal.
+`${CHANGE_TARGET:-<default branch>}` in a multibranch pipeline (Jenkins sets `CHANGE_TARGET` only on
+change requests), elsewhere the branch the job builds, as a literal.
 
 ## Existing manual wiring
 

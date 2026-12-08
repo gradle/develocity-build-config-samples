@@ -12,9 +12,9 @@ branch, so a new branch starts from a warm image. `store` takes one name: the fi
 ## Generated names
 
 When no name is given, the CLI generates one, plus a restore-only fallback to the base branch, on
-exactly these providers: **GitHub Actions, GitLab, Jenkins, TeamCity and Bamboo**. The segments are
-joined with `~` and stored as a hash, so logs show a compact form. The CLI reference names only GitHub
-Actions and Jenkins; the other three are generated too.
+**GitHub Actions and Jenkins**, the providers the CLI reference names. The CLI also generates names
+on GitLab, TeamCity and Bamboo, which the docs do not list yet, so treat that as subject to change.
+The segments are joined with `~` and stored in a compact form, so logs do not show them as written.
 
 **Every other provider gets no generated name, in any version**: CircleCI, Azure Pipelines,
 Buildkite, Bitbucket Pipelines, Travis CI, Bitrise, GoCD and the rest always need explicit names
@@ -22,13 +22,14 @@ Buildkite, Bitbucket Pipelines, Travis CI, Bitrise, GoCD and the rest always nee
 
 ## CLI versions before 1.11.0
 
-Every released CLI up to 1.10.0 generates wrong names on three providers; 1.11.0 fixes them. Find the
+Up to 1.10.0, the generated names on three providers share or separate images in ways that cost
+cache hits; 1.11.0, not released yet, is to change them. Find the
 CLI version that will run (the provider reference says how). **Below 1.11.0, apply the workaround
 for the provider; at 1.11.0 or later, use the generated names** (unless a matrix needs explicit ones,
 below). A pre-release does not count as 1.11.0, and neither does a release whose Release History
 entry does not list the naming fix: read the entry before dropping a workaround.
 
-| Provider | Before 1.11.0 | What 1.11.0 generates from |
+| Provider | Before 1.11.0 | What 1.11.0 is to generate from (check its Release History entry) |
 | --- | --- | --- |
 | GitHub Actions | Names leave out the repository: repositories sharing an Edge whose workflows have the same `name:` and job id share, and overwrite, one image | `GITHUB_REPOSITORY_ID`, `GITHUB_WORKFLOW`, `GITHUB_JOB`, `GITHUB_REF` (fallback: `refs/heads/` + `GITHUB_BASE_REF`, or `DEVELOCITY_ARTIFACT_CACHE_BASE_BRANCH_NAME`), `RUNNER_OS`, `RUNNER_ARCH` |
 | GitLab | Names hold `CI_PIPELINE_ID`, not the job: every pipeline starts cold, the jobs of one pipeline share one image, and merge requests do not fall back to their target branch | `CI_PROJECT_PATH_SLUG`, `CI_JOB_NAME`, `CI_COMMIT_REF_NAME` (fallback: `CI_MERGE_REQUEST_TARGET_BRANCH_NAME`, else `CI_DEFAULT_BRANCH`), `CI_RUNNER_EXECUTABLE_ARCH` |
@@ -91,7 +92,7 @@ script {
     def platform = isUnix() ? sh(script: 'echo "$(uname -s)~$(uname -m)"', returnStdout: true).trim() : 'Windows~' + env.PROCESSOR_ARCHITECTURE
     def base = env.CHANGE_TARGET ?: '<default branch>'
     withDevelocityArtifactCache(
-        develocityUrl: '<server URL>', // or develocityEdgeUrl, see jenkins.md
+        develocityUrl: '<server URL>',
         develocityAccessKeyCredentialId: '<credential id>',
         imageNames: [project + '~' + env.BRANCH_NAME + '~' + platform, project + '~' + base + '~' + platform]
     ) {

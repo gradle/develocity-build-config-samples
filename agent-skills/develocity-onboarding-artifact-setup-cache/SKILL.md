@@ -1,6 +1,6 @@
 ---
 name: develocity-onboarding-artifact-setup-cache
-description: Turns on the Develocity Artifact Cache and Setup Cache in CI for a repository that is already onboarded to Develocity. Finds the CI jobs and the tools they run, checks the server, Edge and runner prerequisites, wires the cache into each job (the GitHub Action, the Jenkins plugin, or the CLI's restore and store on any other CI), opens a pull request, and confirms from CI output and Build Scans that the caches are populated and hit. Use when asked to enable, set up or roll out the Artifact Cache, the Setup Cache or dependency caching on CI for a project that already publishes Build Scans.
+description: Turns on the Develocity Artifact Cache and Setup Cache in CI for a repository that is already onboarded to Develocity. Finds the CI jobs and the tools they run, checks the server, Edge and runner prerequisites, wires the cache into each job (the GitHub Action, the Jenkins plugin, or the CLI's restore and store on any other CI), opens a pull request, and confirms from CI output and Build Scans that the caches are populated and hit. Use when asked to enable, set up, roll out, review or fix the Artifact Cache, the Setup Cache or dependency caching on CI for a project that already publishes Build Scans. Also reviews an Artifact Cache or Setup Cache wiring that is already there.
 license: Apache-2.0
 compatibility: Needs git and network access. The GitHub CLI (gh) is optional; it is only used for GitHub repositories. actionlint and shellcheck are used when installed.
 ---
@@ -109,7 +109,7 @@ Then find how CI authenticates to Develocity, which the cache reuses (step 5):
   that requests a token from `ACTIONS_ID_TOKEN_REQUEST_URL` with an `audience`). Note the audience
   it requests: the cache's token needs the same one. There is no key to route.
 - **Neither** (a server that accepts anonymous Build Scans): the cache still needs a credential. The
-  pull request asks for it, and step 8 waits for it.
+  pull request lists it under *Before merging*, and step 8 cannot verify the caches without it.
 
 ## 2. Find the CI jobs
 
@@ -138,6 +138,9 @@ proves the wiring (step 8). Leave out by default, and say why:
 
 - release, publish and deploy jobs: what a release ships should not depend on cache content
 - jobs on persistent agents: their local caches are already warm, and a restore only adds work
+- on GitHub Actions, jobs triggered by `pull_request_target`, `issue_comment` or `workflow_run` that
+  build pull request code: they get secrets for forks and run on the base branch's ref, so a fork's
+  content would be stored into the image every other build restores
 
 **Stop when no job runs a supported tool**, and say which tools were found. The CLI detects tools
 per job, not per build tool: an sbt or Bazel repository whose jobs run npm, pip, SonarScanner or
@@ -220,14 +223,19 @@ curl -s https://repo1.maven.org/maven2/com/gradle/common-custom-user-data-maven-
 Take `<release>` from each rather than `<latest>`, which can be a pre-release, and skip any `-rc` or
 `-milestone` version.
 
+When CI injects Develocity (step 1), the versions live in the injection's configuration, not in the
+repository: bump them there, and add the CCUD Maven extension there too when the injection offers it.
+If the repository also declares it, do not add it a second time. If the injection is configured
+outside the repository, say in the pull request what has to change, and where.
+
 Never upgrade Gradle or Maven here. A tool below its minimum in `references/tools.md` gets nothing
 cached; say so for each job it affects.
 
 ## 5. Wire the cache into CI
 
 Follow the provider's reference: `references/github-actions.md`, `references/jenkins.md` for
-Pipeline jobs, `references/generic-ci.md` for everything else (Jenkins Freestyle and GitHub Actions
-without the Action included). Then `references/image-names.md`, for every job. These hold for all of
+Pipeline jobs, `references/generic-ci.md` for everything else (Jenkins Freestyle, and GitHub Actions
+where the Action cannot run). Then `references/image-names.md`, for every job. These hold for all of
 them:
 
 - **Order**: checkout, then whatever sets the tool homes (`setup-gradle`, a `GRADLE_USER_HOME`
@@ -243,10 +251,10 @@ them:
   The CLI covers a tool's directory only when the **Artifact Cache** is on and the job's tool is at
   or above its minimum version (`references/tools.md`): the Setup Cache alone replaces no dependency
   cache, and a tool the CLI skips keeps its cache.
-  Builds that get no credential (fork pull requests, GitLab merge requests without the protected
-  variable) then have no cache at all: when the repository has them, ask whether to keep the
-  provider's cache for those builds only (`references/github-actions.md`, *Forks*), and name the
-  choice.
+  Builds that get no credential (fork pull requests, Dependabot pull requests on GitHub, GitLab
+  merge requests without the protected variable) then have no cache at all: when the repository has
+  them, ask whether to keep the provider's cache for those builds (`references/github-actions.md`,
+  *Builds without a credential*), and name the choice.
 - **A cache turned off**, in the inputs or by a missing entitlement (step 3):
   `--disable-artifact-cache` or `--disable-setup-cache`, on both commands.
 - **Docker.** Docker images are cached by default since CLI 1.9 whenever a Docker daemon answers,
@@ -282,6 +290,8 @@ adding anything, and list the findings:
   below CLI 1.11.0, names without a project segment, a matrix axis missing, no fallback.
 - **CLI version**: a pinned version (`cli-version`, `cliVersion`, a version in a script) below the
   latest release. Propose removing the pin, or raising it, and say what the pinned version lacks.
+  In the sample script, raise `cli_version` and `cli_sha256` together, from the Download the CLI
+  page: a version without its checksum fails the job.
 - **Docker**: kept, while a pulled image has a layer above the Edge's maximum artifact size.
 - **Conflicting caches** still on, and **tool homes** the CLI does not see.
 - **Store** that also runs after failed builds; a **cache problem** that can fail the job.
@@ -404,6 +414,17 @@ Report per job: what was stored, what was restored (Artifact Cache and Setup Cac
 failed and missing artifacts), and the Build Scan links; or "not verified", with the reason. Offer to
 add the results to the pull request description, and update it only on the user's go-ahead.
 
+## Not tested yet
+
+Tried end to end on one path only: GitHub Actions, Gradle, an access key and a dedicated Edge. When a
+run takes one of these paths, say in the pull request that it is not tested yet.
+
+- the Jenkins plugin, and the manual flow (GitLab, Jenkins Freestyle, every other CI)
+- Maven jobs, and tools other than Gradle and Maven
+- workload identity, Edge discovery and the built-in Edge
+- Docker image caching
+- the review of wiring that is already there
+
 ## Rules
 
 - **Never read, ask for, write or log an access key**, and never create a secret or a credential.
@@ -411,9 +432,10 @@ add the results to the pull request description, and update it only on the user'
 - **Nothing is created in someone's tracker or CI without them seeing it first**: an issue, a fork,
   a pushed branch, a pull request, a re-run, an edit to the pull request. Show it, and wait.
 - **A cache problem never fails a build.** The CLI exits 0 on cache errors; everything this skill
-  adds around it (the download, the key derivation, the store) must degrade the same way. The one
-  exception is a downloaded CLI that does not match its pinned SHA-256: that stops the job, as the
-  GitHub Action's does, by design. Never weaken that check.
+  adds around it (the download, the key derivation, the token exchange, the store) must degrade the
+  same way. Two things stop the job by design: a downloaded CLI that does not match its pinned
+  SHA-256, as the GitHub Action's does (never weaken that check), and the Jenkins plugin's step where
+  the plugin is not installed, which cannot degrade (`references/jenkins.md`).
 - **Store only after the build steps succeeded**, and only from the jobs the user chose. A failed
   run stores nothing; verification then waits for a green one.
 - **Existing caching is removed only for the directories the CLI covers** (Artifact Cache on, tool at

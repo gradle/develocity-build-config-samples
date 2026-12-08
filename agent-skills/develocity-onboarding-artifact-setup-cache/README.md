@@ -6,8 +6,8 @@ in CI for a repository that is already onboarded to Develocity. It finds the CI 
 they run, checks the prerequisites, wires the cache into each job, opens the pull request, follows its
 checks, and confirms from CI output and Build Scans that the caches are populated and hit.
 
-GitHub Actions (through the official Action), Jenkins Pipelines (through the official plugin), and
-any other CI that runs shell commands. The Artifact Cache covers Gradle, Maven, npm, pip, Cypress,
+It supports GitHub Actions (through the official Action), Jenkins Pipelines (through the official
+plugin), and any other CI that runs shell commands. The Artifact Cache covers Gradle, Maven, npm, pip, Cypress,
 Playwright, SonarScanner and Docker images; the Setup Cache covers Gradle.
 
 A repository that does not publish Build Scans yet starts with
@@ -98,8 +98,9 @@ The wiring follows the `artifact-cache-*` samples in this repository, fetched wh
 It reuses the credential CI already has for Develocity: the access key secret, or workload identity
 with the audience the workflow already requests.
 
-Until the Artifact Cache CLI 1.11.0, generated image names are wrong on GitHub Actions, GitLab and
-Jenkins multibranch pipelines, so the skill writes explicit names there, marked to be removed once
+Before the Artifact Cache CLI 1.11.0, generated image names on GitHub Actions, GitLab and Jenkins
+multibranch pipelines can share or separate images in ways that cost cache hits, so the skill writes
+explicit names there, marked to be removed once
 the CLI is 1.11.0 or later. On GitHub Actions and GitLab they are written to match the names 1.11.0
 is to generate, so removing them should keep the cache, and at worst starts it cold once.
 
@@ -109,5 +110,5 @@ fix what it finds, and to extend the cache to the jobs that lack it.
 
 After the pull request opens, the skill watches its checks and, with your go-ahead, re-runs a job
 to show the second run restoring what the first one stored: entries and size from CI, and the cache
-values from the Build Scan. Pull requests from forks get no secrets, so for those it verifies on the
-default branch after the merge.
+values from the Build Scan. Pull requests from forks get no secrets on `pull_request` events, so for
+those it verifies on the default branch after the merge.

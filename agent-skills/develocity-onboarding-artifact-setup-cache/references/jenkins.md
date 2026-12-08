@@ -85,8 +85,9 @@ in every version, and several wrapped stages need `env.STAGE_NAME`.
 
 ## Conflicting caches
 
-Remove Job Cacher steps (`cache(caches: [...]) { … }`) whose paths are a home the CLI covers, and name
-each in the pull request.
+Where the CLI covers the directory (`SKILL.md` step 5), remove Job Cacher steps
+(`cache(caches: [...]) { … }`) whose paths are a home the CLI covers, and name each in the pull
+request.
 
 ## Pipelines outside the repository
 

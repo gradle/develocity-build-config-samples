@@ -105,16 +105,19 @@ build runs as before.
 
 ## Conflicting caches
 
-Remove these, and name each in the pull request:
+Remove these only where the CLI covers the directory (`SKILL.md` step 5: the Artifact Cache on, the
+tool at or above its minimum in `tools.md`), and name each in the pull request:
 
 - the `cache:` input of `actions/setup-java` when it is `gradle` or `maven`, of `actions/setup-node`
   when it is `npm`, of `actions/setup-python` when it is `pip`
 - on `actions/setup-node` v5 or later, its automatic npm cache too: set
   `package-manager-cache: false` when `package.json` names npm in `packageManager` or
   `devEngines.packageManager`
-- `actions/cache` (and `actions/cache/restore`, `actions/cache/save`) steps whose paths are, or are
-  inside, a home the CLI covers: `~/.gradle`, `~/.m2`, `~/.npm`, `~/.cache/pip`, `~/.sonar`,
-  `~/.cache/ms-playwright`, `~/.cache/Cypress`, or a moved home of those tools
+- `actions/cache` (and `actions/cache/restore`, `actions/cache/save`) steps whose paths are a home
+  the CLI covers (`~/.gradle`, `~/.m2`, `~/.npm`, `~/.cache/pip`, `~/.sonar`, `~/.cache/ms-playwright`,
+  `~/.cache/Cypress`, or a moved home of those tools), or a directory inside one that holds what the
+  CLI restores: dependencies, wrapper distributions, browsers. A step that caches only something
+  else inside a home, such as Gradle's local build cache (`~/.gradle/caches/build-cache-1`), stays
 - `setup-gradle`'s own caching: `cache-provider: external` on `gradle/actions` 6.4.0 or later, else
   `cache-disabled: true`. Read the version from the `uses:` ref. A commit SHA, or a major tag such as
   `@v6` or `# v6`, does not say which release it is: resolve it with
@@ -156,26 +159,43 @@ Remove these, and name each in the pull request:
 - **Self-hosted macOS, Windows or ARM64**, and runners the *Supported runners* table does not list:
   not supported by the Action: use the manual flow.
 
-## Forks
+## Builds without a credential
 
-Pull requests from forks get neither secrets nor OIDC tokens, so the Action warns and skips both
-phases. Verification then moves to the default branch (`verification.md`).
+On `pull_request` events, pull requests from forks get neither secrets nor OIDC tokens, and
+Dependabot pull requests get no Actions secrets (only Dependabot secrets). The Action warns and skips
+both phases. Verification of fork pull requests then moves to the default branch
+(`verification.md`). For Dependabot, adding the same key as a Dependabot secret is the user's
+alternative; never add it yourself.
 
-Those builds still read the provider caches removed above, from the base branch. Removing them
-leaves fork pull requests with no cache at all. When the repository takes them (step 2), ask: remove
-the cache anyway, or keep it for fork pull requests only, by making the input conditional:
+Those builds still read the provider caches removed above, but only entries the base branch wrote.
+Removing them leaves those pull requests with no cache at all. When the repository has them (step 2),
+ask: remove the cache anyway, or keep it for them. Keeping it means default-branch pushes keep
+writing it too, next to the Artifact Cache: otherwise the entry those pull requests read is never
+refreshed and goes stale. Name the choice, and that double storage, in the pull request.
+
+Keep it through one job-level variable. Compare the head repository with this one, not
+`head.repo.fork`, which is true for every pull request in a repository that is itself a fork:
+
+```yaml
+    env:
+      PROVIDER_CACHE: ${{ (github.event_name == 'push' && github.ref_name == github.event.repository.default_branch) || (github.event.pull_request && (github.event.pull_request.head.repo.full_name != github.repository || github.event.pull_request.user.login == 'dependabot[bot]')) }}
+```
 
 ```yaml
           # setup-gradle 6.4.0 or later ('enhanced' is the default; use the value the job had, if any)
-          cache-provider: ${{ github.event.pull_request.head.repo.fork && 'enhanced' || 'external' }}
+          cache-provider: ${{ env.PROVIDER_CACHE == 'true' && 'enhanced' || 'external' }}
           # setup-gradle before 6.4.0
-          cache-disabled: ${{ !github.event.pull_request.head.repo.fork }}
-          # setup-java
-          cache: ${{ github.event.pull_request.head.repo.fork && 'gradle' || '' }}
+          cache-disabled: ${{ env.PROVIDER_CACHE != 'true' }}
+          # setup-java: the value the job had, gradle or maven
+          cache: ${{ env.PROVIDER_CACHE == 'true' && 'gradle' || '' }}
 ```
 
-`actions/cache` steps take `if: github.event.pull_request.head.repo.fork`. Name the choice in the
-pull request.
+`actions/cache` steps take `if: env.PROVIDER_CACHE == 'true'`.
+
+Jobs triggered by `pull_request_target`, `issue_comment` or `workflow_run` that build pull request
+code are different: they get secrets for fork pull requests too, and `github.ref` is the base branch,
+so the store would write a fork's content into the image every other build restores. Leave them out
+(`SKILL.md` step 2).
 
 ## Results
 

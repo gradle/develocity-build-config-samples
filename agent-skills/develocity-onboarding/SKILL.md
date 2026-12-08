@@ -63,9 +63,9 @@ Look for Develocity, Gradle Enterprise or other build infrastructure the build a
 
 - **Already onboarded**: an existing `develocity` block or `.mvn/develocity.xml`. Report what is
   configured and stop rather than opening a PR. When the build does not use the Develocity build
-  cache yet, the next step is the `develocity-onboarding-build-cache` skill; to turn on the Artifact
-  Cache and Setup Cache in CI, it is the `develocity-onboarding-artifact-setup-cache` skill. Mention
-  both.
+  cache yet, mention the `develocity-onboarding-build-cache` skill as the next step. Whatever the
+  build cache's state, mention the `develocity-onboarding-artifact-setup-cache` skill to turn on the
+  Artifact Cache and Setup Cache in CI.
 - **Gradle Enterprise**: `com.gradle.enterprise`, `com.gradle.build-scan`,
   `gradle-enterprise-maven-extension`, `.mvn/gradle-enterprise.xml` or `sbt-gradle-enterprise`. This is
   a migration: follow `references/gradle-enterprise-migration.md`.
