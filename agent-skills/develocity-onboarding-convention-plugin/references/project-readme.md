@@ -12,7 +12,7 @@ The <Organization> Develocity convention <plugin | extension | plugin and extens
 - The integration with [Develocity](<Develocity URL>)
 - Common Custom User Data [plugin](https://github.com/gradle/common-custom-user-data-gradle-plugin) and/or [extension](https://github.com/gradle/common-custom-user-data-maven-extension), which adds CI, Git and environment data to every Build Scan
 - Build Scans are published for every build. They upload in the background, except on CI, where `<CI_VAR>` is set.
-- <Build cache off:> No build cache: builds publish Build Scans only. A Gradle build keeps the local cache it sets up itself.
+- <Build cache off:> No build cache: builds publish Build Scans only.<For Gradle: A Gradle build that turns Gradle's build cache on itself also reads from the remote cache on <Develocity URL>, as the Develocity plugin does by default, and never writes to it.>
 - <CI only:> The local build cache, and the remote build cache on <Develocity URL>, on CI builds only. CI builds write to the remote cache when `DEVELOCITY_ACCESS_KEY` is set.
 - <CI and local builds:> The local build cache, and the remote build cache on <Develocity URL>, read by every build. CI builds write to the remote cache when `DEVELOCITY_ACCESS_KEY` is set.
 - <one line per extra Build Scan item: name, source, when, searchable or not>
