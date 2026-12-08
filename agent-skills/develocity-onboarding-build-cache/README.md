@@ -61,6 +61,7 @@ The skill never asks for an access key: CI already has the one onboarding set up
 | Local builds (Gradle) | no: Gradle builds use the cache on CI only |
 | CI condition | the one the Develocity configuration already uses |
 | Tracking reference | none; an issue or JIRA URL, for targets whose PR template demands one |
+| Interactive | yes; `no` never asks, and stops at a local commit without pushing |
 
 ## What you get
 

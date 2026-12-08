@@ -24,13 +24,14 @@ The snippets in `references/` are examples: never copy their comments into the p
 
 ## Inputs
 
-| Input | Required | Default |
+| Input | Default | Example |
 | --- | --- | --- |
-| Repository | no | the current working directory; a Git URL is cloned into a scratch directory |
-| Remote cache | no | the server's built-in cache; or Develocity Edge, through Edge discovery (step 4) |
-| Local builds (Gradle) | no | no: Gradle builds use the cache on CI only |
-| CI condition | no | the one the Develocity configuration already uses, else detected (step 3) |
-| Tracking reference | no | none; an issue, JIRA ticket or other URL the pull request must cite |
+| Repository | the current directory | a local path or a Git URL (cloned to a scratch directory) |
+| Remote cache | the server's built-in cache | Develocity Edge, through Edge discovery (step 4) |
+| Local builds (Gradle) | no: Gradle builds use the cache on CI only | yes: `org.gradle.caching=true`, every build |
+| CI condition | the one the Develocity configuration already uses, else step 3 | `GITHUB_ACTIONS` |
+| Tracking reference | none | an issue, JIRA ticket or other URL the pull request must cite |
+| Interactive | yes | no (non-interactive: never asks, see Interactive mode) |
 
 Notes
 - Never ask for, read, or write an access key. Onboarding already put one in CI; this skill only
@@ -39,6 +40,27 @@ Notes
   Then put every open question of steps 1 to 4 in one message, each with the detected facts and a
   recommended answer. Ask again only about what the answers change.
 - npm has no build cache. A repository that only has npm builds has nothing for this skill.
+
+## Interactive mode
+
+When not interactive (non-interactive), never ask the user or wait for an answer. Wherever the
+steps below ask or let the user choose, take the recommended answer, as follows, and say in the pull
+request description what was decided that way:
+
+- Step 1: on an unpushed onboarding branch, add the cache to that branch.
+- Step 2: leave a cache turned off outside the Develocity configuration as it is; leave a build with
+  another remote cache out; for a cache that is already on, list the review findings and change
+  nothing.
+- Step 3: replace a check on `CI` with the provider's variable, in the Build Scan upload condition
+  too. Use a provider's variable that is not in `references/ci-providers.md`, and say where it comes
+  from. When no provider is found, use `CI` and say that it is a guess.
+- Step 4: the built-in cache, or the node a build already uses. Every prerequisite is unknown and
+  goes under *Before merging*.
+- Step 5: leave release, publish and deploy commands as they are, and say whether each uses the
+  cache.
+- Step 7: file no issue. Commit on a new local branch, or on the onboarding branch, with the pull
+  request title as the commit subject and the description as its body. Show the diff, branch, title
+  and description, then stop: push nothing and create no pull request.
 
 ## 1. Check the repository is onboarded
 
@@ -141,7 +163,10 @@ entry that does not exist tells it apart, and sends no credential:
 curl -s -o /dev/null -w '%{http_code}\n' https://<cache host>/cache/00000000000000000000000000000000
 ```
 
-- `404`: anonymous reads are allowed. Builds that use the cache read from it with no key.
+- `404`: anonymous reads are allowed, provided this host serves the cache: a wrong host, or a
+  server with its built-in cache turned off, answers `404` too. Use the host the build's
+  configuration points at; run 1 on CI (`references/verification.md`) shows whether the cache is
+  there. Builds that use the cache then read from it with no key.
 - `401` or `403`: reads need a key. Builds without one warn once and go on without the remote
   cache. Where local builds use the cache (Maven, sbt, Gradle with `org.gradle.caching=true`), say
   in the pull request that developers need their own key to benefit:

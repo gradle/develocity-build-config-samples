@@ -62,6 +62,9 @@ the skill asks for it when it is missing.
 | `allowUntrusted` | left out |
 | CI provider | detected |
 
+The `Local build cache` and `Remote build cache` inputs moved to
+[`develocity-onboarding-build-cache`](../develocity-onboarding-build-cache), with the cache.
+
 ## What you get
 
 | Tool | Files |
