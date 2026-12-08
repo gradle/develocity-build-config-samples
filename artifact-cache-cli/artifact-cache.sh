@@ -8,8 +8,8 @@
 # access key for a short-lived token, gets the checksum-verified CLI from the Edge, and names the cache images.
 #
 # Environment variables:
-#   DEVELOCITY_EDGE_URL         Develocity Edge URL, e.g. https://edge.example.com. Develocity 2026.1 and later also
-#                               serve an Edge at the Develocity server URL
+#   DEVELOCITY_EDGE_URL         Develocity Edge URL, e.g. https://edge.example.com. Develocity also serves an Edge at
+#                               the Develocity server URL
 #   ARTIFACT_CACHE_ACCESS_KEY   Develocity access key, or a short-lived access token valid for at least another hour,
 #                               as a bare value without a 'host=' prefix
 #   ARTIFACT_CACHE_PROJECT      Repository or project identifier, e.g. my-group-my-project (required, see below)
@@ -28,6 +28,7 @@
 set -u
 
 # The CLI version to run, and the SHA-256 published for it at https://docs.develocity.ai/artifact-cache/current/download-the-cli/
+# Renovate bumps cli_version; update cli_sha256 with it, or the checksum verification fails
 cli_version=1.10.0
 cli_sha256=664bfb44046db0fccb2518fff2e38eaa4c3e1ec2265adc54de6f3f30ee869db3
 

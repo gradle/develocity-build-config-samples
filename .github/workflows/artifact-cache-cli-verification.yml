@@ -81,9 +81,12 @@ jobs:
         env:
           BUILD_TOOL: ${{ matrix.build-tool }}
         run: |
-          # The script never fails the build, so check the CLI's metrics: no errors, and a stored image holding content
+          # The script never fails the build, so check the CLI's metrics: no errors or failed artifacts, and a stored
+          # image holding content
           jq . "$RUNNER_TEMP/restore-metrics.json" "$RUNNER_TEMP/store-metrics.json"
-          jq -e '.errorMessage == null and .failedImagesCount == 0' "$RUNNER_TEMP/restore-metrics.json"
-          jq -e --arg tool "$BUILD_TOOL" '.errorMessage == null and .failedImagesCount == 0
-            and .artifactCacheMetrics.artifactsCount > 0
+          no_failures='.errorMessage == null and .failedImagesCount == 0
+            and (.artifactCacheMetrics.failedArtifactsCount // 0) == 0
+            and (.setupCacheMetrics.failedArtifactsCount // 0) == 0'
+          jq -e "$no_failures" "$RUNNER_TEMP/restore-metrics.json"
+          jq -e --arg tool "$BUILD_TOOL" "$no_failures"' and .artifactCacheMetrics.artifactsCount > 0
             and ($tool != "Gradle" or .setupCacheMetrics.artifactsCount > 0)' "$RUNNER_TEMP/store-metrics.json"

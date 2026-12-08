@@ -18,7 +18,24 @@
     "**/tests/**",
     "**/__fixtures__/**"
   ],
+  // Release index of Develocity components that no registry lists
+  // https://docs.develocity.ai/current/operations/tracking-component-releases/
+  "customDatasources": {
+    "develocity": {
+      "defaultRegistryUrlTemplate": "https://docs.develocity.ai/downloads/releases/{{packageName}}.json"
+    }
+  },
   "customManagers": [
+    {
+      "customType": "regex",
+      "fileMatch": ["artifact-cache-cli/artifact-cache\\.sh"],
+      "matchStrings": [
+        "\\ncli_version=(?<currentValue>\\d+\\.\\d+(\\.\\d+)?)"
+      ],
+      "depNameTemplate": "develocity-artifact-cache-cli",
+      "datasourceTemplate": "custom.develocity",
+      "versioningTemplate": "loose"
+    },
     {
       "customType": "regex",
       "fileMatch": ["custom-maven-distribution/create-custom-maven-distribution\\.sh"],

@@ -58,3 +58,8 @@ jobs:
         run: ./mvnw verify -B
         env:
           DEVELOCITY_ACCESS_KEY: ${{ steps.develocity-oidc.outputs.token-access-key }}
+      - name: Verify the Artifact Cache restored
+        run: |
+          # The action never fails the build, so check that the CLI ran its restore: it writes the restore metrics
+          # that the Build Scan picks up. The store runs in the action's post step, after this job's last step.
+          cat ~/.m2/.develocity/artifact-cache/restore/metrics.properties

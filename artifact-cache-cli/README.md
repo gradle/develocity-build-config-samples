@@ -35,7 +35,7 @@ The script reads its configuration from environment variables:
 
 | Variable | Description |
 | --- | --- |
-| `DEVELOCITY_EDGE_URL` | Develocity Edge URL, such as `https://edge.example.com`. Develocity 2026.1 and later also serve an Edge at the server URL. |
+| `DEVELOCITY_EDGE_URL` | Develocity Edge URL, such as `https://edge.example.com`. Develocity also serves an Edge at the server URL. |
 | `ARTIFACT_CACHE_ACCESS_KEY` | Develocity access key as a bare value, without a `host=` prefix. A short-lived access token valid for at least another hour works too. Keep it in a masked secret. |
 | `ARTIFACT_CACHE_PROJECT` | Repository or project identifier, such as `my-group-my-project`. **Required**, see below. |
 | `ARTIFACT_CACHE_JOB` | CI job name, such as `build`. |
