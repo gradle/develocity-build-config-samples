@@ -63,7 +63,7 @@ Gradle, with `--build-cache` on every command (it stands for `org.gradle.caching
 | CI only             | no `Using remote Develocity build cache` line           | `pull-only`      | the line without `pull-only`          |
 | CI and local builds | `Using remote Develocity build cache … (pull-only, …)` | `pull-only`      | the line without `pull-only`          |
 
-Maven, with `-X`, where the extension prints its configuration under `Remote build cache` when the server answers:
+Maven, with `-X`, where the extension prints its configuration after `Using the build cache with the following configuration:`, with `storeEnabled` under `Remote build cache` when the server answers:
 
 | Way              | Command                                                                                           |
 | ---------------- | ------------------------------------------------------------------------------------------------- |
@@ -73,11 +73,11 @@ Maven, with `-X`, where the extension prints its configuration under `Remote bui
 
 | Build cache         | Local                                  | CI without a key       | CI                    |
 | ------------------- | -------------------------------------- | ---------------------- | --------------------- |
-| off                 | `Remote build cache: disabled`         | the same               | the same              |
-| CI only             | `Remote build cache: disabled`         | `storeEnabled: false`  | `storeEnabled: true`  |
+| off                 | `Not using the build cache`            | the same               | the same              |
+| CI only             | `Not using the build cache`            | `storeEnabled: false`  | `storeEnabled: true`  |
 | CI and local builds | `storeEnabled: false`                  | `storeEnabled: false`  | `storeEnabled: true`  |
 
-`Remote build cache: disabled` is also what Maven prints when the server does not answer: when a line expected to show `storeEnabled` shows it instead, report that check as not observed, never as passed.
+`Not using the build cache` is followed by `Neither the local or remote build cache were enabled in the configuration of the build.` Maven prints `Remote build cache: disabled` instead of `storeEnabled` when the server does not answer: when a line expected to show `storeEnabled` shows it, report that check as not observed, never as passed.
 
 Then the cache hit, with `<CI_VAR>` set for CI only and unset otherwise, and `DEVELOCITY_ACCESS_KEY` unset, so nothing is written to the remote cache:
 
