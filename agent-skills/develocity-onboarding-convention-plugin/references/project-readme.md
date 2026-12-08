@@ -12,7 +12,7 @@ The <Organization> Develocity convention <plugin | extension | plugin and extens
 - The integration with [Develocity](<Develocity URL>)
 - Common Custom User Data [plugin](https://github.com/gradle/common-custom-user-data-gradle-plugin) and/or [extension](https://github.com/gradle/common-custom-user-data-maven-extension), which adds CI, Git and environment data to every Build Scan
 - Build Scans are published for every build. They upload in the background, except on CI, where `<CI_VAR>` is set.
-- <Build cache off:> The build cache is off: builds publish Build Scans only.
+- <Build cache off:> No build cache: builds publish Build Scans only. A Gradle build keeps the local cache it sets up itself.
 - <CI only:> The local build cache, and the remote build cache on <Develocity URL>, on CI builds only. CI builds write to the remote cache when `DEVELOCITY_ACCESS_KEY` is set.
 - <CI and local builds:> The local build cache, and the remote build cache on <Develocity URL>, read by every build. CI builds write to the remote cache when `DEVELOCITY_ACCESS_KEY` is set.
 - <one line per extra Build Scan item: name, source, when, searchable or not>
@@ -67,7 +67,7 @@ maven {
 
 For Gradle 6.0 to 6.8, use a static version (`1.0.0`) instead of `1.+`: dynamic plugin versions need 6.9. For Gradle 5, apply it in the root `build.gradle(.kts)` instead, with a static version.
 
-<CI only:> Turn the build cache on in the CI commands that build, with `--build-cache`, e.g. `./gradlew build --build-cache`. Do not set `org.gradle.caching=true`: it is for when local builds use the cache too.
+<CI only:> Turn the build cache on in the CI commands that build, with `--build-cache`, e.g. `./gradlew build --build-cache`. `org.gradle.caching=true` is not needed: the plugin keeps the caches off for local builds.
 
 <CI and local builds:> Turn the build cache on in `gradle.properties`, which the plugin cannot do itself:
 

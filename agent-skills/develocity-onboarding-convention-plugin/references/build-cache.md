@@ -4,23 +4,30 @@ The build cache input decides what the plugin or extension does with the Develoc
 
 | Build cache          | Local cache  | Remote cache                                                | Builds need                                                          |
 | -------------------- | ------------ | ----------------------------------------------------------- | -------------------------------------------------------------------- |
-| off (the default)    | off          | off                                                         | nothing                                                              |
+| off (the default)    | Gradle: left to the build; Maven: off | Gradle: read only, when the build turns Gradle's cache on; Maven: off | nothing |
 | CI only              | on CI only   | read on CI; written on CI with an access key               | Gradle: `--build-cache` on the CI commands; Maven: `clean` on them   |
 | CI and local builds  | on           | read by every build; written on CI with an access key      | Gradle: `org.gradle.caching=true`; Maven: `clean` on the CI commands |
 
-Off is what a build gets from the Develocity onboarding: Build Scans only. Every build of the organization takes the cache at once when the plugin turns it on, so a team starts with CI only and opens it to local builds once CI fills the remote cache.
+Off is what a build gets from the Develocity onboarding: Build Scans only. A Gradle build uses no cache until it turns Gradle's cache on itself; then the Develocity plugin's defaults apply: the local cache, and reads from the remote cache, never writes. The Maven extension, which turns its caches on by default, gets both turned off. Every build of the organization takes the cache at once when the plugin turns it on, so a team starts with CI only and opens it to local builds once CI fills the remote cache.
 
 A CI build writes to the remote cache only when `DEVELOCITY_ACCESS_KEY` is set and not empty: a fork's build, or a CI job without the secret, reads only instead of logging a refused store on every build.
 
 ## Code
 
-In `configureBuildCache`, with `ci` = `isCi()` and `accessKey` = `DEVELOCITY_ACCESS_KEY` is set and not empty:
+Off:
+
+- Gradle: remove `configureBuildCache` and its call: the plugin leaves the build cache to the build.
+- Maven: in `configureBuildCache`, set the local and the remote cache `enabled` to `false`, and nothing else.
+- Both: remove `configureBuildCache` and its call from `DevelocityConventions`, and in the Maven listener, after `configureDevelocity`, turn the extension's two caches off: `develocity.getBuildCache().getLocal().setEnabled(false);` and `develocity.getBuildCache().getRemote().setEnabled(false);`.
+
+With a cache, in `configureBuildCache`, with `ci` = `isCi()` and `accessKey` = `DEVELOCITY_ACCESS_KEY` is set and not empty:
 
 | Build cache         | Local `enabled` | Local `store` | Remote `enabled` | Remote `store`     |
 | ------------------- | --------------- | ------------- | ---------------- | ------------------ |
-| off                 | `false`         | as the sample | `false`          | `false`            |
 | CI only             | `ci`            | `true`        | `ci`             | `ci && accessKey`  |
 | CI and local builds | `true`          | `true`        | `true`           | `ci && accessKey`  |
+
+With CI only, a local build uses no cache at all, Maven included, even when it sets `org.gradle.caching=true` or passes `--build-cache`.
 
 The store setter is `setPush` (Gradle), `setStoreEnabled` (Maven, both). Read the key the way the project reads `<CI_VAR>`:
 
@@ -38,7 +45,7 @@ On Gradle 5, the plugin cannot configure the build cache: say so when the cache 
 
 These go in the README's "Using it" section, and in the hand-over:
 
-- Gradle, CI only: add `--build-cache` to the CI commands that build. Never set `org.gradle.caching=true`: it turns the cache on for local builds too.
+- Gradle, CI only: add `--build-cache` to the CI commands that build. `org.gradle.caching=true` is not needed: the plugin keeps the caches off for local builds either way.
 - Gradle, CI and local builds: `org.gradle.caching=true` in `gradle.properties`.
 - Maven, with a cache: the extension only stores when the invocation includes `clean`. Add it to the CI commands that build (`./mvnw -B verify` becomes `./mvnw -B clean verify`), except one that reuses an earlier step's output, such as a `deploy` after a separate `package`.
 - A build takes one remote cache. One that already uses another remote cache (Gradle's `HttpBuildCache`, Apache's `maven-build-cache-extension`) chooses before applying the plugin: drop it, or turn the Develocity cache off in its `develocity.properties`.
@@ -59,7 +66,7 @@ Gradle, with `--build-cache` on every command (it stands for `org.gradle.caching
 
 | Build cache         | Local                                                   | CI without a key | CI                                    |
 | ------------------- | ------------------------------------------------------- | ---------------- | ------------------------------------- |
-| off                 | no `Using remote Develocity build cache` line           | the same         | the same                              |
+| off                 | `pull-only`: the Develocity plugin's default, never written | `pull-only` | `pull-only` |
 | CI only             | no `Using remote Develocity build cache` line           | `pull-only`      | the line without `pull-only`          |
 | CI and local builds | `Using remote Develocity build cache … (pull-only, …)` | `pull-only`      | the line without `pull-only`          |
 
@@ -79,9 +86,13 @@ Maven, with `-X`, where the extension prints its configuration after `Using the 
 
 `Not using the build cache` is followed by `Neither the local or remote build cache were enabled in the configuration of the build.` Maven prints `Remote build cache: disabled` instead of `storeEnabled` when the server does not answer: when a line expected to show `storeEnabled` shows it, report that check as not observed, never as passed.
 
-Then the cache hit, with `<CI_VAR>` set for CI only and unset otherwise, and `DEVELOCITY_ACCESS_KEY` unset, so nothing is written to the remote cache:
+Then the cache hit, with `DEVELOCITY_ACCESS_KEY` unset so that nothing is written to the remote cache. `env` takes its `-u` options before the assignments. With a cache, twice each:
 
-- Gradle: `./gradlew clean compileJava --build-cache --no-scan --console=plain`, twice: the second run shows `> Task :compileJava FROM-CACHE`.
-- Maven: `./mvnw -B clean compile -Ddevelocity.scan.disabled=true`, twice: the second run logs `Loaded from the build cache`.
+| Build cache         | Command                                                                                                  |
+| ------------------- | -------------------------------------------------------------------------------------------------------- |
+| CI only             | `env -u DEVELOCITY_ACCESS_KEY <CI_VAR>=true ./gradlew clean compileJava --build-cache --no-scan --console=plain` |
+| CI and local builds | `env -u DEVELOCITY_ACCESS_KEY -u <CI_VAR> ./gradlew clean compileJava --build-cache --no-scan --console=plain` |
 
-With the cache off, the second run shows no `FROM-CACHE` and no `Loaded from the build cache`: check it, it is what proves the cache is off, for Maven above all.
+The second run shows `> Task :compileJava FROM-CACHE`. Maven, the same way with `./mvnw -B clean compile -Ddevelocity.scan.disabled=true`: the second run logs `Loaded from the build cache`.
+
+With the cache off, run the Maven one, `env -u DEVELOCITY_ACCESS_KEY -u <CI_VAR> ./mvnw -B clean compile -Ddevelocity.scan.disabled=true`, twice: the second run does not log `Loaded from the build cache`, which proves the extension's cache is off. Gradle's local cache is the build's own then: nothing to check.

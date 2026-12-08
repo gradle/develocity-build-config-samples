@@ -122,7 +122,7 @@ Pass `-Dmaven.repo.local=<scratch dir>/m2` to every command below, including the
 3. The build cache checks of `references/build-cache.md`, for the chosen build cache, off included: they read the configuration the build resolved, which also proves the CI variable is read.
 4. The extra Build Scan data is for the user to check: give them the Build Scan links of both runs, and what each should show (e.g. `Team=verify`, a tag and a link on both; `Cost center` on the local one only). A file or command source the machine does not have shows nothing: say so.
 5. The `develocity.properties` check of `references/develocity-properties.md`, and the release checks of `references/release.md`.
-6. No sample leftovers: `grep -rIl -E 'myorg|CHANGE ME|develocity-samples' <target directory>` finds nothing.
+6. No sample or template leftovers: `grep -rIl -E 'myorg|CHANGE ME|develocity-samples|<(Build cache off|CI only|CI and local builds|With a build cache):>' <target directory>` finds nothing.
 
 When a step fails, fix the project and run it again. Never pass a real access key on the command line, and never print one: the only key typed is the dummy of `references/build-cache.md`.
 
