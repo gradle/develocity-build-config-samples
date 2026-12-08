@@ -1,9 +1,13 @@
 # develocity-onboarding
 
 An agent skill, in the [Agent Skills](https://agentskills.io) format, that opens a pull request to
-onboard a repository to Develocity. It detects the build tool, adapts the official configuration
-sample, wires the access key into CI, checks the build still loads, opens the pull request and
-follows its checks.
+onboard a repository to Develocity Build Scans. It detects the build tool, adapts the official
+configuration sample, wires the access key into CI, checks the build still loads, opens the pull
+request and follows its checks.
+
+The build cache stays off. Once Build Scans arrive,
+[`develocity-onboarding-build-cache`](../develocity-onboarding-build-cache) turns it on in a second
+pull request, or in the same one when run on the onboarding branch before it is pushed.
 
 Maven, Gradle (Groovy and Kotlin DSL), npm, sbt, Bazel.
 
@@ -56,16 +60,17 @@ the skill asks for it when it is missing.
 | Repository | the current directory; a Git URL clones to a scratch dir |
 | Tracking reference | none; an issue or JIRA URL, for targets whose PR template demands one |
 | `allowUntrusted` | left out |
-| Local build cache | enabled |
-| Remote build cache | enabled |
 | CI provider | detected |
+
+The `Local build cache` and `Remote build cache` inputs moved to
+[`develocity-onboarding-build-cache`](../develocity-onboarding-build-cache), with the cache.
 
 ## What you get
 
 | Tool | Files |
 | --- | --- |
 | Maven | `.mvn/develocity.xml`, `.mvn/extensions.xml`, `.gitignore` |
-| Gradle | `settings.gradle(.kts)` (the root `build.gradle(.kts)` on Gradle 5), `gradle.properties` |
+| Gradle | `settings.gradle(.kts)` (the root `build.gradle(.kts)` on Gradle 5) |
 | sbt | `build.sbt`, `project/plugins.sbt` |
 | npm | `develocity.config.js`, `package.json`, the lockfile |
 | Bazel | `.bazelrc`, `.gitignore` |
@@ -77,24 +82,25 @@ library), the pull request says what to change there instead.
 
 The configuration comes from the
 [official samples](https://github.com/gradle/develocity-build-config-samples), fetched when the skill
-runs, with versions resolved from Maven Central, the Gradle plugin portal and the npm public registry. Two things are
-added that the samples leave to you:
+runs, with versions resolved from Maven Central, the Gradle plugin portal and the npm public registry. Two things
+differ from the samples:
 
 - **Builds are recognised as CI through the provider's own environment variable** (`GITHUB_ACTIONS`,
   `JENKINS_URL`, …) rather than the generic `CI`, which several providers do not set.
   `references/ci-providers.md` holds the mapping.
-- **Writing to the remote cache needs CI *and* a non-empty `DEVELOCITY_ACCESS_KEY`**, so forks and
-  local builds only read from it. Bazel fails on an unreachable cache, so there the cache is used
-  only when a key is present.
+- **The build cache stays off**, where the samples turn it on: for Maven and sbt, whose cache is on
+  by default, the configuration turns it off explicitly. A migration from Gradle Enterprise keeps
+  the cache the build already had.
 
-The skill stops and asks rather than overwrite a build that already uses another remote cache or build
-event backend, and migrates a Gradle Enterprise configuration instead of adding a second one.
+The skill stops and asks rather than overwrite a Bazel build that already uses another build event
+backend, and migrates a Gradle Enterprise configuration instead of adding a second one.
 
 ## After the PR
 
 Add `DEVELOCITY_ACCESS_KEY` as a secret of the CI. Create a key on your Develocity server under
-*My settings → Access keys*, with an account allowed to publish Build Scans and write to the build
-cache. The secret's value depends on the tool, see its authentication docs:
+*My settings → Access keys*, with an account allowed to publish Build Scans; the build cache skill
+later needs it to write to the build cache too. The secret's value depends on the tool, see its
+authentication docs:
 
 - [Gradle](https://docs.develocity.ai/gradle/current/gradle-plugin/#authenticating),
   [Maven](https://docs.develocity.ai/maven/current/maven-extension/#authenticating),
@@ -105,5 +111,6 @@ cache. The secret's value depends on the tool, see its authentication docs:
 
 Unless the server allows anonymous publishing, nothing publishes until it exists.
 
-Once Build Scans arrive, [`develocity-predictive-test-selection`](../develocity-predictive-test-selection)
-checks when the repository is ready for Predictive Test Selection and turns it on.
+Once Build Scans arrive, [`develocity-onboarding-build-cache`](../develocity-onboarding-build-cache)
+turns on the build cache, and [`develocity-predictive-test-selection`](../develocity-predictive-test-selection)
+turns on Predictive Test Selection.

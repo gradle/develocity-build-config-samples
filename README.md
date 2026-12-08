@@ -27,7 +27,9 @@ The samples can be grouped into the following categories:
 
 ## Agent skills
 
-[`develocity-onboarding`](agent-skills/develocity-onboarding) is an [agent skill][agent-skills] that opens a pull request to onboard a repository to Develocity. See its [README](agent-skills/develocity-onboarding/README.md) for installation and usage.
+[`develocity-onboarding`](agent-skills/develocity-onboarding) is an [agent skill][agent-skills] that opens a pull request to onboard a repository to Develocity Build Scans. See its [README](agent-skills/develocity-onboarding/README.md) for installation and usage.
+
+[`develocity-onboarding-build-cache`](agent-skills/develocity-onboarding-build-cache) is an [agent skill][agent-skills] that opens a pull request to turn on the Develocity Build Cache for a repository already onboarded to Develocity, and verifies that the remote cache is filled and hit. See its [README](agent-skills/develocity-onboarding-build-cache/README.md) for installation and usage.
 
 [`develocity-predictive-test-selection`](agent-skills/develocity-predictive-test-selection) is an [agent skill][agent-skills] that prepares a Gradle or Maven repository already onboarded to Develocity for Predictive Test Selection (PTS), and opens a pull request that turns it on for local and pull request builds, on the tests the build controls. The PTS Simulator's numbers show how much it will do for each task. See its [README](agent-skills/develocity-predictive-test-selection/README.md) for installation and usage.
 
