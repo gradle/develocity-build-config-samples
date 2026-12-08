@@ -56,7 +56,7 @@ jobs:
         run: <examples command>
 ```
 
-With Gradle, add `gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6` after `setup-java`, in both workflows, for its caching. For both, one step per example build.
+With Gradle, add `gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6` after `setup-java`, in both workflows, for its caching. For both, one step per example build in `build.yml`; the release job runs both commands in its one Build step.
 
 `.github/workflows/release.yml`:
 

@@ -49,15 +49,15 @@ Keep the rest: Build Scans upload in the background except on CI. When the user 
 
 - `.mvn/extensions.xml`: `<groupId><group ID></groupId>`, `<artifactId><artifact ID></artifactId>`, `<version>(,2.0.0)</version>`.
 - `pom.xml`: `<groupId><group ID>.example</groupId>`, `<artifactId>example-build</artifactId>`, `<name><Organization> Develocity convention extension example</name>`.
-- Add `src/main/java/example/Example.java` (`package example; public class Example {}`), so the build compiles something the cache can store.
+- Add `src/main/java/example/Example.java` (`package example; public class Example {}`), so the build compiles something the cache can store, and `<maven.compiler.release>8</maven.compiler.release>` to the `pom.xml` properties.
 
 ## Verify
 
 ```bash
 ./mvnw -B install -Dmaven.repo.local=<scratch dir>/m2
 cd examples/maven
-env -u <CI_VAR> <item variables> ./mvnw -B clean verify -Dmaven.repo.local=<scratch dir>/m2 <item system properties>
-<CI_VAR>=true <item variables> ./mvnw -B clean verify -Dmaven.repo.local=<scratch dir>/m2 <item system properties>
+env -u <CI_VAR> <item variables> ./mvnw -B clean verify -Dmaven.repo.local=<scratch dir>/m2 -Ddevelocity.cache.local.enabled=false -Ddevelocity.cache.remote.enabled=false <item system properties>
+<CI_VAR>=true <item variables> ./mvnw -B clean verify -Dmaven.repo.local=<scratch dir>/m2 -Ddevelocity.cache.local.enabled=false -Ddevelocity.cache.remote.enabled=false <item system properties>
 ```
 
 Expect the Build Scan lines of SKILL.md step 7 in both runs, then run the checks of `references/build-cache.md`.

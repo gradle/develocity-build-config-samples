@@ -4,11 +4,11 @@ The build cache input decides what the plugin or extension does with the Develoc
 
 | Build cache          | Local cache  | Remote cache                                                | Builds need                                                          |
 | -------------------- | ------------ | ----------------------------------------------------------- | -------------------------------------------------------------------- |
-| off (the default)    | Gradle: left to the build; Maven: off | Gradle: read only, when the build turns Gradle's cache on; Maven: off | nothing |
+| off (the default)    | Gradle: left to the build; Maven: off | off                                                         | nothing                                                              |
 | CI only              | on CI only   | read on CI; written on CI with an access key               | Gradle: `--build-cache` on the CI commands; Maven: `clean` on them   |
 | CI and local builds  | on           | read by every build; written on CI with an access key      | Gradle: `org.gradle.caching=true`; Maven: `clean` on the CI commands |
 
-Off is what a build gets from the Develocity onboarding: Build Scans only. A Gradle build uses no cache until it turns Gradle's cache on itself; then the Develocity plugin's defaults apply: the local cache, and reads from the remote cache, never writes. The Maven extension, which turns its caches on by default, gets both turned off. Every build of the organization takes the cache at once when the plugin turns it on, so a team starts with CI only and opens it to local builds once CI fills the remote cache.
+Off is what a build gets from the Develocity onboarding: Build Scans only. A Gradle build keeps whatever cache it sets up itself, and gets no Develocity remote cache from the plugin. The Maven extension, which turns its caches on by default, gets both turned off. Every build of the organization takes the cache at once when the plugin turns it on, so a team starts with CI only and opens it to local builds once CI fills the remote cache.
 
 A CI build writes to the remote cache only when `DEVELOCITY_ACCESS_KEY` is set and not empty: a fork's build, or a CI job without the secret, reads only instead of logging a refused store on every build.
 
@@ -18,7 +18,7 @@ Off:
 
 - Gradle: remove `configureBuildCache` and its call: the plugin leaves the build cache to the build.
 - Maven: in `configureBuildCache`, set the local and the remote cache `enabled` to `false`, and nothing else.
-- Both: remove `configureBuildCache` and its call from `DevelocityConventions`, and in the Maven listener, after `configureDevelocity`, turn the extension's two caches off: `develocity.getBuildCache().getLocal().setEnabled(false);` and `develocity.getBuildCache().getRemote().setEnabled(false);`.
+- Both: remove `configureBuildCache` and its call from `DevelocityConventions`. The Gradle adapter registers the Develocity remote cache when it is created: in the Gradle plugin, after `configureDevelocity`, turn it off with `settings.getBuildCache().getRemote().setEnabled(false);`. In the Maven listener, after `configureDevelocity`, turn the extension's two caches off: `develocity.getBuildCache().getLocal().setEnabled(false);` and `develocity.getBuildCache().getRemote().setEnabled(false);`.
 
 With a cache, in `configureBuildCache`, with `ci` = `isCi()` and `accessKey` = `DEVELOCITY_ACCESS_KEY` is set and not empty:
 
@@ -66,7 +66,7 @@ Gradle, with `--build-cache` on every command (it stands for `org.gradle.caching
 
 | Build cache         | Local                                                   | CI without a key | CI                                    |
 | ------------------- | ------------------------------------------------------- | ---------------- | ------------------------------------- |
-| off                 | `pull-only`: the Develocity plugin's default, never written | `pull-only` | `pull-only` |
+| off                 | no `Using remote Develocity build cache` line           | the same         | the same                              |
 | CI only             | no `Using remote Develocity build cache` line           | `pull-only`      | the line without `pull-only`          |
 | CI and local builds | `Using remote Develocity build cache … (pull-only, …)` | `pull-only`      | the line without `pull-only`          |
 

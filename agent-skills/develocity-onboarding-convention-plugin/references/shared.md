@@ -67,7 +67,7 @@ Keep the rest: Build Scans upload in the background except on CI.
 ## Example builds
 
 - `examples/gradle/settings.gradle.kts`: `id("<group ID>.<plugin name>") version "1.+"`, with `mavenLocal()` first in `pluginManagement.repositories`. Add `gradle.properties` with `org.gradle.caching=true` only for the build cache on CI and local builds (`references/gradle.md`), and `src/main/java/example/Example.java` (`package example; public class Example {}`), so the build has a cacheable task.
-- `examples/maven/.mvn/extensions.xml`: `<groupId><group ID></groupId>`, `<artifactId><artifact ID>-maven-extension</artifactId>`, `<version>(,2.0.0)</version>`. `examples/maven/pom.xml`: `<groupId><group ID>.example</groupId>`, `<artifactId>example-build</artifactId>`, `<name><Organization> Develocity convention extension example</name>`, and add the same `Example.java` under `src/main/java/example/`.
+- `examples/maven/.mvn/extensions.xml`: `<groupId><group ID></groupId>`, `<artifactId><artifact ID>-maven-extension</artifactId>`, `<version>(,2.0.0)</version>`. `examples/maven/pom.xml`: `<groupId><group ID>.example</groupId>`, `<artifactId>example-build</artifactId>`, `<name><Organization> Develocity convention extension example</name>`, and add the same `Example.java` under `src/main/java/example/`, and `<maven.compiler.release>8</maven.compiler.release>` to the `pom.xml` properties.
 
 ## Verify
 
@@ -79,11 +79,11 @@ Then run each example as `references/gradle.md` and `references/maven.md` show, 
 
 ```bash
 cd examples/gradle
-env -u <CI_VAR> <item variables> ./gradlew build --rerun-tasks -Dmaven.repo.local=<scratch dir>/m2 <item system properties>
-<CI_VAR>=true <item variables> ./gradlew build --rerun-tasks -Dmaven.repo.local=<scratch dir>/m2 <item system properties>
+env -u <CI_VAR> <item variables> ./gradlew build --rerun-tasks --no-build-cache -Dmaven.repo.local=<scratch dir>/m2 <item system properties>
+<CI_VAR>=true <item variables> ./gradlew build --rerun-tasks --no-build-cache -Dmaven.repo.local=<scratch dir>/m2 <item system properties>
 cd ../maven
-env -u <CI_VAR> <item variables> ./mvnw -B clean verify -Dmaven.repo.local=<scratch dir>/m2 <item system properties>
-<CI_VAR>=true <item variables> ./mvnw -B clean verify -Dmaven.repo.local=<scratch dir>/m2 <item system properties>
+env -u <CI_VAR> <item variables> ./mvnw -B clean verify -Dmaven.repo.local=<scratch dir>/m2 -Ddevelocity.cache.local.enabled=false -Ddevelocity.cache.remote.enabled=false <item system properties>
+<CI_VAR>=true <item variables> ./mvnw -B clean verify -Dmaven.repo.local=<scratch dir>/m2 -Ddevelocity.cache.local.enabled=false -Ddevelocity.cache.remote.enabled=false <item system properties>
 ```
 
 Expect what `references/gradle.md` and `references/maven.md` describe for their example.

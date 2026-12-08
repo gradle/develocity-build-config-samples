@@ -84,8 +84,8 @@ Keep the rest: Build Scans upload in the background except on CI. When the user 
 ```bash
 ./gradlew build publishToMavenLocal -Dmaven.repo.local=<scratch dir>/m2
 cd examples/gradle
-env -u <CI_VAR> <item variables> ./gradlew build --rerun-tasks -Dmaven.repo.local=<scratch dir>/m2 <item system properties>
-<CI_VAR>=true <item variables> ./gradlew build --rerun-tasks -Dmaven.repo.local=<scratch dir>/m2 <item system properties>
+env -u <CI_VAR> <item variables> ./gradlew build --rerun-tasks --no-build-cache -Dmaven.repo.local=<scratch dir>/m2 <item system properties>
+<CI_VAR>=true <item variables> ./gradlew build --rerun-tasks --no-build-cache -Dmaven.repo.local=<scratch dir>/m2 <item system properties>
 ```
 
 `mavenLocal()` and `publishToMavenLocal` both honor `-Dmaven.repo.local`. Expect the Build Scan lines of SKILL.md step 7 in both runs, then run the checks of `references/build-cache.md`.
