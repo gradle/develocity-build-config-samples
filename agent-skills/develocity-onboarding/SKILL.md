@@ -64,7 +64,8 @@ Look for Develocity, Gradle Enterprise or other build infrastructure the build a
 - **Already onboarded**: an existing `develocity` block or `.mvn/develocity.xml`. Report what is
   configured and stop rather than opening a PR. Mention the usual next steps: the
   `develocity-onboarding-build-cache` skill when the build does not use the Develocity build cache
-  yet, and for Gradle and Maven the `develocity-predictive-test-selection` skill.
+  yet, and for Gradle and Maven the `develocity-onboarding-predictive-test-selection`
+  skill.
 - **Gradle Enterprise**: `com.gradle.enterprise`, `com.gradle.build-scan`,
   `gradle-enterprise-maven-extension`, `.mvn/gradle-enterprise.xml` or `sbt-gradle-enterprise`. This is
   a migration: follow `references/gradle-enterprise-migration.md`.

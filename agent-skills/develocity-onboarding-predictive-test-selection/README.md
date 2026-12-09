@@ -1,4 +1,4 @@
-# develocity-predictive-test-selection
+# develocity-onboarding-predictive-test-selection
 
 An agent skill, in the [Agent Skills](https://agentskills.io) format, that gets a Gradle or Maven
 repository already onboarded to Develocity ready for
@@ -16,17 +16,17 @@ From a clone of this repository, symlink it. The link follows the checkout, so p
 skill:
 
 ```bash
-ln -s "$(git rev-parse --show-toplevel)/agent-skills/develocity-predictive-test-selection" \
-  ~/.claude/skills/develocity-predictive-test-selection
+ln -s "$(git rev-parse --show-toplevel)/agent-skills/develocity-onboarding-predictive-test-selection" \
+  ~/.claude/skills/develocity-onboarding-predictive-test-selection
 ```
 
 Without cloning, download just the skill directory. Run it again to update:
 
 ```bash
-mkdir -p ~/.claude/skills && rm -rf ~/.claude/skills/develocity-predictive-test-selection && \
+mkdir -p ~/.claude/skills && rm -rf ~/.claude/skills/develocity-onboarding-predictive-test-selection && \
   curl -sL https://codeload.github.com/gradle/develocity-build-config-samples/tar.gz/main \
   | tar -xz -C ~/.claude/skills --strip-components=2 \
-    develocity-build-config-samples-main/agent-skills/develocity-predictive-test-selection
+    develocity-build-config-samples-main/agent-skills/develocity-onboarding-predictive-test-selection
 ```
 
 ## Use
@@ -44,7 +44,7 @@ Turn on Predictive Test Selection for this repository
 ```
 
 That runs **enforce**. Agents with slash commands can also call it by name, e.g.
-`/develocity-predictive-test-selection` in Claude Code.
+`/develocity-onboarding-predictive-test-selection` in Claude Code.
 
 | Input | Default |
 | --- | --- |

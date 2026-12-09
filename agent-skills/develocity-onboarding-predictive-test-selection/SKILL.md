@@ -1,5 +1,5 @@
 ---
-name: develocity-predictive-test-selection
+name: develocity-onboarding-predictive-test-selection
 description: Turns on Develocity Predictive Test Selection (PTS) for a Gradle or Maven repository that is already onboarded to Develocity. In simulate mode it inventories the test tasks and goals, sorts them into tests the build controls and tests against external infrastructure, fixes what keeps PTS from running on them, asks the server and reads the PTS Simulator's results, and reports how much PTS will do for each task. In enforce mode it opens a pull request that enables PTS for local builds and pull request builds, on unit tests and integration tests the build controls, and records which tests always run. Use when asked to set up, evaluate, simulate, check readiness for, or enable Predictive Test Selection or PTS.
 license: Apache-2.0
 compatibility: Needs git, bash, curl, network access, Java, and the repository's own Gradle or Maven build. jq turns the Simulator's numbers into a line per task; without it they are read by hand. The GitHub CLI (gh) is optional; it is only used for GitHub repositories.
