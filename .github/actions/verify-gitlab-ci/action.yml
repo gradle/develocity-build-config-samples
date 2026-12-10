@@ -29,10 +29,12 @@ runs:
       uses: ./.github/actions/develocity-access-token
       with:
         develocity-host: ${{ inputs.develocity-host }}
+        exchange: true
     - name: Run the GitLab CI/CD job
       working-directory: ${{ inputs.directory }}
       env:
         OIDC_ACCESS_KEY: ${{ steps.develocity-oidc.outputs.access-key }}
+        TOKEN_ACCESS_KEY: ${{ steps.develocity-oidc.outputs.token-access-key }}
         DEVELOCITY_HOST: ${{ inputs.develocity-host }}
         EDGE_HOST: ${{ inputs.edge-host }}
         PRIVILEGED: ${{ inputs.privileged }}
@@ -42,8 +44,9 @@ runs:
         TARGET_BRANCH: ${{ github.base_ref }}
         DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
       run: |
-        # Stands in for the access key a project holds: a short-lived token exchanged at the Edge. The Gradle and Maven
-        # samples read it from the DEVELOCITY_ACCESS_KEY entry for the server, the npm and Docker ones from AC_ACCESS_KEY.
+        # Short-lived tokens stand in for the access key a project holds. The Gradle and Maven samples read theirs from
+        # the DEVELOCITY_ACCESS_KEY entry for the server, which the Develocity template also exchanges for Build Scans, so
+        # it is one the server issued. The npm and Docker samples read AC_ACCESS_KEY, here one the Edge issued.
         edge_token=$(curl -sSf --retry 3 -X POST -H "Authorization: Bearer ${OIDC_ACCESS_KEY#*=}" \
           "https://${EDGE_HOST}/api/auth/token?expiresInHours=2")
         echo "::add-mask::$edge_token"
@@ -59,7 +62,7 @@ runs:
           --variable "DV_SERVER=https://$DEVELOCITY_HOST"
           --variable "AC_EDGE_HOST=$EDGE_HOST"
           --variable "AC_ACCESS_KEY=$edge_token"
-          --variable "DEVELOCITY_ACCESS_KEY=$DEVELOCITY_HOST=$edge_token"
+          --variable "DEVELOCITY_ACCESS_KEY=$TOKEN_ACCESS_KEY"
         )
         if [ -n "$TARGET_BRANCH" ]; then args+=(--variable "CI_MERGE_REQUEST_TARGET_BRANCH_NAME=$TARGET_BRANCH"); fi
         if [ "$PRIVILEGED" = "true" ]; then args+=(--privileged); fi
