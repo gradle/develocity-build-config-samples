@@ -1,0 +1,61 @@
+name: Verify Artifact Cache npm Sample
+
+permissions:
+  contents: read
+  id-token: write
+
+on:
+  push:
+    branches: [ main ]
+    paths: [ 'artifact-cache-npm/**', '.github/workflows/**', '.github/actions/**' ]
+  pull_request:
+    branches: [ main ]
+    paths: [ 'artifact-cache-npm/**', '.github/workflows/**', '.github/actions/**' ]
+  workflow_dispatch:
+
+jobs:
+  github-actions:
+    name: Verification with GitHub Actions
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: artifact-cache-npm
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Verify README snippet
+        uses: ./.github/actions/verify-readme-snippet
+        with:
+          readme: artifact-cache-npm/README.md
+          workflow: .github/workflows/artifact-cache-npm-verification.yml
+          placeholders: |
+            https://edge.example.com=https://usw2-edge.solutions-team.gradle.com
+            https://develocity.example.com=https://solutions.develocity.cloud
+      # The steps below are the README snippet, which the 'Verify README snippet' step keeps in sync
+      - name: Set up Develocity Artifact Cache
+        uses: gradle/develocity-artifact-cache-github-action@c05b80035f5701ba9526c9dd66cf84b7e9d85200 # v1.3.0
+        with:
+          develocity-edge-url: https://usw2-edge.solutions-team.gradle.com
+          develocity-auth: workload-identity
+          develocity-oidc-audience: https://solutions.develocity.cloud
+      - name: Build with npm
+        run: npm ci && npm run build
+      - name: Verify the Artifact Cache restored
+        run: |
+          # The action never fails the build, so check the restore metrics it had the CLI write. The store runs in the
+          # action's post step, after the job's last step.
+          jq -e '.errorMessage == null and .failedImagesCount == 0
+            and (.artifactCacheMetrics.failedArtifactsCount // 0) == 0
+            and (.setupCacheMetrics.failedArtifactsCount // 0) == 0' "$RUNNER_TEMP"/develocity-artifact-cache-*/restore-metrics.json
+
+  gitlab:
+    name: Verification with GitLab CI/CD
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Run the .gitlab-ci.yml build job
+        uses: ./.github/actions/verify-gitlab-ci
+        with:
+          directory: artifact-cache-npm
+          stored-content: Storing npm home content

@@ -1,0 +1,44 @@
+# Develocity Artifact Cache and Setup Cache for a Gradle build on GitLab CI/CD.
+# Add a masked CI/CD variable AC_ACCESS_KEY holding a Develocity access key with the permission to read and write Build
+# Cache data.
+# Builds publish Build Scans with their own credential, DEVELOCITY_ACCESS_KEY, in <develocity-host>=<key> form.
+
+default:
+  image: eclipse-temurin:21-jdk # the Artifact Cache CLI needs Java 21 or later
+
+variables:
+  DV_SERVER: "https://develocity.example.com" # adjust to your Develocity server
+  AC_CLI_VERSION: "1.11.0" # 1.11.0 or later names the cache images on GitLab CI/CD
+  AC_EDGE_HOST: "edge.example.com" # adjust to your Develocity Edge
+  AC_EDGE_URL: "https://${AC_EDGE_HOST}"
+  AC_JAR: "${CI_PROJECT_DIR}/develocity-artifact-cache-cli.jar"
+
+include:
+  - remote: 'https://raw.githubusercontent.com/gradle/develocity-gitlab-templates/refs/heads/main/develocity-gradle.yml'
+    inputs:
+      url: ${DV_SERVER}
+      copyInitScriptToGradleUserHome: 'true'
+
+# Defined in both before_script and after_script, as they run in separate shells
+.artifact-cache: &artifact-cache
+  - |
+    artifact_cache() {
+      # --dv-edge needs an access key entry for the Edge host
+      DEVELOCITY_ACCESS_KEY="${AC_EDGE_HOST}=${AC_ACCESS_KEY}" java -jar "$AC_JAR" "$@" --dv-edge="$AC_EDGE_URL"
+    }
+
+build:
+  before_script:
+    - !reference [ .injectDevelocityForGradle ]
+    - >
+      curl --fail --silent --show-error --location --retry 3
+      --header "Authorization: Bearer ${AC_ACCESS_KEY}"
+      --output "$AC_JAR"
+      "${AC_EDGE_URL}/edge/assets/artifact-cache-cli/${AC_CLI_VERSION}"
+    - *artifact-cache
+    - artifact_cache restore
+  script:
+    - ./gradlew build
+  after_script:
+    - *artifact-cache
+    - artifact_cache store

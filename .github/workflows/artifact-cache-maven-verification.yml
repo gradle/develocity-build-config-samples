@@ -1,4 +1,4 @@
-name: Verify Artifact Cache GitHub Actions Maven Sample
+name: Verify Artifact Cache Maven Sample
 
 permissions:
   contents: read
@@ -7,27 +7,27 @@ permissions:
 on:
   push:
     branches: [ main ]
-    paths: [ 'artifact-cache-github-actions-maven/**', '.github/workflows/**', '.github/actions/**' ]
+    paths: [ 'artifact-cache-maven/**', '.github/workflows/**', '.github/actions/**' ]
   pull_request:
     branches: [ main ]
-    paths: [ 'artifact-cache-github-actions-maven/**', '.github/workflows/**', '.github/actions/**' ]
+    paths: [ 'artifact-cache-maven/**', '.github/workflows/**', '.github/actions/**' ]
   workflow_dispatch:
 
 jobs:
-  verification:
-    name: Verification
+  github-actions:
+    name: Verification with GitHub Actions
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: artifact-cache-github-actions-maven
+        working-directory: artifact-cache-maven
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Verify README snippet
         uses: ./.github/actions/verify-readme-snippet
         with:
-          readme: artifact-cache-github-actions-maven/README.md
-          workflow: .github/workflows/artifact-cache-github-actions-maven-verification.yml
+          readme: artifact-cache-maven/README.md
+          workflow: .github/workflows/artifact-cache-maven-verification.yml
           placeholders: |
             https://edge.example.com=https://usw2-edge.solutions-team.gradle.com
             https://develocity.example.com=https://solutions.develocity.cloud
@@ -45,21 +45,34 @@ jobs:
           java-version: '21'
           distribution: 'temurin' # no cache input: the Artifact Cache replaces it
       - name: Set up Develocity Artifact Cache
-        uses: gradle/develocity-artifact-cache-github-action@0366b879b8a1dce1303e672064645c5cc228e0b9 # v1.2.0
+        uses: gradle/develocity-artifact-cache-github-action@c05b80035f5701ba9526c9dd66cf84b7e9d85200 # v1.3.0
         with:
           develocity-edge-url: https://usw2-edge.solutions-team.gradle.com
           develocity-auth: workload-identity
           develocity-oidc-audience: https://solutions.develocity.cloud
-          # Auto-generated image names omit the repository, so they collide across repositories on the same Edge
-          image-names: |
-            ${{ github.repository }}~${{ github.workflow }}~${{ github.job }}~${{ github.ref }}~${{ runner.os }}~${{ runner.arch }}
-            ${{ github.repository }}~${{ github.workflow }}~${{ github.job }}~refs/heads/${{ github.base_ref || github.event.repository.default_branch }}~${{ runner.os }}~${{ runner.arch }}
       - name: Build with Maven
         run: ./mvnw verify -B
         env:
           DEVELOCITY_ACCESS_KEY: ${{ steps.develocity-oidc.outputs.token-access-key }}
       - name: Verify the Artifact Cache restored
         run: |
-          # The action never fails the build, so check that the CLI ran its restore: it writes the restore metrics
-          # that the Build Scan picks up. The store runs in the action's post step, after this job's last step.
-          cat ~/.m2/.develocity/artifact-cache/restore/metrics.properties
+          # The action never fails the build, so check the restore metrics it had the CLI write. The store runs in the
+          # action's post step, after the job's last step.
+          jq -e '.errorMessage == null and .failedImagesCount == 0
+            and (.artifactCacheMetrics.failedArtifactsCount // 0) == 0
+            and (.setupCacheMetrics.failedArtifactsCount // 0) == 0' "$RUNNER_TEMP"/develocity-artifact-cache-*/restore-metrics.json
+
+  gitlab:
+    name: Verification with GitLab CI/CD
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Configure Develocity Solutions instance
+        working-directory: artifact-cache-maven
+        run: sed -i 's/develocity.example.com/solutions.develocity.cloud/' .mvn/develocity.xml
+      - name: Run the .gitlab-ci.yml build job
+        uses: ./.github/actions/verify-gitlab-ci
+        with:
+          directory: artifact-cache-maven
+          stored-content: Storing Maven repository content

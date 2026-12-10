@@ -28,9 +28,9 @@
   "customManagers": [
     {
       "customType": "regex",
-      "fileMatch": ["artifact-cache-cli/artifact-cache\\.sh"],
+      "fileMatch": ["artifact-cache-[^/]+/\\.gitlab-ci\\.yml"],
       "matchStrings": [
-        "\\ncli_version=(?<currentValue>\\d+\\.\\d+(\\.\\d+)?)"
+        "AC_CLI_VERSION: \"(?<currentValue>\\d+\\.\\d+(\\.\\d+)?)\""
       ],
       "depNameTemplate": "develocity-artifact-cache-cli",
       "datasourceTemplate": "custom.develocity",

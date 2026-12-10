@@ -1,0 +1,11 @@
+{
+  "name": "artifact-cache-npm-sample",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "node index.js"
+  },
+  "dependencies": {
+    "lodash": "4.18.1"
+  }
+}

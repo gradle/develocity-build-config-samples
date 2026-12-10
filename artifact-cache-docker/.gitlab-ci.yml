@@ -1,0 +1,41 @@
+# Develocity Artifact Cache for a job that uses Docker images on GitLab CI/CD.
+# Add a masked CI/CD variable AC_ACCESS_KEY holding a Develocity access key with the permission to read and write Build
+# Cache data.
+
+default:
+  image: docker:29-cli
+  services:
+    - docker:29-dind # Docker Engine 25 or later
+
+variables:
+  DOCKER_HOST: tcp://docker:2375
+  DOCKER_TLS_CERTDIR: ""
+  AC_CLI_VERSION: "1.11.0" # 1.11.0 or later names the cache images on GitLab CI/CD
+  AC_EDGE_HOST: "edge.example.com" # adjust to your Develocity Edge
+  AC_EDGE_URL: "https://${AC_EDGE_HOST}"
+  AC_JAR: "${CI_PROJECT_DIR}/develocity-artifact-cache-cli.jar"
+
+# Defined in both before_script and after_script, as they run in separate shells
+.artifact-cache: &artifact-cache
+  - |
+    artifact_cache() {
+      # --dv-edge needs an access key entry for the Edge host
+      DEVELOCITY_ACCESS_KEY="${AC_EDGE_HOST}=${AC_ACCESS_KEY}" java -jar "$AC_JAR" "$@" --dv-edge="$AC_EDGE_URL"
+    }
+
+build:
+  before_script:
+    - apk add --no-cache curl openjdk21-jre-headless # the Artifact Cache CLI needs Java 21 or later
+    - >
+      curl --fail --silent --show-error --location --retry 3
+      --header "Authorization: Bearer ${AC_ACCESS_KEY}"
+      --output "$AC_JAR"
+      "${AC_EDGE_URL}/edge/assets/artifact-cache-cli/${AC_CLI_VERSION}"
+    - *artifact-cache
+    - artifact_cache restore
+  script:
+    - docker build --tag artifact-cache-docker-sample .
+    - docker run --rm artifact-cache-docker-sample
+  after_script:
+    - *artifact-cache
+    - artifact_cache store

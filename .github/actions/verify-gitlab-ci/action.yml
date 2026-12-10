@@ -1,0 +1,78 @@
+name: Verify GitLab CI/CD sample
+description: "Runs the build job of a sample's .gitlab-ci.yml with gitlab-ci-local, as a GitLab CI/CD job would run, and fails unless the Artifact Cache CLI restored and stored without failures"
+
+inputs:
+  directory:
+    description: "The sample directory holding .gitlab-ci.yml"
+    required: true
+  stored-content:
+    description: "A line the CLI logs when it stores the sample's content, such as 'Storing Gradle home content'"
+    required: true
+  privileged:
+    description: "Whether the job's containers run privileged, as Docker-in-Docker requires"
+    default: "false"
+    required: false
+  develocity-host:
+    description: "The Develocity server host"
+    default: "solutions.develocity.cloud"
+    required: false
+  edge-host:
+    description: "The Develocity Edge host"
+    default: "usw2-edge.solutions-team.gradle.com"
+    required: false
+
+runs:
+  using: "composite"
+  steps:
+    - name: Get Develocity access token
+      id: develocity-oidc
+      uses: ./.github/actions/develocity-access-token
+      with:
+        develocity-host: ${{ inputs.develocity-host }}
+    - name: Run the GitLab CI/CD job
+      working-directory: ${{ inputs.directory }}
+      env:
+        OIDC_ACCESS_KEY: ${{ steps.develocity-oidc.outputs.access-key }}
+        DEVELOCITY_HOST: ${{ inputs.develocity-host }}
+        EDGE_HOST: ${{ inputs.edge-host }}
+        PRIVILEGED: ${{ inputs.privileged }}
+        STORED_CONTENT: ${{ inputs.stored-content }}
+        PROJECT_SLUG: ${{ github.repository_owner }}-${{ github.event.repository.name }}-${{ inputs.directory }}
+        BRANCH: ${{ github.head_ref || github.ref_name }}
+        TARGET_BRANCH: ${{ github.base_ref }}
+        DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      run: |
+        # A CI provider without OIDC holds an access key in AC_ACCESS_KEY, here a short-lived token exchanged at the Edge
+        edge_token=$(curl -sSf --retry 3 -X POST -H "Authorization: Bearer ${OIDC_ACCESS_KEY#*=}" \
+          "https://${EDGE_HOST}/api/auth/token?expiresInHours=2")
+        echo "::add-mask::$edge_token"
+
+        # gitlab-ci-local sets GITLAB_CI=false and no runner architecture, and the CLI names images only on GitLab CI/CD.
+        # The project slug includes the sample, since every sample runs from this one repository.
+        args=(
+          --variable GITLAB_CI=true
+          --variable CI_RUNNER_EXECUTABLE_ARCH=linux/amd64
+          --variable "CI_PROJECT_PATH_SLUG=$PROJECT_SLUG"
+          --variable "CI_COMMIT_REF_NAME=$BRANCH"
+          --variable "CI_DEFAULT_BRANCH=$DEFAULT_BRANCH"
+          --variable "DV_SERVER=https://$DEVELOCITY_HOST"
+          --variable "AC_EDGE_HOST=$EDGE_HOST"
+          --variable "AC_ACCESS_KEY=$edge_token"
+          --variable "DEVELOCITY_ACCESS_KEY=$OIDC_ACCESS_KEY"
+        )
+        if [ -n "$TARGET_BRANCH" ]; then args+=(--variable "CI_MERGE_REQUEST_TARGET_BRANCH_NAME=$TARGET_BRANCH"); fi
+        if [ "$PRIVILEGED" = "true" ]; then args+=(--privileged); fi
+        log="$RUNNER_TEMP/gitlab-ci-$(basename "$PWD").log"
+        npx --yes gitlab-ci-local@4.78.0 "${args[@]}" build 2>&1 | tee "$log"
+
+        # The store runs in after_script, whose failures never fail a GitLab CI/CD job, so check the CLI's output
+        fail() { echo "::error::$1" && exit 1; }
+        grep -q 'Restore completed' "$log" || fail "The CLI did not complete a restore"
+        grep -q 'Store completed' "$log" || fail "The CLI did not complete a store"
+        grep -q -- '- 1 image was successfully stored' "$log" || fail "The CLI did not store the image"
+        if grep -E '[1-9][0-9]* (images?|entry|entries) failed to be (restored|stored)' "$log"; then
+          fail "The CLI failed to restore or store content"
+        fi
+        grep -q -F "$PROJECT_SLUG" "$log" || fail "The CLI did not name the image after the GitLab CI/CD project"
+        grep -q -F "$STORED_CONTENT" "$log" || fail "The CLI did not log '$STORED_CONTENT'"
+      shell: bash
