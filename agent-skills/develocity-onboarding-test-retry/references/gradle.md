@@ -29,8 +29,9 @@ A JUnit `@RetryingTest`, `@Rerun` or a custom extension on specific tests is not
 Configure every `Test` task with `tasks.withType<Test>().configureEach`, once, in the first of these that applies:
 
 1. a convention plugin (in `build-logic`, `buildSrc` or another included build) applied by the projects with tests: the one that already configures their `Test` tasks, else the shared one they all apply. When they apply different convention plugins with no shared one, each of those that projects with tests apply. This follows the project's own pattern, and works with project isolation.
-2. without a convention plugin, the root build file, in `allprojects { }` (`subprojects { }` when the root project has no tests). Create it when there is none. A single block there reaches every project, whatever plugins they apply.
-3. without a convention plugin and with project isolation on (`org.gradle.unsafe.isolated-projects=true`), where `allprojects` is not allowed: `gradle.lifecycle.beforeProject { }` in the settings file, next to the `develocity` block (Gradle 8.8+).
+2. without a convention plugin, the settings file's `gradle.allprojects { tasks.withType<Test>().configureEach { } }` block, when it has one (Predictive Test Selection's configuration goes there): add the retry to that `configureEach` body, written as in the settings-file snippet below, rather than opening a second place.
+3. else, without project isolation, the root build file, in `allprojects { }` (`subprojects { }` when the root project has no tests). Create it when there is none. A single block there reaches every project, whatever plugins they apply.
+4. without a convention plugin and with project isolation on (`org.gradle.unsafe.isolated-projects=true`), where `allprojects` is not allowed: `gradle.lifecycle.beforeProject { }` in the settings file, next to the `develocity` block (Gradle 8.8+).
 
 In that place, add to an existing `tasks.withType<Test>().configureEach` or `allprojects`/`subprojects` block when there is one, rather than opening a new one.
 
@@ -60,7 +61,7 @@ tasks.withType<Test>().configureEach {
 }
 ```
 
-Kotlin, in the settings file, with project isolation:
+Kotlin, in the settings file, with project isolation (in an existing `gradle.allprojects` block, the same `tasks.withType<Test>().configureEach` body):
 
 ```kotlin
 gradle.lifecycle.beforeProject {

@@ -49,7 +49,7 @@ sh_test(
 )
 ```
 
-On Bazel 8+, `sh_test` comes from `rules_shell`: when the project depends on it, add `load("@rules_shell//shell:sh_test.bzl", "sh_test")` at the top of the `BUILD` file, unless it is there already; else write the test in the language of its existing tests instead.
+On Bazel 8+, `sh_test` comes from `rules_shell`: when `MODULE.bazel` declares `bazel_dep(name = "rules_shell")`, add `load("@rules_shell//shell:sh_test.bzl", "sh_test")` at the top of the `BUILD` file, unless it is there already; else, a transitive `rules_shell` included, which is not visible as `@rules_shell` under Bzlmod, write the test in the language of its existing tests instead.
 
 `temporary_flaky_test.sh`, executable:
 

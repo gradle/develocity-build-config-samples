@@ -56,7 +56,7 @@ In the parent POM every module inherits from (the root `pom.xml` in most builds)
 </profiles>
 ```
 
-On Windows, Maven upper-cases the names of `env.*` properties, so a `<CI_VAR>` with lowercase letters (Bamboo's `bamboo_resultsUrl`) never activates the profile there. When the CI agents run Windows, use the upper-case name (`env.BAMBOO_RESULTSURL`); when they run both, or their OS is unknown, add a second profile on the upper-case name, as for several CI variables below. A verify on macOS or Linux cannot catch it: say in the pull request that the Windows activation is not verified.
+On Windows, Maven upper-cases the names of `env.*` properties, so a `<CI_VAR>` with lowercase letters (Bamboo's `bamboo_resultsUrl`) never activates the profile there. When the CI agents run Windows, use the upper-case name (`env.BAMBOO_RESULTSURL`); when they run both, or their OS is unknown, add a second profile on the upper-case name, with its own id, `ci-test-retry-<provider>-windows`: Maven refuses two profiles with the same id. A verify on macOS or Linux cannot catch it: say in the pull request that the Windows activation is not verified.
 
 When fail on flaky tests is asked for, add to the same `<properties>`:
 
@@ -114,7 +114,7 @@ With the profile, check that the CI way only adds it to the active ones:
 env -u <CI_VAR> ./mvnw -B -q help:active-profiles -Doutput=/dev/stdout
 ```
 
-The two lists, per module, differ by `ci-test-retry` only. Profiles from the user's `settings.xml` (`source: external`) show up in both, which is expected.
+Per module, the CI list keeps every profile of the local list and adds the `ci-test-retry*` profiles, plus any other profile activated by `<CI_VAR>` (check its `<activation>`), such as `pts-off-on-<provider>` or a project `ci` profile. Any other difference is a failure. Profiles from the user's `settings.xml` (`source: external`) show up in both, which is expected.
 
 ```
 <CI_VAR>=true ./mvnw -B -pl <module> -am test -Dtest=TemporaryFlakyTest -Dsurefire.failIfNoSpecifiedTests=false -Ddevelocity.cache.local.enabled=false -Ddevelocity.cache.remote.enabled=false
