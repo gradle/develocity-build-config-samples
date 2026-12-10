@@ -100,6 +100,23 @@ tasks.test {
 
 Check that the task runs as many test classes as in the baseline.
 
+A TestNG task (`useTestNG()`) runs on the JUnit Platform through the TestNG engine, which needs TestNG 6.14.3 or newer. Without it, the task runs no test. Add it with the latest version, and carry TestNG groups over as tags, as the engine exposes each group as one:
+
+```kotlin
+dependencies {
+    testRuntimeOnly("org.junit.support:testng-engine:<version>")
+}
+
+tasks.test {
+    useJUnitPlatform {
+        includeTags("fast")      // was useTestNG { includeGroups("fast") }
+        excludeTags("broken")    // was excludeGroups("broken")
+    }
+}
+```
+
+Other `useTestNG { }` options (suites, listeners, parallel) have no tag equivalent: when a task uses them, skip it (skipped: TestNG options).
+
 ## TD configuration
 
 The `develocity.testDistribution` extension is available on every `Test` task once the `com.gradle.develocity` plugin is applied (settings file on Gradle 6+, root build file on Gradle 5). A convention plugin also needs `com.gradle:develocity-gradle-plugin` on its own classpath to compile against it.

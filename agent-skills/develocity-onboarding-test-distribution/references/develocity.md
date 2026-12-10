@@ -27,9 +27,9 @@ The test performance endpoints answer 503 until the Build Scan is processed, whi
 
 ## Find a build
 
-A verification build is found by its tag, unique to the run: call `/api/builds` with `query=tag:<tag>`, `reverse=true`, `maxBuilds=1` and `models=<gradle | maven>-attributes`.
+A verification build is found by its tag, unique to the build: call `/api/builds` with `query=tag:<tag>`, `reverse=true`, `maxBuilds=1` and `models=<gradle | maven>-attributes`.
 
-The build's `id` is the Build Scan ID. Its `models.<gradleAttributes | mavenAttributes>.model` has `hasFailed` and `buildDuration` (milliseconds). The build shows up once the Build Scan is processed: when the list is empty, wait 10 seconds and call again, up to 6 times, then say the build could not be found. Without `reverse=true`, the list starts from the oldest builds.
+The build's `id` is the Build Scan ID. Its `models.<gradleAttributes | mavenAttributes>.model` has `hasFailed` and `buildDuration` (milliseconds). The build shows up once the Build Scan is processed: when the list is empty, wait 30 seconds and call again, up to 12 times, then say the build could not be found (SKILL.md says what follows). Without `reverse=true`, the query waits for builds received after the call instead of listing the existing ones.
 
 ## Server version
 
@@ -47,6 +47,6 @@ Needs admin access: tell the user first. Call the API as shown above.
 
 1. List the agent pools: `GET /api/test-distribution/agent-pools`.
 2. Read the status of each: `GET /api/test-distribution/agent-pools/{poolId}/status`.
-3. Check that a pool has `connectedAgents > 0` and the capabilities the tasks require: the requirements input, plus the `jdk=<major>` requirement TD adds implicitly, with the Java major version the tests run on (e.g. a pool of `jdk=17` agents does not take Java 21 tests). A pool can also be restricted to some project groups: when it is, say that the project must belong to one. Tell the user if agents should be provisioned.
+3. Check that a pool has capacity, `maximumSize > 0` in the list, and the capabilities the tasks require: the requirements input, plus the `jdk=<major>` requirement TD adds implicitly, with the Java major version the tests run on (e.g. a pool of `jdk=17` agents does not take Java 21 tests). A pool can also be restricted to some project groups: when it is, say that the project must belong to one. A pool with capacity and `connectedAgents` 0 in its status has scaled to zero, or its agents are down: it serves the tasks, and starts agents on demand when it scales. Tell the user if agents should be provisioned.
 
 If access is rejected, skip the check and say so.

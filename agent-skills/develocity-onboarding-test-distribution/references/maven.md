@@ -65,6 +65,8 @@ JUnit 4 tests also need `org.junit.vintage:junit-vintage-engine` as a test depen
 
 Surefire's and Failsafe's `groups` and `excludedGroups`, which name JUnit 4 categories, keep working: the Vintage engine exposes each category as a tag named after its fully qualified class name. Check that the goal runs as many test classes as in the baseline.
 
+TestNG tests run on the JUnit Platform through the TestNG engine, which needs TestNG 6.14.3 or newer: add `org.junit.support:testng-engine` as a test dependency, with the latest version. Without it, the goal runs no test. `groups` and `excludedGroups` keep working, as the engine exposes each TestNG group as a tag. A goal configured with `suiteXmlFiles`, or TestNG `properties` such as listeners or parallel settings, has no equivalent: skip it (skipped: TestNG options).
+
 ## TD configuration
 
 In the `configuration` of `maven-surefire-plugin` or `maven-failsafe-plugin` (same block), or of a single `execution` when only that one is selected.
