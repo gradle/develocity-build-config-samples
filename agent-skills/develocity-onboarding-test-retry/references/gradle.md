@@ -15,7 +15,7 @@ Tested frameworks: JUnit 4, JUnit 5, Spock 2, TestNG 7. Anything on the JUnit Pl
 
 ## Existing retry mechanisms
 
-A build tool with any of these is already configured: report it and change nothing (SKILL.md step 3).
+A build with any of these is already configured: report it and change nothing (SKILL.md step 3).
 
 - `develocity.testRetry { }` on test tasks, or `testRetry { }` in a Groovy build: report its `maxRetries` (and the condition around it, e.g. `isCI ? 1 : 0`) and `failOnPassedAfterRetry`.
 - The `org.gradle.test-retry` plugin and its `retry { }` blocks. It retries local builds too, and conflicts with the Develocity retry, which `systemProp.develocity.testretry.enabled=false` in `gradle.properties` usually turns off.

@@ -31,7 +31,7 @@ retries: {
 
 ## Existing retry mechanisms
 
-A build tool with any of these is already configured: report it and change nothing (SKILL.md step 3).
+A build with any of these is already configured: report it and change nothing (SKILL.md step 3).
 
 - `jest.retryTimes(...)` in a setup file, or in every test file.
 - `retries` in a Mocha config, or `--retries` in the test script.
@@ -68,7 +68,7 @@ In a JavaScript config (`.mocharc.js`, `.mocharc.cjs`):
 retries: process.env['<CI_VAR>'] !== undefined ? 2 : 0,
 ```
 
-A JSON or YAML config cannot read the environment: pass `--retries 2` where CI runs the tests, e.g. `npm test -- --retries 2` in the pipeline, rather than converting the config. CI is then the pipeline itself, not `<CI_VAR>`: say so in the pull request. Verify the CI case with the same flag: `npx mocha --retries 2 <file>`.
+A JSON or YAML config cannot read the environment: pass `--retries 2` where CI runs the tests, e.g. `npm test -- --retries 2` in the pipeline, rather than converting the config. CI is then the pipeline itself, not `<CI_VAR>`: say so in the pull request. Verify the CI case with the same flag: `npx mocha --retries 2 --grep 'temporary flaky test' <file>`.
 
 ### Cypress
 
@@ -107,7 +107,7 @@ Run the test file with the agent, as CI does:
 env -u <CI_VAR> NODE_OPTIONS="$NODE_OPTIONS -r @gradle-tech/develocity-agent/preload" npx jest <path to the temporary test>
 ```
 
-(`npx mocha <file>`, `npx cypress run --spec <file>` for the others.)
+(`npx mocha --grep 'temporary flaky test' <file>`, `npx cypress run --spec <file>` for the others. With a `spec` in `.mocharc`, Mocha runs the given file next to the whole suite: `--grep` keeps the exit code about the temporary test.)
 
 Append to `NODE_OPTIONS`, never replace it: when the project's test script sets options (e.g. `--experimental-vm-modules` in native ES modules), add them too, or run the test through that script (`npm test -- <path>`).
 

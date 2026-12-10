@@ -58,7 +58,7 @@ Tell the user which build tools were found, where, and by which marker. Unless n
 
 ## 2. Check the requirements
 
-For each build tool, inspect the code and skip the build tool, saying why, if any of these is true:
+For each build, inspect the code and skip the build, saying why, if any of these is true:
 
 - It is not connected to Develocity (see `references/<tool>.md`). Point to the `develocity-onboarding` skill, or for Python to the agent's documentation: https://docs.develocity.ai/python/current/python-agent/
 - It uses the Gradle Enterprise plugin or extension instead of Develocity. Say that it must be migrated to the Develocity plugin or extension first.
@@ -121,7 +121,7 @@ Before editing a tracked file only for the test (e.g. a Bazel `BUILD` file), che
 Install the dependencies first, as CI does (`npm ci`, a virtual environment with the test requirements, ...).
 The builds publish Build Scans with the access key the developer already has. Every tool but Bazel reads `DEVELOCITY_ACCESS_KEY`. Gradle also reads `~/.gradle/develocity/keys.properties`, Maven `~/.m2/.develocity/keys.properties`, and sbt `~/.sbt/1.0/.develocity/keys.properties`, where `develocityProvisionAccessKey` stores it. npm and Python read a keys file only when their Develocity configuration names one, e.g. `fromPropertiesFile(inGradleUserHome())`. Bazel reads the developer's git-ignored `develocity.bazelrc`. Check the presence of a key only, never its value: `[ -n "${DEVELOCITY_ACCESS_KEY:+set}" ]`, `grep -qs '^<server host>=' <keys file>`. When none holds a key for the server, ask the user to set one, never for its value, and never copy a key from one of these files into another tool's environment; non-interactive, verify from the console only and say so in the pull request. Never write a key to a file, and never show output that could hold one.
 
-Run the tests of that module, as shown in `references/<tool>.md`. The temporary tests clean up after themselves, so no command removes anything between runs. When the CI run passes without a retry, an interrupted run left a marker behind: delete that one file and run again.
+Run the tests of that module, as shown in `references/<tool>.md`. The temporary tests clean up after themselves, so no command removes anything between runs. When the CI run passes without a retry, a previous run left its marker behind: delete that one file and run again.
 
 Running the CI way on a developer machine must neither store in the shared remote build cache, which often stores whenever the CI variable is set, nor take test results from a cache, which would prove nothing. Turn the build cache off for every CI-way run, the final one included: `--no-build-cache` for Gradle, `-Ddevelocity.cache.local.enabled=false -Ddevelocity.cache.remote.enabled=false` for Maven, and for sbt the session setting in `references/sbt.md`. npm, Python and Bazel's `test-retry` config read and store nothing.
 
@@ -134,15 +134,15 @@ When fail on flaky tests is on, both runs fail: tell them apart with the lines g
 
 The evidence is local: the test report and the console, as `references/<tool>.md` shows, plus the same test passing with `<CI_VAR>` and failing without it. No Develocity API call is needed. The Build Scan link of the CI run goes in the pull request, so the reviewer can see the test as FLAKY in Develocity; when no Build Scan was published (no access key), say so.
 
-When a run does not behave as expected, fix the configuration and run again. When the build tool is not available locally, use the project's wrapper, or a launcher that installs nothing in the project (`npx --yes @bazel/bazelisk`, which honours `.bazelversion`); when none works, say so in the pull request instead of claiming it was checked.
+When a run does not behave as expected, fix the configuration and run again. A failure the change did not cause is not fixed: a test that fails the same way without the change (run it in a `git worktree add <scratch dir>/base HEAD`, then remove that worktree), an environment problem (a missing service, a port in use, a network error), or, with fail on flaky tests on, an existing flaky test now failing the build, which is the feature working. Name the test and why, tell the user, and list it in the pull request. When the build tool is not available locally, use the project's wrapper, or a launcher that installs nothing in the project (`npx --yes @bazel/bazelisk`, which honours `.bazelversion`); when none works, say so in the pull request instead of claiming it was checked.
 
 Then, before moving to the next build tool, delete the files you created (the temporary test, and its build outputs when they are not git-ignored), each by its path inside the repository, never with a wildcard or a recursive delete, and restore the tracked files you edited only for the test (e.g. a Bazel `BUILD` file) to the content they had before: with `git checkout -- <path>` when it had no uncommitted change, else from its copy in the scratch directory. Then check `git status`: only configuration files are left to commit, and the user's own changes are untouched.
 
-Finally, run the build's usual test command once the CI way and once the local way, so that the tests really run and nothing is stored in the remote cache: both pass. E.g. `./gradlew check --rerun-tasks --no-build-cache`, `./mvnw verify -Ddevelocity.cache.local.enabled=false -Ddevelocity.cache.remote.enabled=false`, `bazel test --nocache_test_results //...`, and for sbt `test` after the session setting of `references/sbt.md`. Up-to-date or cached results prove nothing.
+Finally, run the build's usual test command once the CI way and once the local way, so that the tests really run and nothing is stored in the remote cache: both pass, but for failures the change did not cause, as above. E.g. `./gradlew check --rerun-tasks --no-build-cache`, `./mvnw verify -Ddevelocity.cache.local.enabled=false -Ddevelocity.cache.remote.enabled=false`, `bazel test --nocache_test_results //...`, and for sbt `test` after the session setting of `references/sbt.md`. Up-to-date or cached results prove nothing.
 
 ## 6. Pull request
 
-Never commit on the default or integration branch. Use the repository's branch naming, else `enable-test-retry` (`enable-test-retry-<folder>` for a single folder input). Title, also the commit subject: `Enable test retry on CI to detect flaky tests`. Read the target's pull request template, `CONTRIBUTING.md`, `AI_POLICY.md`, `AGENTS.md` and `CLAUDE.md` first, with the documents they point to, and follow them, e.g. a DCO sign-off (`git commit -s`) or a tracker link in the commit body. The title is often linted: take the rule from a workflow that reads the pull request title (`amannn/action-semantic-pull-request`, a `pr-title` or `lint-pr` workflow) rather than from the template's examples. If the template or the contributing guide requires a linked issue or ticket, use the tracking reference. When none was given, offer to file one: show its exact title and body, and let the user create it as written, edit it first, or give an existing reference instead; non-interactive, file nothing and say in the description that a reference is required. Cite a given tracking reference where the template asks for it, else in the description; for a GitHub issue, with a closing keyword: `Fixes #123`.
+Never commit on the default or integration branch. Commit only the files this skill changed: configuration, test dependencies and their lock file; check `git status` before staging. Use the repository's branch naming, else `enable-test-retry` (`enable-test-retry-<folder>` for a single folder input). Title, also the commit subject: `Enable test retry on CI to detect flaky tests`. Read the target's pull request template, `CONTRIBUTING.md`, `AI_POLICY.md`, `AGENTS.md` and `CLAUDE.md` first, with the documents they point to, and follow them, e.g. a DCO sign-off (`git commit -s`) or a tracker link in the commit body. The title is often linted: take the rule from a workflow that reads the pull request title (`amannn/action-semantic-pull-request`, a `pr-title` or `lint-pr` workflow) rather than from the template's examples. If the template or the contributing guide requires a linked issue or ticket, use the tracking reference. When none was given, offer to file one: show its exact title and body, and let the user create it as written, edit it first, or give an existing reference instead; non-interactive, file nothing and say in the description that a reference is required. Cite a given tracking reference where the template asks for it, else in the description; for a GitHub issue, with a closing keyword: `Fixes #123`.
 
 Keep the description short:
 
@@ -163,12 +163,12 @@ Not changed:
 
 Group the builds of a same build tool on one line. Leave out a section with nothing in it. Add what could not be done, e.g. fail on flaky tests not supported by a tool, a build tool not available locally, a CI variable that is a guess. Nothing else.
 
-Show the user the diff, branch, title and description, and push and create the pull request only once they agree.
+Without push access, fork the repository and open the pull request from the fork. Show the user the diff, branch, title, description and target (upstream or fork), and fork, push and create the pull request only once they agree; non-interactive, none of these.
 Then wait for the checks (`gh pr checks <n> --watch`, `gh run view --job <job id> --log-failed`, or the forge's own CLI) and read each failure:
 
 - The change broke the build: fix it.
 - The repository's own gate (a CLA, a DCO sign-off, a required approval, secrets unavailable to forks): say in the pull request which gate is red and what unblocks it, and tell the user.
-- Anything you would call unrelated or flaky: first check the same job on the base branch. Red there, it is not this change's; green there, it is.
+- Anything you would call unrelated or flaky: first check the same job on the base branch. Red there, it is not this change's; green there, it is, unless a test is reported flaky and fail on flaky tests is on: that is the feature working. Name the test in the pull request and tell the user; do not change the test or the configuration.
 
 Show the user each fix-up's diff and push it only once they agree, as a new commit. Report the final state: green, or red with why.
 
@@ -184,7 +184,6 @@ These paths have not been run by the skill's authors. When the run takes one, sa
 - Bazel next to `flaky = True` targets (at least 3 attempts)
 - restoring a file edited for the temporary test that had uncommitted changes
 - pytest with no `conftest.py` in the rootdir (a new one is created)
-- interactive mode
 
 ## Rules
 

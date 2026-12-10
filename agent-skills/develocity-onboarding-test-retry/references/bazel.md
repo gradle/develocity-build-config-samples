@@ -15,7 +15,7 @@ Any Bazel version Develocity supports. Fail on flaky tests: Bazel has no option 
 
 ## Existing retry mechanisms
 
-A build tool with any of these is already configured: report it and change nothing (SKILL.md step 3).
+A build with any of these is already configured: report it and change nothing (SKILL.md step 3).
 
 - `--flaky_test_attempts` in `.bazelrc` or the CI command.
 
@@ -49,7 +49,7 @@ sh_test(
 )
 ```
 
-On Bazel 8+, `sh_test` comes from `rules_shell`: when the project does not already depend on it, write the test in the language of its existing tests instead.
+On Bazel 8+, `sh_test` comes from `rules_shell`: when the project depends on it, add `load("@rules_shell//shell:sh_test.bzl", "sh_test")` at the top of the `BUILD` file, unless it is there already; else write the test in the language of its existing tests instead.
 
 `temporary_flaky_test.sh`, executable:
 

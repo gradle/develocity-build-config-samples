@@ -16,7 +16,7 @@ Fail on flaky tests: not supported by the agent or pytest-retry. Say so when it 
 
 ## Existing retry mechanisms
 
-A build tool with any of these is already configured: report it and change nothing (SKILL.md step 3).
+A build with any of these is already configured: report it and change nothing (SKILL.md step 3).
 
 - `pytest-rerunfailures`, with `--reruns` in `addopts` or the CI commands. Also tell the user that the Develocity agent reports its reruns as passed, not flaky: moving to pytest-retry is how flaky tests would show up in Develocity, which the project may do on its own.
 - `pytest-retry` with `retries` in the pytest configuration, or `--retries` in `addopts` or the CI commands.
@@ -27,7 +27,7 @@ pytest-retry `@pytest.mark.flaky` markers on a few tests, without a build-wide s
 
 ## Configuration
 
-Add `pytest-retry`, pinned the way pytest is (take the latest version from `python3 -m pip index versions pytest-retry`, or let `uv add`/`poetry add` pick it), where the project declares its test dependencies, next to pytest: `requirements-dev.txt`, `requirements-test.txt`, the `test`/`dev` extra or dependency group of `pyproject.toml`, `tox.ini` `deps`, ... With a lock file (`poetry.lock`, `uv.lock`, `Pipfile.lock`), edit the declaration next to pytest, then update the lock with the project's tool (`poetry lock`, `uv lock`, `pipenv lock`) and commit it.
+Add `pytest-retry`, pinned the way pytest is (take the latest version from `python3 -m pip index versions pytest-retry`, or let `uv add`/`poetry add` pick it), where the project declares its test dependencies, next to pytest: `requirements-dev.txt`, `requirements-test.txt`, the `test`/`dev` extra or dependency group of `pyproject.toml`, `tox.ini` `deps`, ... With a lock file (`poetry.lock`, `uv.lock`, `Pipfile.lock`), add it with the project's tool, which updates the lock without upgrading the other dependencies, and commit both: `poetry add --group <group> pytest-retry`, `uv add --group <group> pytest-retry` (or `--optional <extra>`), `pipenv install --dev pytest-retry`. Never run `poetry lock` (Poetry 1.x upgrades every dependency without `--no-update`) or `pipenv lock`, which re-resolve the whole project.
 
 Turn it on for CI only in the `conftest.py` of the rootdir: the directory of the pytest configuration file (`pytest.ini`, `pyproject.toml` with `[tool.pytest.ini_options]`, `tox.ini`, `setup.cfg`), else the project root. Create it when it does not exist. A `conftest.py` deeper down is loaded only for the tests under it, so it would miss the others:
 

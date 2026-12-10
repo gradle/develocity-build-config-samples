@@ -26,7 +26,7 @@ Below the minimum, skip the build tool and say which version unblocks it (SKILL.
 
 ## Existing retry mechanisms
 
-A build tool with any of these is already configured: report it and change nothing (SKILL.md step 3).
+A build with any of these is already configured: report it and change nothing (SKILL.md step 3).
 
 - `rerunFailingTestsCount` in a Surefire or Failsafe plugin `configuration`.
 - `surefire.rerunFailingTestsCount` or `failsafe.rerunFailingTestsCount` in `<properties>` or in a profile: report the profile's activation as the CI condition, or that local builds retry too.
@@ -56,6 +56,8 @@ In the parent POM every module inherits from (the root `pom.xml` in most builds)
 </profiles>
 ```
 
+On Windows, Maven upper-cases the names of `env.*` properties, so a `<CI_VAR>` with lowercase letters (Bamboo's `bamboo_resultsUrl`) never activates the profile there. When the CI agents run Windows, use the upper-case name (`env.BAMBOO_RESULTSURL`); when they run both, or their OS is unknown, keep the name and say in the pull request that the retry does not apply on Windows agents. A verify on macOS or Linux cannot catch it.
+
 When fail on flaky tests is asked for, add to the same `<properties>`:
 
 ```xml
@@ -66,7 +68,7 @@ When fail on flaky tests is asked for, add to the same `<properties>`:
 Add the profile to an existing `<profiles>` block when there is one. A profile activates on a single property, so with several CI variables add one profile per variable, `ci-test-retry-<provider>`, with the same properties.
 Leave out the Failsafe properties when no module uses Failsafe.
 
-Activating a profile turns off every `activeByDefault` profile of the same POM: Maven keeps those only while no other profile of that POM is active. Check the POM that would get the profile for `<activeByDefault>true</activeByDefault>`. When there is one, add no profile: pass the properties on the Maven command of the CI pipeline instead, e.g. `./mvnw -B verify -Dsurefire.rerunFailingTestsCount=2 -Dfailsafe.rerunFailingTestsCount=2` (plus `-Dsurefire.failOnFlakeCount=1 -Dfailsafe.failOnFlakeCount=1` for fail on flaky tests). CI is then the pipeline itself, not `<CI_VAR>`: say so in the pull request. Verify the CI way with `<CI_VAR>=true` and the same properties: the temporary test needs `<CI_VAR>` to create its marker. That covers the Failsafe commands too. Never change the activation of the existing profile.
+Activating a profile turns off every `activeByDefault` profile of the same POM: Maven keeps those only while no other profile of that POM is active. Check the POM that would get the profile for `<activeByDefault>true</activeByDefault>`. When there is one, add no profile: pass the properties on every Maven command of the CI pipelines that runs tests instead, e.g. `./mvnw -B verify -Dsurefire.rerunFailingTestsCount=2 -Dfailsafe.rerunFailingTestsCount=2` (plus `-Dsurefire.failOnFlakeCount=1 -Dfailsafe.failOnFlakeCount=1` for fail on flaky tests). CI is then the pipeline itself, not `<CI_VAR>`: say so in the pull request. Verify the CI way with `<CI_VAR>=true` and the same properties: the temporary test needs `<CI_VAR>` to create its marker. That covers the Failsafe commands too. Never change the activation of the existing profile.
 
 When the root `pom.xml` is only an aggregator, use the top-most parent the modules share instead. Only modules no shared parent reaches get the profile in their own POM. Never repeat it in modules that inherit it.
 

@@ -23,7 +23,7 @@ Below these, ScalaCheck and µTest retry the whole class: fine, but say so in th
 
 ## Existing retry mechanisms
 
-A build tool with any of these is already configured: report it and change nothing (SKILL.md step 3).
+A build with any of these is already configured: report it and change nothing (SKILL.md step 3).
 
 - `develocityConfiguration` with `.withTestRetry(...)`, or `.withTestRetryConfiguration(...)` on 1.0 and 1.1: report it as configured, whatever the plugin version, never as needing an upgrade.
 - `Test / testOptions += Tests.Argument(...)` retry arguments, or a custom `testOnly` wrapper that reruns failures.
