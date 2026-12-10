@@ -33,15 +33,16 @@ Where a sample is missing, write the same four steps in POSIX `sh`, as below.
 ```sh
 set +x # Jenkins runs shell steps with -x, which would print the key
 AC_EDGE_URL="https://${AC_EDGE_HOST}"
-AC_JAR="${AC_JAR:-$HOME/.develocity-artifact-cache-cli.jar}"
+AC_JAR="${AC_JAR:-$HOME/.develocity-artifact-cache-cli-${AC_CLI_VERSION}.jar}"
 ac_key=<the key, see *The key* below>
 
 # once per job, before the restore
 if [ -n "$ac_key" ] && [ ! -f "$AC_JAR" ]; then
   curl --fail --silent --show-error --location --retry 3 --connect-timeout 5 --max-time 120 \
-    --header "Authorization: Bearer ${ac_key}" --output "$AC_JAR" \
+    --header "Authorization: Bearer ${ac_key}" --output "$AC_JAR.$$" \
     "${AC_EDGE_URL}/edge/assets/artifact-cache-cli/${AC_CLI_VERSION}" \
-    || { rm -f "$AC_JAR"; echo "Could not download the Artifact Cache CLI, running without the Artifact Cache"; }
+    && mv "$AC_JAR.$$" "$AC_JAR" \
+    || { rm -f "$AC_JAR.$$"; echo "Could not download the Artifact Cache CLI, running without the Artifact Cache"; }
 fi
 
 # in every shell that calls the CLI
@@ -61,15 +62,18 @@ artifact_cache store <flags>   # only after a successful build, see *Store only 
 - **`AC_CLI_VERSION`**: the latest release in the Release History. Pin it as a variable, as the
   samples do (`AC_CLI_VERSION: "1.11.0"`); a repository that uses Renovate can track it like the
   samples' `renovate.json5` does.
-- **`AC_JAR`**: a path the store step can reach. The samples put it in the GitLab project directory,
-  which `after_script` shares; outside the checkout is safer for builds that check for a clean
-  working tree.
+- **`AC_JAR`**: a path the store step can reach, named after the version so that raising
+  `AC_CLI_VERSION` takes effect on a persistent agent. The download goes to a temporary file moved
+  into place, so two jobs on one agent never read a partial JAR. The samples put it in the GitLab
+  project directory, which `after_script` shares; outside the checkout is safer for builds that check
+  for a clean working tree.
 - **`AC_JAVA`**: the Java 21 binary, when `java` on the `PATH` is older or missing. The `||` after
   the CLI turns a Java that cannot start it into a warning.
 - **The `<flags>`** are the same on both commands: `--disable-artifact-cache`,
-  `--disable-setup-cache`, `--no-autodetect=DOCKER`, `--enable-docker-builders`, home overrides,
-  explicit image names (`image-names.md`). `--docker-exclude` matters only to `store`, and `restore`
-  accepts and ignores it. Add `--cache-metrics-file="$HOME/ac-<restore|store>.json"` for step 8.
+  `--disable-setup-cache`, `--no-autodetect=DOCKER`, `--enable-docker-builders`, home overrides.
+  `--docker-exclude` matters only to `store`, and `restore` accepts and ignores it. Explicit image
+  names (`image-names.md`) differ: `restore` takes the job's name and its fallbacks, `store` only the
+  job's own, since a second `--image-name` makes the store fail, which the `||` would hide. Add `--cache-metrics-file="$HOME/ac-<restore|store>.json"` for step 8.
 - **Every line degrades.** The download, the key derivation and the CLI call each end in a fallback,
   so the job passes without the cache under `set -e`, which most CIs use.
 

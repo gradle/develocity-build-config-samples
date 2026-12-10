@@ -93,7 +93,7 @@ Notes
 
 Look for the Develocity configuration the builds already use: a `com.gradle.develocity` plugin and
 `develocity {}` block, `.mvn/develocity.xml`, `@gradle-tech/develocity-agent` in `package.json`,
-`develocity-agent` for Python, `sbt-develocity`, a Develocity `.bazelrc`, or injection by CI
+the `develocity_agent` Python package, `sbt-develocity`, a Develocity `.bazelrc`, or injection by CI
 (`develocity-injection-enabled` on `gradle/actions/setup-gradle`, the Develocity GitLab templates,
 the Gradle Jenkins plugin). Read the server URL from it.
 
@@ -253,7 +253,8 @@ npm view @gradle-tech/develocity-agent version
 ```
 
 Take `<release>` from each rather than `<latest>`, which can be a pre-release, and skip any `-rc` or
-`-milestone` version.
+`-milestone` version. The Python agent is not on PyPI: its current version is in the wheel URL of the
+install command on the Develocity for Python *Getting Started* page (`python/current/getting-started`).
 
 Never upgrade Gradle, Maven, npm or Docker here. A tool below its minimum in `references/tools.md`
 gets nothing cached; say so for each job it affects.
