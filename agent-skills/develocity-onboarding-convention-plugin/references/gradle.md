@@ -17,6 +17,7 @@ Leave the rest out. Write a `.gitignore`:
 .gradle/
 build/
 .idea/
+.m2/
 release-notes.md
 release-version.txt
 ```

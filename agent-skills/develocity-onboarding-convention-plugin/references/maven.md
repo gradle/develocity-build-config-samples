@@ -18,6 +18,7 @@ target/
 dependency-reduced-pom.xml
 **/.mvn/.develocity/
 .idea/
+.m2/
 release-notes.md
 release-version.txt
 ```
@@ -30,7 +31,7 @@ release-version.txt
 - `pom.xml`: remove the `release` profile. It signs with a GPG key and uses the Maven Release Plugin, which pushes commits and tags: `references/release.md` replaces both.
 - `src/main/resources/META-INF/plexus/components.xml`: `<implementation><package>.ConventionDevelocityListener</implementation>` and `<description>Configures the Develocity Maven extension for <Organization></description>`.
 - Java sources: move `src/main/java/com/myorg/` to `src/main/java/<package as a path>/`, and set `package <package>;` in each file.
-- Repository mirrors: Maven reads them from the developer's and CI's `settings.xml`, not from the project: nothing to change. The README says so.
+- Repository mirrors: Maven reads them from the developer's and CI's `settings.xml`, not from the project: nothing to change in `pom.xml`. The README says so. The Maven wrapper does not read `settings.xml`: with a mirror of Maven Central, point `distributionUrl` in `.mvn/wrapper/maven-wrapper.properties` (also in `examples/maven/`) at it, replacing `https://repo.maven.apache.org/maven2`, and say in the README's "Building" section that `MVNW_REPOURL` does the same per machine. Without a mirror, keep it.
 
 ## Configuration
 

@@ -1,6 +1,6 @@
 # Project README
 
-Write `README.md` at the root of the project from this template. Fill every `<...>`, keep only the Gradle or Maven parts the project has (with one tool, drop its `###` heading too, and its half of `1.+ and (,2.0.0)`), and drop a section that has nothing to say. In "What it configures", keep the Common Custom User Data plugin link, the extension link, or both, as the project has them, and no versions. It is read by the people who maintain the project and by the teams whose builds apply it: plain sentences, no marketing. Keep the `<Build cache off:>`, `<CI only:>`, `<CI and local builds:>` and `<With a build cache:>` parts that match the build cache input, without the marker: a `<With a build cache:>` on a line of its own covers the paragraphs up to the next heading. Keep the read-credentials parts for GitHub Packages, or when the user said reading the publication repository needs credentials; when nobody said, keep them, introduced with "When <publication repository> needs credentials to read". `<READ_USERNAME_VAR>` and `<READ_PASSWORD_VAR>` are the variables builds read the publication repository with: the credential variables, unless the user named others.
+Write `README.md` at the root of the project from this template. Fill every `<...>`, keep only the Gradle or Maven parts the project has (with one tool, drop its `###` heading too, and its half of `1.+ and (,2.0.0)`), and drop a section that has nothing to say. In "What it configures", keep the Common Custom User Data plugin link, the extension link, or both, as the project has them, and no versions. It is read by the people who maintain the project and by the teams whose builds apply it: plain sentences, no marketing. Keep the `<Build cache off:>`, `<CI only:>`, `<CI and local builds:>` and `<With a build cache:>` parts that match the build cache input, without the marker: a `<With a build cache:>` on a line of its own covers the paragraphs up to the next heading, and inside the `develocity.properties` block only the lines up to the next blank line. Keep the read-credentials parts for GitHub Packages, or when the user said reading the publication repository needs credentials; when nobody said, keep them, introduced with "When <publication repository> needs credentials to read". `<READ_USERNAME_VAR>` and `<READ_PASSWORD_VAR>` are the variables builds read the publication repository with: the credential variables, unless the user named others.
 
 ````markdown
 # <artifact ID>
@@ -23,6 +23,8 @@ The <Organization> Develocity convention <plugin | extension | plugin and extens
 <Without anonymous Build Scans (the default):> Each build needs an access key to publish Build Scans to <Develocity URL>: on CI, set `DEVELOCITY_ACCESS_KEY` from a secret; locally, run `./gradlew provisionDevelocityAccessKey` (Gradle) or `./mvnw develocity:provision-access-key` (Maven) once.
 
 <With anonymous Build Scans:> <Develocity URL> accepts Build Scans without an access key. <With a build cache:> A build that writes to the remote build cache, or reads it when the cache requires authentication, still needs one: on CI, set `DEVELOCITY_ACCESS_KEY` from a secret.
+
+<With a build cache:> The CI key's user needs the "Read and write Build Cache data" permission, or the remote cache stays empty. CI provides it as the `DEVELOCITY_ACCESS_KEY` environment variable: CI builds write to the remote cache only when that variable is set, whatever `keys.properties` holds.
 
 ### Gradle
 
@@ -65,7 +67,26 @@ maven {
 
 <With the variables the organization's builds use to read. GitHub Packages always needs them: a token with `read:packages`, even for public packages.>
 
-For Gradle 6.0 to 6.8, use a static version (`1.0.0`) instead of `1.+`: dynamic plugin versions need 6.9. For Gradle 5, apply it in the root `build.gradle(.kts)` instead, with a static version.
+For Gradle 6.2 to 6.8, use a static version (`1.0.0`) instead of `1.+`: dynamic plugin versions need 6.9.
+
+For Gradle 5.0 to 6.1, which have no `exclusiveContent` and no `providers.environmentVariable`, list the repository plainly, with a static version:
+
+```kotlin
+pluginManagement {
+    repositories {
+        maven {
+            url = uri("<publication repository>")
+            credentials {
+                username = System.getenv("<READ_USERNAME_VAR>")
+                password = System.getenv("<READ_PASSWORD_VAR>")
+            }
+        }
+        gradlePluginPortal()
+    }
+}
+```
+
+<Keep `credentials { }` only when the publication repository needs credentials to read.> On Gradle 6.0 and 6.1, apply the plugin in the same file's `plugins { }`; on Gradle 5, in the root `build.gradle(.kts)`: `plugins { id("<plugin ID>") version "1.0.0" }`.
 
 <CI only:> Turn the build cache on in the CI commands that build, with `--build-cache`, e.g. `./gradlew build --build-cache`. `org.gradle.caching=true` is not needed: the plugin keeps the caches off for local builds.
 

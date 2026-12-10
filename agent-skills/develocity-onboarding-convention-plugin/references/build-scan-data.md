@@ -71,12 +71,13 @@ The first line of a file, relative to the build's root directory for a project f
     }
 ```
 
-A command's output, with a timeout so a hanging command never holds the build:
+A command's output, run in the build's root directory (the same `rootDirectory` field), with a timeout so a hanging command never holds the build:
 
 ```java
-    private static String commandOutput(String... command) {
+    private String commandOutput(String... command) {
         try {
             Process process = new ProcessBuilder(command)
+                    .directory(rootDirectory)
                     .redirectError(ProcessBuilder.Redirect.appendTo(new java.io.File(System.getProperty("os.name").startsWith("Windows") ? "NUL" : "/dev/null")))
                     .start();
             if (!process.waitFor(10, java.util.concurrent.TimeUnit.SECONDS)) {

@@ -127,7 +127,7 @@ And, with a build cache, in the build cache configuration: the local cache's `en
 
 ## Verify
 
-After the runs of SKILL.md step 7, with a build cache, write `remoteCacheEnabled=false` in the example build's `develocity.properties` and run the CI check of `references/build-cache.md` once more: Gradle no longer logs `Using remote Develocity build cache`, and Maven logs `Remote build cache: disabled`. Then write `localCacheEnabled=false` instead, and run the cache hit check: the second run no longer loads from the cache. Then `localCacheEnabled=maybe`: the build fails, naming the key. Delete the file afterwards. With the cache off, write `tags=properties-check` instead, a value no extra Build Scan item uses, and give the user the Build Scan of one more local run, which should show that tag.
+After the runs of SKILL.md step 7, with a build cache, write `remoteCacheEnabled=false` in the example build's `develocity.properties` and run the CI check of `references/build-cache.md` once more: Gradle no longer logs `Using remote Develocity build cache`, and Maven logs `Remote build cache was not enabled in the configuration of the build.` Then add `localCacheEnabled=false`, keeping `remoteCacheEnabled=false` so that no remote entry can answer, and run the cache hit check: the second run no longer loads from the cache. Then `localCacheEnabled=maybe`: the build fails, naming the key. Delete the file afterwards. With the cache off, write `tags=properties-check` instead, a value no extra Build Scan item uses, and give the user the Build Scan of one more local run, which should show that tag.
 
 ## README
 

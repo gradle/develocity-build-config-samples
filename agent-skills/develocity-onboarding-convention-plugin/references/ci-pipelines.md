@@ -9,9 +9,11 @@ The Gradle wrapper needs JDK 17 or newer to run. The sample compiles for Java 8 
 
 | Project | Build                                 | Examples                                                                                  |
 | ------- | ------------------------------------- | ----------------------------------------------------------------------------------------- |
-| Gradle  | `./gradlew build publishToMavenLocal` | `(cd examples/gradle && ./gradlew build)`                                                 |
-| Maven   | `./mvnw -B install`                   | `(cd examples/maven && ./mvnw -B clean verify)`                                           |
-| Both    | `./gradlew build publishToMavenLocal` | `(cd examples/gradle && ./gradlew build)`, then `(cd examples/maven && ./mvnw -B clean verify)` |
+| Gradle  | `./gradlew build publishToMavenLocal -Dmaven.repo.local="$PWD/.m2/repository"` | `(cd examples/gradle && ./gradlew build -Dmaven.repo.local="$PWD/../../.m2/repository")` |
+| Maven   | `./mvnw -B install -Dmaven.repo.local="$PWD/.m2/repository"` | `(cd examples/maven && ./mvnw -B clean verify -Dmaven.repo.local="$PWD/../../.m2/repository")` |
+| Both    | `./gradlew build publishToMavenLocal -Dmaven.repo.local="$PWD/.m2/repository"` | `(cd examples/gradle && ./gradlew build -Dmaven.repo.local="$PWD/../../.m2/repository")`, then `(cd examples/maven && ./mvnw -B clean verify -Dmaven.repo.local="$PWD/../../.m2/repository")` |
+
+Every command uses the workspace's `.m2/repository`, never `~/.m2/repository`: an unreleased version installed there would be picked up by the other builds on a persistent agent or a developer's machine, since `(,2.0.0)` considers locally installed versions, as `1.+` does for a build with `mavenLocal()`. The same commands go in the README's "Building" section.
 
 With the build cache on CI only, the Gradle example command adds `--build-cache`, as the builds of the organization do (`references/build-cache.md`).
 

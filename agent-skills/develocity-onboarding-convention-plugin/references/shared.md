@@ -24,6 +24,7 @@ build/
 target/
 **/.mvn/.develocity/
 .idea/
+.m2/
 release-notes.md
 release-version.txt
 ```
@@ -51,7 +52,17 @@ release-version.txt
 - `<artifact ID>-maven-extension/build.gradle.kts`: the `implementation(project(":convention-develocity-common"))` with the new name. Same in the Gradle plugin module.
 - `<artifact ID>-maven-extension/src/main/resources/META-INF/plexus/components.xml`: `<implementation><package>.ConventionDevelocityListener</implementation>` and `<description>Configures the Develocity Maven extension for <Organization></description>`.
 - Java sources of the three modules: move `src/main/java/com/myorg/` to `src/main/java/<package as a path>/`, keeping `configurable/` under it, and replace `com.myorg` with `<package>` in every `package` and `import` line.
-- Repository mirrors: replace `gradlePluginPortal()` and `mavenCentral()` in `settings.gradle.kts` and `buildSrc/build.gradle.kts` with the mirrors. Without mirrors, keep them.
+- Repository mirrors: replace `gradlePluginPortal()` and `mavenCentral()` in `settings.gradle.kts` and `buildSrc/build.gradle.kts` with the mirrors. buildSrc does not inherit the root `pluginManagement`, so its `kotlin-dsl` plugin would still resolve from the public Plugin Portal: write `buildSrc/settings.gradle.kts` with the same block:
+
+  ```kotlin
+  pluginManagement {
+      repositories {
+          maven { url = uri("<Plugin Portal mirror>") }
+      }
+  }
+  ```
+
+  Point `distributionUrl` in `examples/maven/.mvn/wrapper/maven-wrapper.properties` at the Maven Central mirror, as `references/maven.md` says. Without mirrors, change none of them.
 
 ## Configuration
 
