@@ -15,8 +15,13 @@ on:
 
 jobs:
   github-actions:
-    name: Verification with GitHub Actions
+    name: Verification with GitHub Actions (${{ matrix.run }} run)
     runs-on: ubuntu-latest
+    strategy:
+      # The second run restores what the first one stored: the image name includes the job, so both are this job
+      max-parallel: 1
+      matrix:
+        run: [ first, second ]
     defaults:
       run:
         working-directory: artifact-cache-npm
@@ -41,12 +46,16 @@ jobs:
       - name: Build with npm
         run: npm ci && npm run build
       - name: Verify the Artifact Cache restored
+        env:
+          RUN: ${{ matrix.run }}
         run: |
-          # The action never fails the build, so check the restore metrics it had the CLI write. The store runs in the
-          # action's post step, after the job's last step.
-          jq -e '.errorMessage == null and .failedImagesCount == 0
+          # The action never fails the build, so check the restore metrics it had the CLI write: no failures, and on the
+          # second run, the image the first run stored. The store runs in the action's post step, after the last step.
+          jq -e --arg run "$RUN" '.errorMessage == null and .failedImagesCount == 0
             and (.artifactCacheMetrics.failedArtifactsCount // 0) == 0
-            and (.setupCacheMetrics.failedArtifactsCount // 0) == 0' "$RUNNER_TEMP"/develocity-artifact-cache-*/restore-metrics.json
+            and (.setupCacheMetrics.failedArtifactsCount // 0) == 0
+            and ($run == "first" or (.restoredImagesCount == 1
+              and .artifactCacheMetrics.restoredArtifactsCount > 0))' "$RUNNER_TEMP"/develocity-artifact-cache-*/restore-metrics.json
 
   gitlab:
     name: Verification with GitLab CI/CD

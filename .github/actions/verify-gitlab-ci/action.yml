@@ -1,5 +1,5 @@
 name: Verify GitLab CI/CD sample
-description: "Runs the build job of a sample's .gitlab-ci.yml with gitlab-ci-local, as a GitLab CI/CD job would run, and fails unless the Artifact Cache CLI restored and stored without failures"
+description: "Runs the build job of a sample's .gitlab-ci.yml with gitlab-ci-local, as a GitLab CI/CD job would run, twice, and fails unless the Artifact Cache CLI restored and stored without failures, and the second run restored what the first one stored"
 
 inputs:
   directory:
@@ -62,17 +62,25 @@ runs:
         )
         if [ -n "$TARGET_BRANCH" ]; then args+=(--variable "CI_MERGE_REQUEST_TARGET_BRANCH_NAME=$TARGET_BRANCH"); fi
         if [ "$PRIVILEGED" = "true" ]; then args+=(--privileged); fi
-        log="$RUNNER_TEMP/gitlab-ci-$(basename "$PWD").log"
-        npx --yes gitlab-ci-local@4.78.0 "${args[@]}" build 2>&1 | tee "$log"
-
-        # The store runs in after_script, whose failures never fail a GitLab CI/CD job, so check the CLI's output
+        # The second run restores what the first one stored: both run the same job of the same project and branch
         fail() { echo "::error::$1" && exit 1; }
-        grep -q 'Restore completed' "$log" || fail "The CLI did not complete a restore"
-        grep -q 'Store completed' "$log" || fail "The CLI did not complete a store"
-        grep -q -- '- 1 image was successfully stored' "$log" || fail "The CLI did not store the image"
-        if grep -E '[1-9][0-9]* (images?|entry|entries) failed to be (restored|stored)' "$log"; then
-          fail "The CLI failed to restore or store content"
-        fi
-        grep -q -F "$PROJECT_SLUG" "$log" || fail "The CLI did not name the image after the GitLab CI/CD project"
-        grep -q -F "$STORED_CONTENT" "$log" || fail "The CLI did not log '$STORED_CONTENT'"
+        for run in first second; do
+          log="$RUNNER_TEMP/gitlab-ci-$(basename "$PWD")-$run.log"
+          echo "::group::$run run"
+          npx --yes gitlab-ci-local@4.78.0 "${args[@]}" build 2>&1 | tee "$log"
+          echo "::endgroup::"
+
+          # The store runs in after_script, whose failures never fail a GitLab CI/CD job, so check the CLI's output
+          grep -q 'Restore completed' "$log" || fail "$run run: the CLI did not complete a restore"
+          grep -q 'Store completed' "$log" || fail "$run run: the CLI did not complete a store"
+          grep -q -- '- 1 image was successfully stored' "$log" || fail "$run run: the CLI did not store the image"
+          if grep -E '[1-9][0-9]* (images?|entry|entries) failed to be (restored|stored)' "$log"; then
+            fail "$run run: the CLI failed to restore or store content"
+          fi
+          grep -q -F "$PROJECT_SLUG" "$log" || fail "$run run: the CLI did not name the image after the GitLab CI/CD project"
+          grep -q -F "$STORED_CONTENT" "$log" || fail "$run run: the CLI did not log '$STORED_CONTENT'"
+        done
+        grep -q -- '- 1 image was successfully restored' "$log" || fail "second run: the CLI did not restore the image"
+        grep -q -E -- '- [1-9][0-9]* entries were successfully restored' "$log" ||
+          fail "second run: the CLI restored no cache entries"
       shell: bash
