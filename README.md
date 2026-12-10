@@ -33,6 +33,8 @@ The samples can be grouped into the following categories:
 
 [`develocity-onboarding-convention-plugin`](agent-skills/develocity-onboarding-convention-plugin) is an [agent skill][agent-skills] that creates an organization's Develocity convention Gradle plugin, Maven extension, or both, as a project ready to push to its source control. See its [README](agent-skills/develocity-onboarding-convention-plugin/README.md) for installation and usage.
 
+[`develocity-onboarding-predictive-test-selection`](agent-skills/develocity-onboarding-predictive-test-selection) is an [agent skill][agent-skills] that prepares a Gradle or Maven repository already onboarded to Develocity for Predictive Test Selection (PTS), and opens a pull request that turns it on for local and pull request builds, on the tests the build controls. The PTS Simulator's numbers show how much it will do for each task. See its [README](agent-skills/develocity-onboarding-predictive-test-selection/README.md) for installation and usage.
+
 ## Learn more
 
 Visit our website to learn more about [Develocity][develocity].
