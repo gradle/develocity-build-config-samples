@@ -45,7 +45,7 @@ Every verification build has its own tag: `td-<run>-baseline-<k>` and `td-<run>-
 
 When a build cannot be found, or an API call still does not answer 200 after the retries of `references/develocity.md` (e.g. a key revoked during the run):
 - the baseline: fall back to the Tasks input, else all test tasks, and skip verification from now on, with "build not found" or the status code as the reason
-- a verification build: the tasks of its iteration keep TD, "not verified (build not found)", verification is skipped from now on, and the rest of the scope is enabled in one last iteration (5); say so in the pull request
+- a verification build: the tasks of its iteration keep TD, "TD enabled, not verified (build not found)", verification is skipped from now on, and the rest of the scope is enabled in one last iteration (5); say so in the pull request
 
 ## Interactive mode
 
@@ -174,7 +174,7 @@ To run the tests on agents whenever there are some, set `remoteExecutionPreferre
 
    When it is no agent:
    - Tell the user that no agent ran the tests and why, and share the available agents and their capabilities when they could be read.
-   - From now on, skip the time check (5.3.5) and leave `remoteExecutionPreferred` out, so the tests run on local executors at once. The verification builds still run, with 5.3.3 and 5.3.4: TD stays on the tasks of this iteration, and the rest of the scope is enabled in one more iteration, verified the same way. These tasks are "not verified (no agent)".
+   - From now on, skip the time check (5.3.5) and leave `remoteExecutionPreferred` out, so the tests run on local executors at once. The verification builds still run, with 5.3.3 and 5.3.4: TD stays on the tasks of this iteration, and the rest of the scope is enabled in one more iteration, verified the same way. These tasks are "TD enabled, not verified (no agent)".
    - With local executors 0, no test can run without agents: skip verification from now on instead.
 3. A task with `usageStatus` `disabled` has a configuration problem, and `unavailable` an old plugin or extension or an error in the output: fix it and run again. A task that is missing from the test performance, or ran fewer test classes than in the baseline (`tests.testClassesCount`, 0 included), is broken, e.g. by the JUnit Platform change: fix it and run again. If it cannot be fixed, revert TD on the task (skipped).
 4. If a test fails, fix it using the [troubleshooting guide](https://docs.develocity.ai/test-distribution/#dealing_with_common_problems), mainly [classes sharing static state](https://docs.develocity.ai/test-distribution/#classes-sharing-static-state) and [tests reading files from `src/test/resources`](https://docs.develocity.ai/test-distribution/#tests_reading_files_from_src_test_resources), or your best judgement. If it cannot be fixed, add the class to the task's `localOnly` patterns. If most of a task's classes end up `localOnly`, revert TD on it (skipped). Run again, at most 3 times per task: then make the classes still failing `localOnly`, or revert TD on the task when most of them would be (skipped).
@@ -182,7 +182,7 @@ To run the tests on agents whenever there are some, set `remoteExecutionPreferre
 
 ### 5.4 Share the results
 
-Show every task processed so far, across all iterations: status (TD enabled, not verified (busy pool, capability mismatch, or no agent), skipped with the reason, reverted because of a timeout or a difference below 5%), wall clock time, difference with the baseline and TD savings, `n/a` when there is no value.
+Show every task processed so far, across all iterations: status ("TD enabled"; "TD enabled, not verified" with the reason: busy pool, capability mismatch or no agent; "skipped" with the reason; "reverted" because of a timeout or a difference below 5%), wall clock time, difference with the baseline and TD savings, `n/a` when there is no value.
 
 ## 6. Pull request
 
