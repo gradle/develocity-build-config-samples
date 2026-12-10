@@ -42,7 +42,7 @@ runs:
         TARGET_BRANCH: ${{ github.base_ref }}
         DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
       run: |
-        # A CI provider without OIDC holds an access key in AC_ACCESS_KEY, here a short-lived token exchanged at the Edge
+        # The sample holds an access key in AC_ACCESS_KEY, here a short-lived token exchanged at the Edge
         edge_token=$(curl -sSf --retry 3 -X POST -H "Authorization: Bearer ${OIDC_ACCESS_KEY#*=}" \
           "https://${EDGE_HOST}/api/auth/token?expiresInHours=2")
         echo "::add-mask::$edge_token"

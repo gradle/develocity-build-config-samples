@@ -10,4 +10,4 @@ develocity {
     server = "https://develocity.example.com" // adjust to your Develocity server
 }
 
-rootProject.name = "artifact-cache-github-actions-gradle"
+rootProject.name = "artifact-setup-cache-gradle"

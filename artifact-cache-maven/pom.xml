@@ -3,11 +3,11 @@
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>com.example</groupId>
-    <artifactId>artifact-cache-github-actions-maven</artifactId>
+    <artifactId>artifact-cache-maven</artifactId>
     <version>1.0-SNAPSHOT</version>
 
-    <name>Artifact Cache with GitHub Actions and Maven</name>
-    <url>https://github.com/gradle/develocity-build-config-samples/tree/main/artifact-cache-github-actions-maven</url>
+    <name>Artifact Cache with Maven</name>
+    <url>https://github.com/gradle/develocity-build-config-samples/tree/main/artifact-cache-maven</url>
 
     <properties>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>

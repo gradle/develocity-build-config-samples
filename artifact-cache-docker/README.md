@@ -28,7 +28,7 @@ Add these steps to a job, after `actions/checkout`, and grant the job the `id-to
 
 - The action restores in its own step, and stores in a post step at the end of the job, only when the job succeeds.
 - `develocity-edge-url` targets the Edge directly, which workload identity requires.
-  With the built-in Edge of Develocity, use the Develocity server URL and drop `develocity-oidc-audience`.
+  With the built-in Edge of Develocity, set `develocity-edge-url` to the Develocity server URL and drop `develocity-oidc-audience`.
   Otherwise, set `develocity-oidc-audience` to the audience of the workload identity rule.
 - The action names the cache image after the repository, workflow, job, branch and runner platform, and restores a new branch from the image of the pull request's base branch, or of the default branch.
   Version 1.2.0 and earlier leave the repository out, so repositories with the same workflow and job names, such as `CI` and `build`, share one image on the same Edge.
@@ -43,11 +43,15 @@ The cache activity shows in the job summary.
 ### GitLab CI/CD
 
 There is no Artifact Cache integration for GitLab CI/CD, so the job runs the [Artifact Cache CLI][cli] itself.
-Copy [`.gitlab-ci.yml`](.gitlab-ci.yml), or its `build` job and the `.artifact-cache` anchor into an existing one, set `AC_EDGE_HOST`, and add a masked CI/CD variable `AC_ACCESS_KEY` that holds a Develocity access key with the permission to read and write Build Cache data.
+Copy [`.gitlab-ci.yml`](.gitlab-ci.yml), or merge its `default`, `variables`, `.artifact-cache` anchor and `build` job into an existing one, set `AC_EDGE_HOST`, and add a masked CI/CD variable `AC_ACCESS_KEY` that holds a Develocity access key with the permission to read and write Build Cache data.
 
-- The job downloads the CLI from the Edge, runs `restore` in `before_script` and `store` in `after_script`.
+- The job downloads the CLI from the Edge, runs `restore` in `before_script`, and `store` in `after_script` only when the job succeeds.
+  Cache problems never fail the job: the CLI exits 0 on cache errors, and the job runs without the cache when the download fails.
+- Develocity also accepts the `id_tokens` of GitLab CI/CD jobs through [workload identity][workload-identity], which avoids a long-lived access key.
 - CLI 1.11.0 and later name the cache image after the project, job, branch and runner architecture, and restore a new branch from the image of the merge request's target branch, or of the default branch.
   Earlier versions need an explicit `--image-name` for each command.
+- The job installs curl and Java 21 for the CLI, which the `docker` image lacks. A job image that already has them saves that step.
+- GitLab stops `after_script` after 5 minutes by default. If storing the images takes longer, raise `RUNNER_AFTER_SCRIPT_TIMEOUT`.
 - The job talks to a Docker-in-Docker service, so the runner must run containers privileged, and its Docker daemon starts empty on every job: the restore is what spares it the pulls.
 
 ### Verification

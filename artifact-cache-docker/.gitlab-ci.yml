@@ -15,10 +15,12 @@ variables:
   AC_EDGE_URL: "https://${AC_EDGE_HOST}"
   AC_JAR: "${CI_PROJECT_DIR}/develocity-artifact-cache-cli.jar"
 
-# Defined in both before_script and after_script, as they run in separate shells
+# Defined in both before_script and after_script, as they run in separate shells.
+# Cache problems never fail the job: the CLI exits 0 on cache errors, and the job skips it when the download failed.
 .artifact-cache: &artifact-cache
   - |
     artifact_cache() {
+      if [ ! -f "$AC_JAR" ]; then return 0; fi
       # --dv-edge needs an access key entry for the Edge host
       DEVELOCITY_ACCESS_KEY="${AC_EDGE_HOST}=${AC_ACCESS_KEY}" java -jar "$AC_JAR" "$@" --dv-edge="$AC_EDGE_URL"
     }
@@ -31,6 +33,7 @@ build:
       --header "Authorization: Bearer ${AC_ACCESS_KEY}"
       --output "$AC_JAR"
       "${AC_EDGE_URL}/edge/assets/artifact-cache-cli/${AC_CLI_VERSION}"
+      || { rm -f "$AC_JAR"; echo "Could not download the Artifact Cache CLI, running without the Artifact Cache"; }
     - *artifact-cache
     - artifact_cache restore
   script:
@@ -38,4 +41,5 @@ build:
     - docker run --rm artifact-cache-docker-sample
   after_script:
     - *artifact-cache
-    - artifact_cache store
+    # after_script also runs for failed and canceled jobs, whose content must not be stored
+    - if [ "$CI_JOB_STATUS" = success ]; then artifact_cache store; fi

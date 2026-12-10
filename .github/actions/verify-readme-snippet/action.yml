@@ -32,8 +32,19 @@ runs:
         done <<< "$PLACEHOLDERS"
         # The README references actions by major version, the workflow pins a commit followed by a version comment
         workflow=$(sed -E 's/@[0-9a-f]{40} # (v[0-9]+)[^ ]*$/@\1/' "$WORKFLOW")
-        if [[ $'\n'"$workflow"$'\n' != *$'\n'"$snippet"$'\n'* ]]; then
+        padded=$'\n'"$workflow"$'\n'
+        if [[ $padded != *$'\n'"$snippet"$'\n'* ]]; then
           echo "::error file=$README::The YAML snippet, with its placeholders replaced, is not part of $WORKFLOW. Keep both in sync."
+          exit 1
+        fi
+        # The snippet holds whole steps: the workflow line after it must not add keys to its last step
+        first_line=${snippet%%$'\n'*}
+        indent=${first_line%%[! ]*}
+        rest=${padded#*$'\n'"$snippet"$'\n'}
+        next_line=${rest%%$'\n'*}
+        next_indent=${next_line%%[! ]*}
+        if [[ -n ${next_line// /} && ${#next_indent} -gt ${#indent} ]]; then
+          echo "::error file=$README::$WORKFLOW continues the snippet's last step with '${next_line#"$next_indent"}'. Keep both in sync."
           exit 1
         fi
         echo "The YAML snippet in $README matches $WORKFLOW"

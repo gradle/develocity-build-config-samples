@@ -17,8 +17,14 @@ jobs:
   github-actions:
     name: Verification with GitHub Actions (${{ matrix.run }} run)
     runs-on: ubuntu-latest
+    if: ${{ !github.event.pull_request.head.repo.fork }} # a pull request from a fork gets no OIDC token
+    env:
+      # A branch of each workflow run's own, which is also its base branch, so the second run can restore only what the
+      # first one stored, not an image of an earlier run or of the default branch. The image name also includes the job.
+      DEVELOCITY_ARTIFACT_CACHE_BRANCH_NAME: verification-${{ github.run_id }}
+      DEVELOCITY_ARTIFACT_CACHE_BASE_BRANCH_NAME: refs/heads/verification-${{ github.run_id }}
     strategy:
-      # The second run restores what the first one stored: the image name includes the job, so both are this job
+      # The second run restores what the first one stored
       max-parallel: 1
       matrix:
         run: [ first, second ]
@@ -61,6 +67,7 @@ jobs:
   gitlab:
     name: Verification with GitLab CI/CD
     runs-on: ubuntu-latest
+    if: ${{ !github.event.pull_request.head.repo.fork }} # a pull request from a fork gets no OIDC token
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7

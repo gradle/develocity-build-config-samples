@@ -37,6 +37,27 @@
       "versioningTemplate": "loose"
     },
     {
+      // The Develocity GitLab templates, pinned to a commit of main
+      "customType": "regex",
+      "fileMatch": ["artifact-(setup-)?cache-[^/]+/\\.gitlab-ci\\.yml"],
+      "matchStrings": [
+        "develocity-gitlab-templates/(?<currentDigest>[0-9a-f]{40})/"
+      ],
+      "depNameTemplate": "develocity-gitlab-templates",
+      "packageNameTemplate": "https://github.com/gradle/develocity-gitlab-templates",
+      "currentValueTemplate": "main",
+      "datasourceTemplate": "git-refs"
+    },
+    {
+      "customType": "regex",
+      "fileMatch": ["\\.github/actions/verify-gitlab-ci/action\\.yml"],
+      "matchStrings": [
+        "gitlab-ci-local@(?<currentValue>\\d+\\.\\d+\\.\\d+)"
+      ],
+      "depNameTemplate": "gitlab-ci-local",
+      "datasourceTemplate": "npm"
+    },
+    {
       "customType": "regex",
       "fileMatch": ["custom-maven-distribution/create-custom-maven-distribution\\.sh"],
       "matchStrings": [
