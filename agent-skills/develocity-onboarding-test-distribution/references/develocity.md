@@ -25,6 +25,8 @@ The header goes through stdin, so the key does not show in the command or the pr
 
 The test performance endpoints answer 503 until the Build Scan is processed, which can take a while after the build: add `availabilityWaitTimeoutSecs=120` to their query, and call again on a 503, up to 3 times.
 
+Any other status but 200, 401, 403 and 404 (a 5xx, a 429) or a curl error: wait 30 seconds and call again, up to 3 times, before SKILL.md treats the call as failed.
+
 ## Find a build
 
 A verification build is found by its tag, unique to the build: call `/api/builds` with `query=tag:<tag>`, `reverse=true`, `maxBuilds=1` and `models=<gradle | maven>-attributes`.
@@ -47,6 +49,6 @@ Needs admin access: tell the user first. Call the API as shown above.
 
 1. List the agent pools: `GET /api/test-distribution/agent-pools`.
 2. Read the status of each: `GET /api/test-distribution/agent-pools/{poolId}/status`.
-3. Check that a pool has capacity, `maximumSize > 0` in the list, and the capabilities the tasks require: the requirements input, plus the `jdk=<major>` requirement TD adds implicitly, with the Java major version the tests run on (e.g. a pool of `jdk=17` agents does not take Java 21 tests). A pool can also be restricted to some project groups: when it is, say that the project must belong to one. A pool with capacity and `connectedAgents` 0 in its status has scaled to zero, or its agents are down: it serves the tasks, and starts agents on demand when it scales. Tell the user if agents should be provisioned.
+3. Check that a pool has capacity, `maximumSize > 0` in the list, and the capabilities the tasks require: the requirements input, plus the `jdk=<major>` requirement TD adds implicitly, with the Java major version the tests run on (e.g. a pool of `jdk=17` agents does not take Java 21 tests). A pool can also be restricted to some project groups: when it is, say that the project must belong to one. With `connectedAgents` 0 in its status, `minimumSize` tells why: 0, the pool scaled to zero and starts agents on demand, so it serves the tasks; above 0, its agents are down, so it serves none (no agent). Tell the user if agents should be provisioned or started.
 
 If access is rejected, skip the check and say so.
