@@ -60,7 +60,7 @@ Copy [`.gitlab-ci.yml`](.gitlab-ci.yml), or its `build` job and the `.artifact-c
 
 ### Verification
 
-The [verification workflow](../.github/workflows/artifact-cache-gradle-verification.yml) runs the GitHub Actions steps above and the `build` job of `.gitlab-ci.yml`, through [gitlab-ci-local](https://github.com/firecow/gitlab-ci-local), against the Develocity Solutions instance.
+The [verification workflow](../.github/workflows/artifact-setup-cache-gradle-verification.yml) runs the GitHub Actions steps above and the `build` job of `.gitlab-ci.yml`, through [gitlab-ci-local](https://github.com/firecow/gitlab-ci-local), against the Develocity Solutions instance.
 It fails when the cache reports failures, and when the GitHub Actions steps differ from the snippet above in anything but the placeholder URLs and the pinned action versions.
 
 [artifact-cache]: https://docs.develocity.ai/artifact-cache/current/

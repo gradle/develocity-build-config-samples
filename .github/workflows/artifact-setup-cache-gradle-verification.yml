@@ -1,4 +1,4 @@
-name: Verify Artifact Cache Gradle Sample
+name: Verify Artifact Cache and Setup Cache Gradle Sample
 
 permissions:
   contents: read
@@ -7,10 +7,10 @@ permissions:
 on:
   push:
     branches: [ main ]
-    paths: [ 'artifact-cache-gradle/**', '.github/workflows/**', '.github/actions/**' ]
+    paths: [ 'artifact-setup-cache-gradle/**', '.github/workflows/**', '.github/actions/**' ]
   pull_request:
     branches: [ main ]
-    paths: [ 'artifact-cache-gradle/**', '.github/workflows/**', '.github/actions/**' ]
+    paths: [ 'artifact-setup-cache-gradle/**', '.github/workflows/**', '.github/actions/**' ]
   workflow_dispatch:
 
 jobs:
@@ -19,15 +19,15 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: artifact-cache-gradle
+        working-directory: artifact-setup-cache-gradle
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Verify README snippet
         uses: ./.github/actions/verify-readme-snippet
         with:
-          readme: artifact-cache-gradle/README.md
-          workflow: .github/workflows/artifact-cache-gradle-verification.yml
+          readme: artifact-setup-cache-gradle/README.md
+          workflow: .github/workflows/artifact-setup-cache-gradle-verification.yml
           placeholders: |
             https://edge.example.com=https://usw2-edge.solutions-team.gradle.com
             https://develocity.example.com=https://solutions.develocity.cloud
@@ -73,10 +73,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - name: Configure Develocity Solutions instance
-        working-directory: artifact-cache-gradle
+        working-directory: artifact-setup-cache-gradle
         run: sed -i 's/develocity.example.com/solutions.develocity.cloud/' settings.gradle.kts
       - name: Run the .gitlab-ci.yml build job
         uses: ./.github/actions/verify-gitlab-ci
         with:
-          directory: artifact-cache-gradle
+          directory: artifact-setup-cache-gradle
           stored-content: Storing Gradle home content

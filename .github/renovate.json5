@@ -28,7 +28,7 @@
   "customManagers": [
     {
       "customType": "regex",
-      "fileMatch": ["artifact-cache-[^/]+/\\.gitlab-ci\\.yml"],
+      "fileMatch": ["artifact-(setup-)?cache-[^/]+/\\.gitlab-ci\\.yml"],
       "matchStrings": [
         "AC_CLI_VERSION: \"(?<currentValue>\\d+\\.\\d+(\\.\\d+)?)\""
       ],
