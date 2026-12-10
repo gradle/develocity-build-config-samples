@@ -54,15 +54,15 @@ These go in the README's "Using it" section, and in the hand-over:
 
 ## Verify
 
-Read the configuration the build resolved, not the store warnings: those depend on whether the developer may write to the cache. Run from the example build, after the Build Scan runs of SKILL.md step 7, without a Build Scan and with a dummy key so that no real key is used: `DEVELOCITY_ACCESS_KEY=<server host>=dummy`. Never use a real key here. The Maven commands take `-Dmaven.repo.local=<scratch dir>/m2`, as everywhere in step 7.
+Read the configuration the build resolved, not the store warnings: those depend on whether the developer may write to the cache. Run from the example build, after the Build Scan runs of SKILL.md step 7, without a Build Scan and with a dummy key so that no real key is used: `DEVELOCITY_ACCESS_KEY=<server host>=dummy`. Never use a real key here. Every command takes `-Dmaven.repo.local=<scratch dir>/m2`, as everywhere in step 7: Gradle's `mavenLocal()` reads it too, and the plugin is only there. A check counts only when the build ends with `BUILD SUCCESSFUL` (Gradle) or `BUILD SUCCESS` (Maven): a missing line in a failed build proves nothing.
 
 Gradle, with `--build-cache` on every command (it stands for `org.gradle.caching=true`, or the CI command):
 
 | Way                   | Command                                                                                                         |
 | --------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Local                 | `env -u <CI_VAR> DEVELOCITY_ACCESS_KEY=<server host>=dummy ./gradlew help --no-daemon --no-scan --info --build-cache` |
-| CI without a key      | `<CI_VAR>=true DEVELOCITY_ACCESS_KEY= ./gradlew help --no-daemon --no-scan --info --build-cache`                |
-| CI                    | `<CI_VAR>=true DEVELOCITY_ACCESS_KEY=<server host>=dummy ./gradlew help --no-daemon --no-scan --info --build-cache` |
+| Local                 | `env -u <CI_VAR> DEVELOCITY_ACCESS_KEY=<server host>=dummy ./gradlew help --no-daemon --no-scan --info --build-cache -Dmaven.repo.local=<scratch dir>/m2` |
+| CI without a key      | `<CI_VAR>=true DEVELOCITY_ACCESS_KEY= ./gradlew help --no-daemon --no-scan --info --build-cache -Dmaven.repo.local=<scratch dir>/m2`                |
+| CI                    | `<CI_VAR>=true DEVELOCITY_ACCESS_KEY=<server host>=dummy ./gradlew help --no-daemon --no-scan --info --build-cache -Dmaven.repo.local=<scratch dir>/m2` |
 
 | Build cache         | Local                                                   | CI without a key | CI                                    |
 | ------------------- | ------------------------------------------------------- | ---------------- | ------------------------------------- |
@@ -90,8 +90,8 @@ Then the cache hit, with `DEVELOCITY_ACCESS_KEY` unset so that nothing is writte
 
 | Build cache         | Command                                                                                                  |
 | ------------------- | -------------------------------------------------------------------------------------------------------- |
-| CI only             | `env -u DEVELOCITY_ACCESS_KEY <CI_VAR>=true ./gradlew clean compileJava --build-cache --no-scan --console=plain` |
-| CI and local builds | `env -u DEVELOCITY_ACCESS_KEY -u <CI_VAR> ./gradlew clean compileJava --build-cache --no-scan --console=plain` |
+| CI only             | `env -u DEVELOCITY_ACCESS_KEY <CI_VAR>=true ./gradlew clean compileJava --build-cache --no-scan --console=plain -Dmaven.repo.local=<scratch dir>/m2` |
+| CI and local builds | `env -u DEVELOCITY_ACCESS_KEY -u <CI_VAR> ./gradlew clean compileJava --build-cache --no-scan --console=plain -Dmaven.repo.local=<scratch dir>/m2` |
 
 The second run shows `> Task :compileJava FROM-CACHE`. Maven, the same way with `./mvnw -B clean compile -Ddevelocity.scan.disabled=true -Dmaven.repo.local=<scratch dir>/m2`: the second run logs `Loaded from the build cache`.
 

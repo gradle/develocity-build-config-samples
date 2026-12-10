@@ -137,7 +137,7 @@ For Maven, the version is read from `pom.xml` and the publish line changes: repl
 
 ```bash
 version=$(./mvnw -B -q help:evaluate -Dexpression=project.version -DforceStdout)
-./mvnw -B -s .mvn/release-settings.xml deploy
+./mvnw -B -s .mvn/release-settings.xml deploy -Dmaven.repo.local="$PWD/.m2/repository"
 ```
 
 The tag check needs the tags: the pipeline fetches them.

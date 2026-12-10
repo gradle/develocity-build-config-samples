@@ -52,7 +52,7 @@ release-version.txt
 - `<artifact ID>-maven-extension/build.gradle.kts`: the `implementation(project(":convention-develocity-common"))` with the new name. Same in the Gradle plugin module.
 - `<artifact ID>-maven-extension/src/main/resources/META-INF/plexus/components.xml`: `<implementation><package>.ConventionDevelocityListener</implementation>` and `<description>Configures the Develocity Maven extension for <Organization></description>`.
 - Java sources of the three modules: move `src/main/java/com/myorg/` to `src/main/java/<package as a path>/`, keeping `configurable/` under it, and replace `com.myorg` with `<package>` in every `package` and `import` line.
-- Repository mirrors: replace `gradlePluginPortal()` and `mavenCentral()` in `settings.gradle.kts` and `buildSrc/build.gradle.kts` with the mirrors. buildSrc does not inherit the root `pluginManagement`, so its `kotlin-dsl` plugin would still resolve from the public Plugin Portal: write `buildSrc/settings.gradle.kts` with the same block:
+- Repository mirrors: replace `gradlePluginPortal()` and `mavenCentral()` in `settings.gradle.kts`, `buildSrc/build.gradle.kts` and `examples/gradle/settings.gradle.kts` with the mirrors, keeping `mavenLocal()` first in the example. buildSrc does not inherit the root `pluginManagement`, so its `kotlin-dsl` plugin would still resolve from the public Plugin Portal: write `buildSrc/settings.gradle.kts` with the same block:
 
   ```kotlin
   pluginManagement {
@@ -77,7 +77,7 @@ Keep the rest: Build Scans upload in the background except on CI.
 
 ## Example builds
 
-- `examples/gradle/settings.gradle.kts`: `id("<group ID>.<plugin name>") version "1.+"`, with `mavenLocal()` first in `pluginManagement.repositories`. Add `gradle.properties` with `org.gradle.caching=true` only for the build cache on CI and local builds (`references/gradle.md`), and `src/main/java/example/Example.java` (`package example; public class Example {}`), so the build has a cacheable task.
+- `examples/gradle/settings.gradle.kts`: `id("<group ID>.<plugin name>") version "1.+"`, with `mavenLocal()` first in `pluginManagement.repositories`, then the mirror or `gradlePluginPortal()`. Add `gradle.properties` with `org.gradle.caching=true` only for the build cache on CI and local builds (`references/gradle.md`), and `src/main/java/example/Example.java` (`package example; public class Example {}`), so the build has a cacheable task.
 - `examples/maven/.mvn/extensions.xml`: `<groupId><group ID></groupId>`, `<artifactId><artifact ID>-maven-extension</artifactId>`, `<version>(,2.0.0)</version>`. `examples/maven/pom.xml`: `<groupId><group ID>.example</groupId>`, `<artifactId>example-build</artifactId>`, `<name><Organization> Develocity convention extension example</name>`, and add the same `Example.java` under `src/main/java/example/`, and `<maven.compiler.release>8</maven.compiler.release>` to the `pom.xml` properties.
 
 ## Verify

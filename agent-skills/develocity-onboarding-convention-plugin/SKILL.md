@@ -125,7 +125,7 @@ Pass `-Dmaven.repo.local=<scratch dir>/m2` to every command below, including the
 6. No sample or template leftovers: this finds nothing. Its last two patterns match every template marker (a capitalized word followed by a space or a colon, such as `<With a build cache:>` or `<Both:>`) and the unfilled placeholders that start with a capital letter, such as `<Develocity URL>` or `<CI_VAR>`, without matching Java generics. Lowercase placeholders such as `<group ID>` are not matched: check the files for them by reading:
 
    ```bash
-   grep -rIl -E 'myorg|CHANGE ME|develocity-samples|<(CI|[A-Z][A-Za-z]*)( [A-Za-z(`<]|:)|<(Organization|Feature|[A-Z_]+_(VAR|ENV))>' <target directory>
+   grep -rIl -E 'myorg|CHANGE ME|develocity-samples|<(CI|[A-Z][A-Za-z]*)( [A-Za-z(`<]|:)|<(Organization|Feature|[A-Z_]+_(VAR|ENV))>|<, |< ?or ' <target directory>
    ```
 
 When a step fails, fix the project and run it again. Never pass a real access key on the command line, and never print one: the only key typed is the dummy of `references/build-cache.md`.

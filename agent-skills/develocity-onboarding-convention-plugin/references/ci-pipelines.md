@@ -149,6 +149,7 @@ create-release:
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
   script:
+    - test -n "$RELEASE_VERSION" || { echo "The release job failed: nothing to create"; exit 1; }
     - echo "Releasing $RELEASE_VERSION"
   release:
     tag_name: v$RELEASE_VERSION
