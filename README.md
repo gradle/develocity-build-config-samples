@@ -31,7 +31,9 @@ The samples can be grouped into the following categories:
 
 [`develocity-onboarding-build-cache`](agent-skills/develocity-onboarding-build-cache) is an [agent skill][agent-skills] that opens a pull request to turn on the Develocity Build Cache for a repository already onboarded to Develocity, and verifies that the remote cache is filled and hit. See its [README](agent-skills/develocity-onboarding-build-cache/README.md) for installation and usage.
 
-[`develocity-onboarding-test-retry`](agent-skills/develocity-onboarding-test-retry) is an [agent skill][agent-skills] that opens a pull request to enable test retry on a project already connected to Develocity, so flaky tests show up there. See its [README](agent-skills/develocity-onboarding-test-retry/README.md) for installation and usage.
+[`develocity-onboarding-predictive-test-selection`](agent-skills/develocity-onboarding-predictive-test-selection) is an [agent skill][agent-skills] that prepares a Gradle or Maven repository already onboarded to Develocity for Predictive Test Selection (PTS), and opens a pull request that turns it on for local and pull request builds, on the tests the build controls. The PTS Simulator's numbers show how much it will do for each task. See its [README](agent-skills/develocity-onboarding-predictive-test-selection/README.md) for installation and usage.
+
+[`develocity-onboarding-test-retry`](agent-skills/develocity-onboarding-test-retry) is an [agent skill][agent-skills] that opens a pull request to enable test retry on a repository already onboarded to Develocity, so flaky tests show up there. See its [README](agent-skills/develocity-onboarding-test-retry/README.md) for installation and usage.
 
 ## Learn more
 
