@@ -43,7 +43,9 @@ Add these steps to a job, after `actions/checkout`, and grant the job the `id-to
 - The action names the cache image after the repository, workflow, job, branch and runner platform, and restores a new branch from the image of the pull request's base branch, or of the default branch.
   Version 1.2.0 and earlier leave the repository out, so repositories with the same workflow and job names, such as `CI` and `build`, share one image on the same Edge.
   With those versions, set `image-names` to names that include `${{ github.repository }}`.
-- To authenticate with an access key instead, replace `develocity-auth` and `develocity-oidc-audience` with `develocity-access-key: ${{ secrets.DEVELOCITY_ACCESS_KEY }}`, holding the key in `<edge-host>=<key>` form.
+- To authenticate with an access key instead, replace `develocity-auth` and `develocity-oidc-audience` with `develocity-access-key: ${{ secrets.DEVELOCITY_ACCESS_KEY }}`.
+  With a dedicated Edge, the secret then needs an entry for each host, `<develocity-host>=<key>;<edge-host>=<key>`: the action reads the Edge's entry, and the build the server's.
+  With the built-in Edge, `<develocity-host>=<key>` covers both.
 - `setup-gradle` runs before the action, so that the action caches the Gradle User Home that `setup-gradle` configures.
   The Setup Cache needs no configuration of its own: the same restore and store cover it.
 - The action uses its credential only for the cache. The build publishes Build Scans with its own, `DEVELOCITY_ACCESS_KEY`, in `<develocity-host>=<key>` form.
@@ -53,10 +55,11 @@ The cache activity shows in the job summary, and in the Build Scan through the `
 ### GitLab CI/CD
 
 There is no Artifact Cache integration for GitLab CI/CD, so the job runs the [Artifact Cache CLI][cli] itself.
-Copy [`.gitlab-ci.yml`](.gitlab-ci.yml), or merge its `default`, `variables`, `include`, `.artifact-cache` anchor and `build` job into an existing one, set `AC_EDGE_HOST` and `DV_SERVER`, and add a masked CI/CD variable `AC_ACCESS_KEY` that holds a Develocity access key with the permission to read and write Build Cache data.
+Copy [`.gitlab-ci.yml`](.gitlab-ci.yml), or merge its `default`, `variables`, `include`, `.artifact-cache` anchor and `build` job into an existing one, and set `AC_EDGE_HOST` and `DV_SERVER`.
+The job takes the access key from the entry for `DV_SERVER` in `DEVELOCITY_ACCESS_KEY`, the masked CI/CD variable the build publishes Build Scans with, so the key's user also needs the permission to read and write Build Cache data.
 
 - The job downloads the CLI from the Edge, runs `restore` in `before_script`, and `store` in `after_script` only when the job succeeds.
-  Cache problems never fail the job: the CLI exits 0 on cache errors, and the job runs without the cache when the download fails.
+  Cache problems never fail the job: the CLI exits 0 on cache errors, and the job runs without the cache when the download fails or the CLI cannot run.
 - Develocity also accepts the `id_tokens` of GitLab CI/CD jobs through [workload identity][workload-identity], which avoids a long-lived access key.
 - CLI 1.11.0 and later name the cache image after the project, job, branch and runner architecture, and restore a new branch from the image of the merge request's target branch, or of the default branch.
   Earlier versions need an explicit `--image-name` for each command.

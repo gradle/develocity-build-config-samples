@@ -46,7 +46,7 @@ There is no Artifact Cache integration for GitLab CI/CD, so the job runs the [Ar
 Copy [`.gitlab-ci.yml`](.gitlab-ci.yml), or merge its `default`, `variables`, `.artifact-cache` anchor and `build` job into an existing one, set `AC_EDGE_HOST`, and add a masked CI/CD variable `AC_ACCESS_KEY` that holds a Develocity access key with the permission to read and write Build Cache data.
 
 - The job downloads the CLI from the Edge, runs `restore` in `before_script`, and `store` in `after_script` only when the job succeeds.
-  Cache problems never fail the job: the CLI exits 0 on cache errors, and the job runs without the cache when the download fails.
+  Cache problems never fail the job: the CLI exits 0 on cache errors, and the job runs without the cache when the Java install or the download fails, or the CLI cannot run.
 - Develocity also accepts the `id_tokens` of GitLab CI/CD jobs through [workload identity][workload-identity], which avoids a long-lived access key.
 - CLI 1.11.0 and later name the cache image after the project, job, branch and runner architecture, and restore a new branch from the image of the merge request's target branch, or of the default branch.
   Earlier versions need an explicit `--image-name` for each command.

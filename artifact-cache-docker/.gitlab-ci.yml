@@ -16,20 +16,25 @@ variables:
   AC_JAR: "${CI_PROJECT_DIR}/develocity-artifact-cache-cli.jar"
 
 # Defined in both before_script and after_script, as they run in separate shells.
-# Cache problems never fail the job: the CLI exits 0 on cache errors, and the job skips it when the download failed.
+# Cache problems never fail the job: the CLI exits 0 on cache errors, and the job skips it when the download failed
+# or the CLI could not run.
 .artifact-cache: &artifact-cache
   - |
     artifact_cache() {
       if [ ! -f "$AC_JAR" ]; then return 0; fi
       # --dv-edge needs an access key entry for the Edge host
-      DEVELOCITY_ACCESS_KEY="${AC_EDGE_HOST}=${AC_ACCESS_KEY}" java -jar "$AC_JAR" "$@" --dv-edge="$AC_EDGE_URL"
+      DEVELOCITY_ACCESS_KEY="${AC_EDGE_HOST}=${AC_ACCESS_KEY}" java -jar "$AC_JAR" "$@" --dv-edge="$AC_EDGE_URL" ||
+        echo "Could not run the Artifact Cache CLI, running without the Artifact Cache"
     }
 
 build:
   before_script:
-    - apk add --no-cache curl openjdk21-jre-headless # the Artifact Cache CLI needs Java 21 or later
+    # The Artifact Cache CLI needs Java 21 or later, and runs without it when the install fails
+    - apk add --no-cache curl openjdk21-jre-headless ||
+      echo "Could not install Java for the Artifact Cache CLI"
     - >
-      curl --fail --silent --show-error --location --retry 3
+      curl --fail --silent --show-error --location
+      --connect-timeout 5 --max-time 120 --retry 3 --retry-delay 3 --retry-max-time 180
       --header "Authorization: Bearer ${AC_ACCESS_KEY}"
       --output "$AC_JAR"
       "${AC_EDGE_URL}/edge/assets/artifact-cache-cli/${AC_CLI_VERSION}"

@@ -42,7 +42,8 @@ runs:
         TARGET_BRANCH: ${{ github.base_ref }}
         DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
       run: |
-        # The sample holds an access key in AC_ACCESS_KEY, here a short-lived token exchanged at the Edge
+        # Stands in for the access key a project holds: a short-lived token exchanged at the Edge. The Gradle and Maven
+        # samples read it from the DEVELOCITY_ACCESS_KEY entry for the server, the npm and Docker ones from AC_ACCESS_KEY.
         edge_token=$(curl -sSf --retry 3 -X POST -H "Authorization: Bearer ${OIDC_ACCESS_KEY#*=}" \
           "https://${EDGE_HOST}/api/auth/token?expiresInHours=2")
         echo "::add-mask::$edge_token"
@@ -58,7 +59,7 @@ runs:
           --variable "DV_SERVER=https://$DEVELOCITY_HOST"
           --variable "AC_EDGE_HOST=$EDGE_HOST"
           --variable "AC_ACCESS_KEY=$edge_token"
-          --variable "DEVELOCITY_ACCESS_KEY=$OIDC_ACCESS_KEY"
+          --variable "DEVELOCITY_ACCESS_KEY=$DEVELOCITY_HOST=$edge_token"
         )
         if [ -n "$TARGET_BRANCH" ]; then args+=(--variable "CI_MERGE_REQUEST_TARGET_BRANCH_NAME=$TARGET_BRANCH"); fi
         if [ "$PRIVILEGED" = "true" ]; then args+=(--privileged); fi

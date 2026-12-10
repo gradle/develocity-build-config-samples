@@ -1,7 +1,6 @@
 # Develocity Artifact Cache for a Maven build on GitLab CI/CD.
-# Add a masked CI/CD variable AC_ACCESS_KEY holding a Develocity access key with the permission to read and write Build
-# Cache data.
-# Builds publish Build Scans with their own credential, DEVELOCITY_ACCESS_KEY, in <develocity-host>=<key> form.
+# Takes the Develocity access key from the masked CI/CD variable DEVELOCITY_ACCESS_KEY, in <develocity-host>=<key> form,
+# which the build publishes Build Scans with. Its user also needs the permission to read and write Build Cache data.
 
 default:
   image: eclipse-temurin:21-jdk # the Artifact Cache CLI needs Java 21 or later
@@ -20,26 +19,31 @@ include:
       url: ${DV_SERVER}
 
 # Defined in both before_script and after_script, as they run in separate shells.
-# Cache problems never fail the job: the CLI exits 0 on cache errors, and the job skips it when the download failed.
+# Cache problems never fail the job: the CLI exits 0 on cache errors, and the job skips it when the download failed
+# or the CLI could not run.
 .artifact-cache: &artifact-cache
   - |
+    # The key of the DEVELOCITY_ACCESS_KEY entry for the Develocity server
+    ac_key=$(printf '%s' "${DEVELOCITY_ACCESS_KEY:-}" | tr ';' '\n' | sed -n "s/^${DV_SERVER#*://}=//p")
     artifact_cache() {
-      if [ ! -f "$AC_JAR" ]; then return 0; fi
+      if [ -z "$ac_key" ] || [ ! -f "$AC_JAR" ]; then return 0; fi
       # --dv-edge needs an access key entry for the Edge host, and the Maven template reduces
       # DEVELOCITY_ACCESS_KEY to the entry for the Develocity server
-      DEVELOCITY_ACCESS_KEY="${AC_EDGE_HOST}=${AC_ACCESS_KEY}" java -jar "$AC_JAR" "$@" --dv-edge="$AC_EDGE_URL"
+      DEVELOCITY_ACCESS_KEY="${AC_EDGE_HOST}=${ac_key}" java -jar "$AC_JAR" "$@" --dv-edge="$AC_EDGE_URL" ||
+        echo "Could not run the Artifact Cache CLI, running without the Artifact Cache"
     }
 
 build:
   before_script:
+    - *artifact-cache # before the Develocity template exchanges DEVELOCITY_ACCESS_KEY for a token
     - !reference [ .injectDevelocityForMaven ]
     - >
-      curl --fail --silent --show-error --location --retry 3
-      --header "Authorization: Bearer ${AC_ACCESS_KEY}"
+      curl --fail --silent --show-error --location
+      --connect-timeout 5 --max-time 120 --retry 3 --retry-delay 3 --retry-max-time 180
+      --header "Authorization: Bearer ${ac_key}"
       --output "$AC_JAR"
       "${AC_EDGE_URL}/edge/assets/artifact-cache-cli/${AC_CLI_VERSION}"
       || { rm -f "$AC_JAR"; echo "Could not download the Artifact Cache CLI, running without the Artifact Cache"; }
-    - *artifact-cache
     - artifact_cache restore
   script:
     - ./mvnw verify -B
