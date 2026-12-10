@@ -33,6 +33,8 @@ The samples can be grouped into the following categories:
 
 [`develocity-onboarding-artifact-setup-cache`](agent-skills/develocity-onboarding-artifact-setup-cache) is an [agent skill][agent-skills] that opens a pull request to turn on the Develocity Artifact Cache and Setup Cache in CI, on GitHub Actions, Jenkins, GitLab CI/CD or any other CI, for Gradle, Maven, npm and Docker among other tools, and verifies that the caches are populated and hit. See its [README](agent-skills/develocity-onboarding-artifact-setup-cache/README.md) for installation and usage.
 
+[`develocity-onboarding-predictive-test-selection`](agent-skills/develocity-onboarding-predictive-test-selection) is an [agent skill][agent-skills] that prepares a Gradle or Maven repository already onboarded to Develocity for Predictive Test Selection (PTS), and opens a pull request that turns it on for local and pull request builds, on the tests the build controls. The PTS Simulator's numbers show how much it will do for each task. See its [README](agent-skills/develocity-onboarding-predictive-test-selection/README.md) for installation and usage.
+
 ## Learn more
 
 Visit our website to learn more about [Develocity][develocity].

@@ -112,6 +112,8 @@ authentication docs:
 Unless the server allows anonymous publishing, nothing publishes until it exists.
 
 Once Build Scans arrive, [`develocity-onboarding-build-cache`](../develocity-onboarding-build-cache)
-turns on the build cache, and
+turns on the build cache,
 [`develocity-onboarding-artifact-setup-cache`](../develocity-onboarding-artifact-setup-cache) turns
-on the Develocity Artifact Cache and Setup Cache in the same CI.
+on the Develocity Artifact Cache and Setup Cache in the same CI, and
+[`develocity-onboarding-predictive-test-selection`](../develocity-onboarding-predictive-test-selection)
+turns on Predictive Test Selection.
