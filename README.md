@@ -31,7 +31,7 @@ The samples can be grouped into the following categories:
 
 [`develocity-onboarding-build-cache`](agent-skills/develocity-onboarding-build-cache) is an [agent skill][agent-skills] that opens a pull request to turn on the Develocity Build Cache for a repository already onboarded to Develocity, and verifies that the remote cache is filled and hit. See its [README](agent-skills/develocity-onboarding-build-cache/README.md) for installation and usage.
 
-[`develocity-onboarding-artifact-setup-cache`](agent-skills/develocity-onboarding-artifact-setup-cache) is an [agent skill][agent-skills] that opens a pull request to turn on the Develocity Artifact Cache and Setup Cache in CI for a repository already onboarded to Develocity, and verifies that the caches are populated and hit. See its [README](agent-skills/develocity-onboarding-artifact-setup-cache/README.md) for installation and usage.
+[`develocity-onboarding-artifact-setup-cache`](agent-skills/develocity-onboarding-artifact-setup-cache) is an [agent skill][agent-skills] that opens a pull request to turn on the Develocity Artifact Cache and Setup Cache in CI, on GitHub Actions, Jenkins, GitLab CI/CD or any other CI, for Gradle, Maven, npm and Docker among other tools, and verifies that the caches are populated and hit. See its [README](agent-skills/develocity-onboarding-artifact-setup-cache/README.md) for installation and usage.
 
 ## Learn more
 

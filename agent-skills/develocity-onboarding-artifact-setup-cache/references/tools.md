@@ -1,7 +1,7 @@
 # Tools the CLI caches
 
 The CLI detects tools per job, from their home directories, whatever builds the project. This table
-is the state of CLI 1.10; the current requirements page is the authority on the list and the minimum
+is the state of CLI 1.11; the current requirements page is the authority on the list and the minimum
 versions.
 
 | Tool | `--autodetect` id | Signs of it in a job | Minimum version | Caches |
@@ -52,7 +52,12 @@ side of the mount as the override, or leave the job out.
 - **Maven**: smart cleanup, which keeps unused artifacts out of the image, needs the Develocity Maven
   extension 2.4.0. SNAPSHOT dependencies are left out unless the store gets
   `--include-snapshot-dependencies`.
-- **npm**: smart cleanup needs the Develocity npm agent 4.1.0.
+- **npm**: the CLI caches the npm cache (`~/.npm`, the tarballs npm downloads), not `node_modules`.
+  `npm ci` and `npm install` then install without downloading, and `npm ci` still deletes and
+  rebuilds `node_modules`, which stays the job's own business (keep any `node_modules` cache). yarn
+  and pnpm use their own stores, which are not cached, even in the same job. Smart cleanup, which
+  keeps packages the build no longer uses out of the image, needs the Develocity npm agent 4.1.0.
+  npm jobs often run in a `node` image, which has no Java 21 for the CLI (step 5 of `SKILL.md`).
 - **pip**: smart cleanup needs the Develocity Python agent 0.10.1.
 - **Cypress**: Cypress never removes an old binary, so the image keeps every version ever installed.
   Run `cypress cache prune` right after the install (Cypress 5.4 or later).
@@ -70,5 +75,11 @@ side of the mount as the override, or leave the job out.
   - Spring Boot `bootBuildImage` or `spring-boot:build-image`, `jibDockerBuild` or `jib:dockerBuild`
   - Docker plugins for Gradle or Maven (`com.bmuschko.docker-*`, `io.fabric8:docker-maven-plugin`,
     `com.palantir.docker`), and `docker-compose` plugins that start services for tests
+
+  What the store leaves out: images tagged `latest` or untagged (a digest-pinned image is kept),
+  images the job built itself (this needs `docker buildx history`; without it, everything in the
+  image store is stored), images matching `--docker-exclude`, and restored images the job replaced
+  with another tag. Base images that BuildKit resolved for a `docker build` are kept, pulled by
+  digest at store time if Docker did not keep them.
 
   Then see *Docker* in step 5 of `SKILL.md`, and the Docker Image Caching page.

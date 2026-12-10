@@ -2,7 +2,7 @@
 
 Pipeline jobs use the Develocity Artifact Cache Jenkins plugin's `withDevelocityArtifactCache`
 step. Freestyle jobs, which the plugin does not support, and controllers where it cannot be
-installed use the manual flow (`generic-ci.md`).
+installed use the CLI flow (`generic-ci.md`).
 
 ## The plugin is an administrator's prerequisite
 
@@ -14,7 +14,7 @@ choosing it:
 
 - **installed, or will be before the pull request builds**: use the plugin, and name the version to
   install under *Before merging*
-- **not possible now**: use the manual flow
+- **not possible now**: use the CLI flow
 
 Ask for the installed plugin version too: it decides the CLI version (below). Agents that run the
 step need Java 21 as a JDK tool installation with a fixed home (the plugin does not run installers);
@@ -61,20 +61,37 @@ give each explicit `imageNames` with `env.STAGE_NAME` in both names (*Image name
 ## CLI version
 
 The version that runs is `cliVersion` when set, else the one the installed plugin bundles: the
-Jenkins Plugin Release History lists it per release ("Uses Artifact Cache CLI … by default"). Read
-the CLI Release History from the bundled version to the latest for tools and fixes a chosen job
-needs: pip arrived in 1.5.0, Playwright and Cypress in 1.6.0, Docker in 1.9.0, and 1.7.1 fixed store
-for Gradle composite builds that nest or share included builds, and Maven on Windows. When one
-applies, set `cliVersion` to the latest release, with `cliSha256` from the release's published
-`.sha256` when the plugin does not know that version. Check the release's compatibility line against
-the server and Edge versions from step 3.
+Jenkins Plugin Release History lists it per release ("Uses Artifact Cache CLI … by default"; 1.6.0 for
+plugin 1.1.0). That is behind what the caches need: Docker arrived in 1.9.0, 1.7.1 fixed store for
+Gradle composite builds that nest or share included builds and Maven on Windows, and 1.11.0 fixed
+multibranch image names. So set `cliVersion` to the latest release, with `cliSha256` from the
+release's published `.sha256` when the plugin does not know that version:
+
+```
+curl -sL https://docs.develocity.ai/downloads/develocity-artifact-cache-cli/develocity-artifact-cache-cli-<version>.jar.sha256
+```
+
+Check the release's compatibility line against the server and Edge versions from step 3. Name the pin
+in the pull request: raising it later means raising both values together. When a newer plugin bundles
+the latest CLI, leave `cliVersion` out.
 
 ## Image names
 
 The CLI generates names from `JOB_NAME`, and the plugin sets the branch and base branch from a
-multibranch pipeline's `BRANCH_NAME` and `CHANGE_TARGET`. Below CLI 1.11.0, a multibranch pipeline
-needs explicit `imageNames`: see `image-names.md`. A declarative `matrix` needs its axes in the names
-in every version, and several wrapped stages need `env.STAGE_NAME`.
+multibranch pipeline's `BRANCH_NAME` and `CHANGE_TARGET`. With CLI 1.11.0 or later (the `cliVersion`
+above) these are correct, multibranch included; give no `imageNames`. A declarative `matrix` needs its
+axes in the names, and several wrapped stages need `env.STAGE_NAME` (`image-names.md`).
+
+The fallback serves only Artifact Cache content across branches: each branch builds in its own
+workspace, and the Setup Cache needs the same absolute checkout path (`tools.md`), so expect Setup
+Cache misses on a first pull request build unless the job pins `customWorkspace`.
+
+## Docker
+
+The CLI caches the images of the Docker daemon the agent's `docker` reaches (CLI 1.9.0, so
+`cliVersion` above). A Docker agent template that starts a fresh daemon per build gains the most; a
+persistent agent's daemon keeps its images anyway, so leave Docker caching off there
+(`--no-autodetect=DOCKER` in `additionalCliArgs`).
 
 ## Other options
 
@@ -98,5 +115,5 @@ pull request: give the user the exact snippet instead.
 ## Results
 
 The plugin adds a cache summary to each build page: one row per phase, with the outcome, detected
-tools, entries, size and duration. The manual flow has no summary; it keeps the CLI log as a build
+tools, entries, size and duration. The CLI flow has no summary; it keeps the CLI log as a build
 artifact instead.

@@ -1,183 +1,200 @@
-# The manual flow, on any CI
+# The CLI flow, on GitLab and any other CI
 
-For GitLab, TeamCity, Bamboo, CircleCI, Azure Pipelines, Buildkite, Bitbucket Pipelines, Travis CI,
-Bitrise, GoCD and any other CI that runs shell commands, and for Jenkins Freestyle jobs and GitHub
-Actions where the Action cannot run: restore before the build, store after it. How a provider defines
-steps, conditions and secrets is looked up in its own documentation at run time; what follows is what
-the steps must do.
+For GitLab CI/CD, TeamCity, Bamboo, CircleCI, Azure Pipelines, Buildkite, Bitbucket Pipelines,
+Travis CI, Bitrise, GoCD, AWS CodeBuild, Google Cloud Build, Drone, Woodpecker, Semaphore, Tekton,
+Harness and any other CI that runs shell commands, and for Jenkins Freestyle jobs and GitHub Actions
+where the Action cannot run: download the CLI, restore before the build, store after a successful
+one. Nothing here is specific to a build tool: the same steps cache Gradle, Maven, npm, pip,
+browsers, SonarScanner and Docker images, whatever the job runs.
+
+## The samples
+
+Each sample's `.gitlab-ci.yml` is the verified shape. Fetch the one for the job's main tool (the
+table in `SKILL.md`) and read it:
+
+```
+https://raw.githubusercontent.com/gradle/develocity-build-config-samples/main/<sample>/.gitlab-ci.yml
+```
+
+It does four things, which carry over to every CI:
+
+1. **Download** the CLI from the Edge, authenticated with the same credential as the cache
+   (`GET <edge>/edge/assets/artifact-cache-cli/<version>`, `Authorization: Bearer <key or token>`).
+   A failed download removes the partial file and the job runs without the cache.
+2. **Wrap the CLI** in a function that returns 0 when the JAR is missing, and passes the key as an
+   entry for the Edge host with `--dv-edge`.
+3. **Restore** before the build.
+4. **Store** after it, only when the job succeeded.
+
+Where a sample is missing, write the same four steps in POSIX `sh`, as below.
 
 ## The script
 
-Use the `artifact-cache-cli` sample's script rather than writing the CLI calls by hand:
+```sh
+set +x # Jenkins runs shell steps with -x, which would print the key
+AC_EDGE_URL="https://${AC_EDGE_HOST}"
+AC_JAR="${AC_JAR:-$HOME/.develocity-artifact-cache-cli.jar}"
+ac_key=<the key, see *The key* below>
 
+# once per job, before the restore
+if [ -n "$ac_key" ] && [ ! -f "$AC_JAR" ]; then
+  curl --fail --silent --show-error --location --retry 3 --connect-timeout 5 --max-time 120 \
+    --header "Authorization: Bearer ${ac_key}" --output "$AC_JAR" \
+    "${AC_EDGE_URL}/edge/assets/artifact-cache-cli/${AC_CLI_VERSION}" \
+    || { rm -f "$AC_JAR"; echo "Could not download the Artifact Cache CLI, running without the Artifact Cache"; }
+fi
+
+# in every shell that calls the CLI
+artifact_cache() {
+  if [ -z "$ac_key" ] || [ ! -f "$AC_JAR" ]; then echo "Artifact Cache: no credential or CLI, skipping $1"; return 0; fi
+  DEVELOCITY_ACCESS_KEY="${AC_EDGE_HOST}=${ac_key}" "${AC_JAVA:-java}" -jar "$AC_JAR" "$@" --dv-edge="$AC_EDGE_URL" \
+    || echo "Artifact Cache: the CLI did not run, continuing without it"
+}
+
+artifact_cache restore <flags>
+<the build, unchanged>
+artifact_cache store <flags>   # only after a successful build, see *Store only on success*
 ```
-https://raw.githubusercontent.com/gradle/develocity-build-config-samples/main/artifact-cache-cli/artifact-cache.sh
-https://raw.githubusercontent.com/gradle/develocity-build-config-samples/main/artifact-cache-cli/README.md
-```
 
-Read the README for its current variables, then commit the script to the repository unchanged, as
-the sample says. Per run, it:
+- **`AC_EDGE_HOST`**: the Edge from step 3; the server host for the built-in Edge. Edge discovery is
+  not available here: the download needs the Edge.
+- **`AC_CLI_VERSION`**: the latest release in the Release History. Pin it as a variable, as the
+  samples do (`AC_CLI_VERSION: "1.11.0"`); a repository that uses Renovate can track it like the
+  samples' `renovate.json5` does.
+- **`AC_JAR`**: a path the store step can reach. The samples put it in the GitLab project directory,
+  which `after_script` shares; outside the checkout is safer for builds that check for a clean
+  working tree.
+- **`AC_JAVA`**: the Java 21 binary, when `java` on the `PATH` is older or missing. The `||` after
+  the CLI turns a Java that cannot start it into a warning.
+- **The `<flags>`** are the same on both commands: `--disable-artifact-cache`,
+  `--disable-setup-cache`, `--no-autodetect=DOCKER`, `--enable-docker-builders`, home overrides,
+  explicit image names (`image-names.md`). `--docker-exclude` matters only to `store`, and `restore`
+  accepts and ignores it. Add `--cache-metrics-file="$HOME/ac-<restore|store>.json"` for step 8.
+- **Every line degrades.** The download, the key derivation and the CLI call each end in a fallback,
+  so the job passes without the cache under `set -e`, which most CIs use.
 
-1. exchanges the access key at the Edge for a short-lived token (`POST <edge>/api/auth/token`), so
-   the key itself never reaches the CLI
-2. downloads the CLI from the Edge and checks it against the SHA-256 pinned in the script; the Edge
-   serves no checksum, so the pin is the only check
-3. names the image `<project>~<job>~<branch>~<os>~<arch>`, and lets `restore` fall back to a base
-   branch's image
-4. runs the CLI against the Edge, passing any further arguments through
-
-A cache problem warns and exits 0. Two things exit with an error: missing configuration, and a CLI
-that fails its checksum, which includes an image with no checksum tool (below). The checksum failure
-is meant to stop the job, as the GitHub Action's does. Missing configuration is not, so guard every
-call (below).
-
-The CLI version is the one pinned in the script, and the script names every image itself, in every
-CLI version: `image-names.md` has nothing to add for it, and nothing to remove at 1.11.0.
-
-If the sample cannot be fetched, write the equivalent in POSIX `sh`, with the same four steps, the
-same exit behaviour, and the CLI version and SHA-256 from the Download the CLI page.
-
-## Its configuration
-
-| Variable | Value |
-| --- | --- |
-| `DEVELOCITY_EDGE_URL` | the Edge from step 3; the server URL for the built-in Edge. Edge discovery is not available here. |
-| `ARTIFACT_CACHE_ACCESS_KEY` | the bare key, derived from the existing secret and passed on each call (below) |
-| `ARTIFACT_CACHE_PROJECT` | the repository's slug or id. Required: without it, repositories on one Edge share images. |
-| `ARTIFACT_CACHE_JOB` | the job name as the pipeline declares it; add the matrix values where the provider's job name lacks them |
-| `ARTIFACT_CACHE_BRANCH` | the branch being built; on a pull request build, something unique to it (its source branch or number) |
-| `ARTIFACT_CACHE_BASE_BRANCH` | for `restore`: the pull request's target, else the default branch |
-| `ARTIFACT_CACHE_JAVA_HOME` | a Java 21 home, where the job's `JAVA_HOME` is older |
-
-Take the values from the provider's predefined variables, looked up in its documentation. The sample's
-`gitlab-ci-gradle.yml` and `gitlab-ci-maven.yml` show GitLab's.
+**Self-hosted CLI.** The Edge serves no checksum: Develocity verifies the JAR before the Edge stores
+it, and the download is authenticated. Where the user's security policy requires checking the binary
+on the agent, or the Edge is older than 2.3.0, download it from an internal mirror instead and check
+it against the release's published `.sha256` (Download the CLI page). Only that check may fail the
+job, by design.
 
 ## The key
 
-The onboarding secret reaches the build as `DEVELOCITY_ACCESS_KEY=<server host>=<key>`. The script
-takes the bare key. Derive it rather than adding a second secret, with `<server host>` replaced by
-the real host, and never print it:
+The onboarding secret reaches the build as `DEVELOCITY_ACCESS_KEY=<server host>=<key>`. Derive the
+bare key rather than adding a second secret (the samples' `AC_ACCESS_KEY`), with `<server host>`
+replaced by the real host, and never print it:
 
 ```sh
-set +x # Jenkins runs shell steps with -x, which would print the derived key
-ac_key=$(printf '%s' "${DEVELOCITY_ACCESS_KEY:-}" | tr ';' '\n' | sed -n 's/^<server host>=//p')
+ac_key=$(printf '%s' "${DEVELOCITY_ACCESS_KEY:-}" | tr ';' '\n' | sed -n 's/^<server host>=//p') || ac_key=
 ```
 
 - **`set +x` first, always.** Jenkins runs *Execute shell* and Pipeline `sh` steps with `sh -xe`, so
-  without it the trace prints the bare key. Credentials Binding masks only the whole `host=key`
-  value, never the bare key inside it.
+  without it the trace prints the bare key. Masking covers only the whole `host=key` value, never the
+  bare key inside it.
 - **A bare-key secret** (Bazel's) is the key itself: `ac_key=${DEVELOCITY_ACCESS_KEY:-}`, no `sed`.
-- **In every shell that calls the script**: the variable does not survive into another shell. Each
-  Jenkins Freestyle *Execute shell* step is its own shell, and so is GitLab's `after_script`.
+- **In every shell that calls the CLI**: the variable does not survive into another shell. GitLab's
+  `after_script`, each Jenkins Freestyle *Execute shell* step and each provider step that runs in a
+  new container are their own shells.
+- **Before anything rewrites `DEVELOCITY_ACCESS_KEY`.** The Develocity GitLab templates exchange it
+  for a short-lived server token (Gradle) or reduce it to the server's entry (Maven) inside the
+  job's `before_script`. Derive the key before the template's `!reference` line. `after_script`
+  starts from the job's original variables, so it can derive again as usual.
 - **Mask it** where the provider can: `echo "::add-mask::$ac_key"` on GitHub Actions,
   `echo "##vso[task.setsecret]$ac_key"` on Azure Pipelines.
-- **Do not export it.** Pass it to the script only (below), so the build never sees the bare key.
-
-With a dedicated Edge, the key's user must be allowed on that Edge; the host in the secret does not
-matter, since the script builds the Edge entry itself.
+- **Do not export it.** Pass it to the CLI only, so the build never sees the bare key.
+- **No key in CI yet** (step 1, *Neither*): read it from the variable the pull request asks the user
+  to add, under *Before merging*. Until it exists, every job skips the cache.
 
 **Workload identity** has no key to derive. Request the CI's OIDC token with the audience the
-existing Develocity step requests, and exchange it for a two-hour token at the Edge:
+workload identity rule expects (on GitLab, an `id_tokens` entry on the job), and exchange it for a
+two-hour Develocity token at the Edge:
 
 ```sh
 set +x
-oidc=$(<request the CI's OIDC token>) || oidc=
 ac_key=
-if [ -n "$oidc" ]; then
-  ac_key=$(curl -fsS --max-time 30 -X POST -H "Authorization: Bearer $oidc" \
-    "$DEVELOCITY_EDGE_URL/api/auth/token?expiresInHours=2") || ac_key=
+if [ -n "${DEVELOCITY_ID_TOKEN:-}" ]; then
+  ac_key=$(curl --fail --silent --show-error --max-time 30 --retry 2 -X POST \
+    -H "Authorization: Bearer ${DEVELOCITY_ID_TOKEN}" \
+    "${AC_EDGE_URL}/api/auth/token?expiresInHours=2") || ac_key=
 fi
 ```
 
-- **The `|| ac_key=` fallbacks are required.** CI shells run with `-e`, so a failed request without
-  them fails the job instead of leaving `ac_key` empty for the guard below. The sample's
-  verification workflow (`.github/workflows/artifact-cache-cli-verification.yml`) shows the request
-  on GitHub Actions but has no fallback: do not copy its exchange as is.
-- **Right before each call**, restore and store separately, like the key derivation. The script
-  exchanges the token again for one hour and needs at least an hour of validity left, so a token
-  taken before a long build makes the store skip.
-- **Mask the result** as above.
+- **The `|| ac_key=` fallback is required**: under `set -e`, a failed request without it fails the
+  job instead of leaving `ac_key` empty for the guard.
+- **Right before each phase**, restore and store separately: a token taken before a long build can
+  expire before the store. On GitLab the `id_tokens` variable is there in `after_script` too.
+- If it is not confirmed that the Edge's workload identity rule accepts that CI's tokens, list it
+  under *Before merging*.
 
-If it is not confirmed that the Edge's workload identity rule accepts that CI's tokens, leave the job
-out and say so.
+## Store only on success
 
-The script stops with an error when the key or the branch is empty. The key is empty in every build
-without the secret: forks, and on GitLab a merge request from an unprotected branch when the
-variable is *Protected*. The branch is empty when the provider's variable is unset for that event
-(CircleCI's `CIRCLE_BRANCH` and Bitbucket's `BITBUCKET_BRANCH` on tag builds, Jenkins' `BRANCH_NAME`
-outside multibranch). Give the Edge, project and job literals or variables that are always set, and
-guard each call on the other two, so those builds skip the cache instead of failing:
+The store must not run after a failed build, and its own failure must not fail the job. The simplest
+form that works on every CI is the end of the same script that runs the build: under `set -e` a
+failed build stops the script before the store. Without `set -e`, chain it:
+`<build> && artifact_cache store`.
 
-```sh
-if [ -n "$ac_key" ] && [ -n "${ARTIFACT_CACHE_BRANCH:-}" ]; then
-  ARTIFACT_CACHE_ACCESS_KEY="$ac_key" sh artifact-cache.sh restore
-else
-  echo "Artifact Cache: no access key or branch, skipping restore"
-fi
-```
+Where the provider runs the build in its own step, use its success-only hook instead. The table
+gives the provider's own ways; confirm each in its documentation at run time.
 
-## Restore, build, store
+| Provider | Restore / store | Store only on success | Credential | Branch, and the pull request's target |
+| --- | --- | --- | --- | --- |
+| GitLab CI/CD | `before_script` / `after_script`, as the samples | `if [ "$CI_JOB_STATUS" = success ]` in `after_script`, which runs after failures and has a 5-minute timeout (`RUNNER_AFTER_SCRIPT_TIMEOUT`) | masked CI/CD variable; `id_tokens` | generated by CLI 1.11.0 |
+| Jenkins Freestyle, Pipeline without the plugin | *Execute shell* or `sh` steps before and after the build | a later build step runs only after earlier ones passed | Credentials Binding, Secret text | generated from `JOB_NAME`; set `DEVELOCITY_ARTIFACT_CACHE_BRANCH_NAME=$BRANCH_NAME` and `DEVELOCITY_ARTIFACT_CACHE_BASE_BRANCH_NAME=${CHANGE_TARGET:-<default branch>}`, or literals outside multibranch |
+| TeamCity | command-line steps | the store step's *Execute step*: "If all previous steps finished successfully" | password parameter as `env.DEVELOCITY_ACCESS_KEY` | `%teamcity.build.branch%`; `%teamcity.pullRequest.target.branch%` |
+| Bamboo | script tasks | a normal task, not a final task (final tasks run after failures) | variable whose name contains `password` or `secret`, read as `$bamboo_<name>` | `$bamboo_planRepository_branchName`; `$bamboo_repository_pr_targetBranch` |
+| CircleCI | `run` steps | the default `when: on_success` | project environment variable or context | `$CIRCLE_BRANCH`; no target variable |
+| Azure Pipelines | `script` steps | the default `condition: succeeded()` | secret variable, mapped into the step's `env:` (secrets are not exported otherwise) | `$(Build.SourceBranch)`; `$(System.PullRequest.TargetBranch)` |
+| Buildkite | the step's `command` lines | end of the same command (Buildkite runs it with `-e`) | agent `environment` hook or a secrets plugin | `$BUILDKITE_BRANCH`; `$BUILDKITE_PULL_REQUEST_BASE_BRANCH`; default `$BUILDKITE_PIPELINE_DEFAULT_BRANCH` |
+| Bitbucket Pipelines | `script` lines | end of `script` (`after-script` runs after failures too) | secured repository or workspace variable | `$BITBUCKET_BRANCH` (unset on tag builds); `$BITBUCKET_PR_DESTINATION_BRANCH` |
+| Travis CI | `before_script` / `after_success` | `after_success` (the `script` phase continues past a failing command) | encrypted or repository-settings variable | `${TRAVIS_PULL_REQUEST_BRANCH:-$TRAVIS_BRANCH}`; `$TRAVIS_BRANCH` on a pull request |
+| Bitrise | Script steps | a step without `is_always_run` | secret environment variable | `$BITRISE_GIT_BRANCH`; `$BITRISEIO_GIT_BRANCH_DEST` |
+| GoCD | `exec` tasks | the default `run_if: passed` | secure environment variable | per material; a literal |
+| AWS CodeBuild | `pre_build` / `post_build` commands | `if [ "$CODEBUILD_BUILD_SUCCEEDING" = 1 ]` (`post_build` runs after build failures) | `env: secrets-manager` or `parameter-store` | `$CODEBUILD_WEBHOOK_HEAD_REF`; `$CODEBUILD_WEBHOOK_BASE_REF` |
+| Google Cloud Build | one step (each step is its own container) | end of the same step | `availableSecrets` and `secretEnv` | `$BRANCH_NAME` or `$_HEAD_BRANCH`; `$_BASE_BRANCH` |
+| Drone, Woodpecker | one step (each step is its own container) | end of the same step | `from_secret` | `$DRONE_SOURCE_BRANCH`, `$DRONE_TARGET_BRANCH` (Woodpecker: `$CI_COMMIT_SOURCE_BRANCH`, `$CI_COMMIT_TARGET_BRANCH`) |
+| Semaphore | `prologue` / `epilogue` | `epilogue: on_pass` | secrets | `$SEMAPHORE_GIT_PR_BRANCH` or `$SEMAPHORE_GIT_BRANCH`; `$SEMAPHORE_GIT_BRANCH` on a pull request |
+| Any other | the build's own script | end of the same script, or the provider's on-success hook | the provider's secret store, as an environment variable | the provider's variables, else literals |
 
-```sh
-<guarded> sh artifact-cache.sh restore <flags> --cache-metrics-file="$HOME/ac-restore.json"
-<the build, unchanged>
-<guarded> sh artifact-cache.sh store <flags> --cache-metrics-file="$HOME/ac-store.json"
-```
+**Containers per step.** Where each step runs in a fresh container (Cloud Build, Drone, Woodpecker,
+Tekton, Argo, Concourse), the restore, the build and the store must see the same tool homes and the
+same Docker daemon: run all three in one step, or put the homes on the volume the steps share.
 
-- **Restore** after the checkout and after the tool homes are set, before anything downloads.
-- **Store only when the build succeeded.** On most providers a later step or command is skipped after
-  a failure by default: check the provider's documentation, and make it explicit where it is not.
-  - **GitLab**: make the store the last line of `script:`, as the sample does. It runs only when
-    every earlier line succeeded, in the same shell. `after_script` runs after failures too, in a new
-    shell, with its own 5-minute timeout; use it only when a shared template owns `script:`, and then
-    guard on `"$CI_JOB_STATUS" = "success"` and derive the key again there.
-- **Same flags on both commands**: `--disable-artifact-cache`, `--disable-setup-cache`,
-  `--no-autodetect=DOCKER`, home overrides. `--docker-exclude` matters only to `store`.
-- **Java**: the CLI runs where the job's script runs. In a job inside a container image (GitLab's
-  `image:`, a CircleCI Docker executor), that image needs Java 21, `curl`, and `sha256sum` or
-  `shasum`. Without Java or `curl` the script skips the cache and the job passes. Without either
-  checksum tool the job **fails**, with an error that the CLI does not match its SHA-256. Check the
-  image before wiring the job. When a tool is missing, say so, and leave the job out rather than
-  switch the image unasked.
-- **A POSIX shell**: the script needs `sh`. A job on a Windows agent without one (a Jenkins agent
-  running `bat` steps, a self-hosted Windows runner without Git Bash) cannot run it: leave the job
-  out and say so.
-- **Results**: keep the two metrics files and the CLI log (`~/.develocity/artifact-cache/` by
-  default) as job artifacts, also when the job fails. They are written outside the checkout so a
-  build that checks for a clean working tree is not affected. Where the provider only collects
-  artifacts from the checkout, copy them in from a step that also runs after failures: on GitLab,
-  `after_script`, with `artifacts: when: always`. Step 8 reads them.
+## Prerequisites in the job
 
-## GitLab
+- **Java 21, `curl`, a POSIX `sh`** where the CLI runs. A job image without Java or `curl` (`node`,
+  `python`, `docker`) needs them installed first, after the user agrees (step 5 of `SKILL.md`), as
+  the npm and Docker samples do: `apt-get update -qq && apt-get install -y -qq openjdk-21-jre-headless`
+  on Debian and Ubuntu images, `apk add --no-cache curl openjdk21-jre-headless` on Alpine. Guard the
+  install like the download, so a failed install skips the cache rather than the job. A Windows agent
+  without a POSIX `sh` (a Jenkins agent running `bat` steps) cannot run the script: leave the job out
+  and say so.
+- **Docker**: the CLI reaches the daemon the build uses. With Docker-in-Docker (a `docker:dind`
+  service), set the job's `DOCKER_HOST` before the restore, so the CLI sees the same daemon, as the
+  Docker sample does; the runner must allow privileged containers. A daemon that starts empty on
+  every job is where the cache gains most. Storing many images can outlast GitLab's 5-minute
+  `after_script` timeout: raise `RUNNER_AFTER_SCRIPT_TIMEOUT` when it does.
+- **Results**: keep the metrics files and the CLI log (`~/.develocity/artifact-cache/` by default)
+  as job artifacts, also when the job fails. Where the provider only collects artifacts from the
+  checkout, copy them in from a step that also runs after failures. Step 8 reads them.
 
-Start from the sample's `gitlab-ci-gradle.yml` or `gitlab-ci-maven.yml`, and fit it into the job:
+## Conflicting caches
 
-- Drop the sample's header comment that asks for a separate `ARTIFACT_CACHE_ACCESS_KEY` variable,
-  and wrap its calls in the derivation and guard above.
-- Where the CLI covers the directory (`SKILL.md` step 5), remove `cache:` entries whose paths are a
-  home it covers (`.gradle/`, `.m2/repository/`, `.npm/`, `.cache/pip/`, as the tools' homes moved
-  into the project), or a directory inside one that holds what the CLI restores. Keep the variables
-  that point the tools there (`GRADLE_USER_HOME: $CI_PROJECT_DIR/.gradle`), and keep entries for
-  anything else.
-- A Maven repository moved through `MAVEN_OPTS` (`-Dmaven.repo.local=…`) is invisible to the CLI:
-  pass the same path as `--maven-repository` to both commands.
-- The Develocity GitLab template for Maven reduces `DEVELOCITY_ACCESS_KEY` to the server's entry.
-  The derivation above reads that entry, so it still works.
-- A job that sets its own `before_script` or `script` through `extends` or `!reference` keeps that
-  structure; add the lines where the job's commands actually run.
+Where the CLI covers the directory (`SKILL.md` step 5), remove the provider's cache entries whose
+paths are a home it covers (`.gradle/`, `.m2/repository/`, `.npm/`, `.cache/pip/`, `~/.sonar`,
+browser caches, as the tools' homes or moved into the project), or a directory inside one that holds
+what the CLI restores. Keep the variables that point the tools there
+(`GRADLE_USER_HOME: $CI_PROJECT_DIR/.gradle`, `npm_config_cache: $CI_PROJECT_DIR/.npm`), pass the
+same path as the home override when the CLI cannot detect it, and keep cache entries for anything
+else: `node_modules`, Docker layer caches, build outputs.
 
-## Jenkins Freestyle, and Pipelines without the plugin
+A Maven repository moved through `MAVEN_OPTS` (`-Dmaven.repo.local=…`) is invisible to the CLI:
+pass the same path as `--maven-repository` to both commands.
 
-Run the script in *Execute shell* steps (Pipeline `sh` steps), with the key from a Secret text
-credential bound as `DEVELOCITY_ACCESS_KEY`, and the store in a step that runs only on success. Each
-step starts with `set +x` and derives the key again (*The key*). Project and job: `JOB_NAME`
-(without `/${JOB_BASE_NAME}` in a multibranch pipeline); branch and base branch: `BRANCH_NAME` and
-`${CHANGE_TARGET:-<default branch>}` in a multibranch pipeline (Jenkins sets `CHANGE_TARGET` only on
-change requests), elsewhere the branch the job builds, as a literal.
+## Existing CLI wiring
 
-## Existing manual wiring
-
-A pipeline that already calls the CLI directly keeps working; review it against the list in
-`SKILL.md` step 5, and offer the script as a replacement only when the review finds something the
-script fixes: no project segment in the names, no checksum check, the raw key passed to the CLI, a
-store that also runs after failed builds.
+A pipeline that already calls the CLI, or the earlier `artifact-cache.sh` sample script, keeps
+working; review it against the list in `SKILL.md` step 5. Offer the shape above as a replacement
+only when the review finds something it fixes: no project segment in the names, the raw key passed
+on the command line, a store that also runs after failed builds, a download or Java problem that can
+fail the job. A script that pins `cli_version` with `cli_sha256` raises both together.

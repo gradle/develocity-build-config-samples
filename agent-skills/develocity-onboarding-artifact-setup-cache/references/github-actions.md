@@ -4,26 +4,27 @@ Use the official Action, `gradle/develocity-artifact-cache-github-action`. It do
 the CLI, restores in its own step, and stores in a post step when the job succeeded. Read its
 `action.yml` and README at the ref you pin for the current inputs.
 
-Take the steps from the samples, which are verified against a real Edge:
+Take the steps from the sample for the job's main tool (the table in `SKILL.md`), which are
+verified against a real Edge on every change:
 
 ```
-https://raw.githubusercontent.com/gradle/develocity-build-config-samples/main/artifact-cache-github-actions-gradle/README.md
-https://raw.githubusercontent.com/gradle/develocity-build-config-samples/main/artifact-cache-github-actions-maven/README.md
+https://raw.githubusercontent.com/gradle/develocity-build-config-samples/main/<sample>/README.md
 ```
 
-Their *Workflow steps* snippet is the shape to adapt: step order, inputs, comments. Image names
-come from `image-names.md`, which may differ from the sample's. If the samples cannot be fetched, this
-file holds what the steps must do.
+Its *GitHub Actions* snippet is the shape to adapt, and its bullets the variations: step order,
+inputs, comments, the access key instead of workload identity, the built-in Edge. A job that runs
+several tools takes one Action step: the Gradle sample's steps cover a job that also runs npm or
+Docker. If the samples cannot be fetched, this file holds what the steps must do.
 
-Use the manual flow (`generic-ci.md`) instead only where the Action cannot run: an organization
+Use the CLI flow (`generic-ci.md`) instead only where the Action cannot run: an organization
 policy that does not allow it (the first run fails with "not allowed"), or a runner it does not
 support. Its README's *Supported runners* table lists Linux x64, macOS x64 and ARM64, Windows x64,
 and self-hosted Linux x64. Check the table at the ref you pin: an ARM64 Linux or Windows runner,
-GitHub-hosted or not, that it does not list goes to the manual flow.
+GitHub-hosted or not, that it does not list goes to the CLI flow.
 
 ## Version and pin
 
-- **Ref**: the current major tag (`v1` at the time of writing). If the repository pins its other
+- **Ref**: the current major tag (`v1` at the time of writing, 1.3.0, which runs CLI 1.11.0). If the repository pins its other
   actions by commit SHA, pin this one the same way, with the release in a comment:
   `uses: gradle/develocity-artifact-cache-github-action@<sha> # v<release>`. Resolve both with
   `git ls-remote https://github.com/gradle/develocity-artifact-cache-github-action 'refs/tags/v*'`:
@@ -31,8 +32,9 @@ GitHub-hosted or not, that it does not list goes to the manual flow.
 - **CLI version that will run**: the `cli-version` input if set, else `version` in `manifest.json`
   at that ref:
   `curl -s https://raw.githubusercontent.com/gradle/develocity-artifact-cache-github-action/<ref>/manifest.json`.
-  It decides the image naming (`image-names.md`). Leave `cli-version` unset: the Action's default is
-  tested and its checksum shipped; a version the Action does not know also needs `cli-sha256`.
+  It decides the image naming (`image-names.md`) and Docker support (CLI 1.9.0, the Action 1.2.0).
+  Leave `cli-version` unset: the Action's default is tested and its checksum shipped; a version the
+  Action does not know also needs `cli-sha256`.
 
 ## Placement
 
@@ -57,7 +59,14 @@ An illustration of the order, not a recipe to copy:
 - **After `docker/setup-buildx-action`** when `enable-docker-builders` is on: post steps run in
   reverse, so the store then runs while the builder still exists.
 - **Before every step that downloads** what the CLI caches: `npm ci`, `pip install`,
-  `playwright install`, `docker pull`, the build.
+  `playwright install`, `docker pull`, `docker build`, `docker compose up`, the build.
+- **No `setup-java` for the Action itself**: it runs the CLI on the runner's Java 21. An npm,
+  pip or Docker job needs no JDK step (`artifact-cache-npm`, `artifact-cache-docker`).
+- **Service containers** (`services:`) start before any step, so the restore cannot load their
+  images in time, and storing them only adds uploads: exclude them with `--docker-exclude`. Images a
+  step pulls later (`docker run`, Compose, Testcontainers) are covered.
+- **A job in a container** (`container:`): the Action runs in that container, which needs Java 21
+  and a Docker client for Docker caching; prefer leaving such jobs out unless the image has both.
 
 One Action step per job. A job defined in a reusable workflow is wired there, and its caller must
 pass the secret (`secrets: inherit` or an explicit mapping).
@@ -80,6 +89,11 @@ The job needs `id-token: write` in its `permissions`, which a job that already r
 has. The rule must grant cache read and write; list it under *Before merging* if that is not
 confirmed. Keep the existing token step: the Action's token serves only the cache, and the build
 still needs its own for Build Scans.
+
+**No credential in CI yet** (step 1, *Neither*): workload identity needs no secret, only a rule on
+Develocity that accepts the repository's tokens (the samples' default). Recommend it, list the rule
+under *Before merging*, and add `id-token: write` to the job's `permissions`, keeping the ones it
+already relies on, such as `contents: read`.
 
 **Access key.** `develocity-access-key` takes `<host>=<key>` entries only, and the Action uses the one
 for the endpoint's host. It reads no other key source, so this input is the whole wiring: pass the
@@ -104,6 +118,8 @@ which undoes the Action's isolation of the key. Put under *Before merging*: appe
 build runs as before.
 
 ## Conflicting caches
+
+The Configuring GitHub Actions page, *Disabling Conflicting Cache Actions*, is the authority.
 
 Remove these only where the CLI covers the directory (`SKILL.md` step 5: the Artifact Cache on, the
 tool at or above its minimum in `tools.md`), and name each in the pull request:
@@ -139,8 +155,8 @@ tool at or above its minimum in `tools.md`), and name each in the pull request:
   default-branch builds write the image others fall back to.
 - `cli-version`: leave it unset in new wiring. In existing wiring, a pin below the version the
   Action would pick is a review finding (step 5): propose removing it, and check what the pinned
-  version lacks: Docker caching needs 1.9.0 (Release History), and so does the generated fallback
-  name (Configuring GitHub Actions).
+  version lacks: Docker caching and the generated fallback name need 1.9.0, names that include the
+  repository 1.11.0 (Release History, Configuring GitHub Actions).
 
 ## Runners
 
@@ -157,7 +173,7 @@ tool at or above its minimum in `tools.md`), and name each in the pull request:
   Self-hosted runners also need a runner version that runs Node 24 actions; the Configuring GitHub
   Actions page gives the minimum.
 - **Self-hosted macOS, Windows or ARM64**, and runners the *Supported runners* table does not list:
-  not supported by the Action: use the manual flow.
+  not supported by the Action: use the CLI flow.
 
 ## Builds without a credential
 
