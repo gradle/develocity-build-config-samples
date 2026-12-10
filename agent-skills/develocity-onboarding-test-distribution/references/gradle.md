@@ -214,11 +214,12 @@ In the same `tasks.named<Test>(...)` block as the TD configuration; Groovy: `ena
 
 ## Android
 
-The Android Gradle plugin registers its unit test tasks (`test<Variant>UnitTest`, e.g. `testDebugUnitTest`) after the build script is evaluated: `tasks.named("testDebugUnitTest")` fails with `Task with name 'testDebugUnitTest' not found`. Configure them lazily, by name, wherever the snippets above use `tasks.named`:
+The Android Gradle plugin registers its unit test tasks (`test<Variant>UnitTest`, e.g. `testDebugUnitTest`) after the build script is evaluated: `tasks.named("testDebugUnitTest")` fails with `Task with name 'testDebugUnitTest' not found`. Configure them lazily, by name, wherever the snippets above use `tasks.named` or `tasks.test`. `test` is the plugin's lifecycle task there, not a `Test`: `tasks.test { useJUnitPlatform() }` fails. When the task needs the JUnit Platform change, it goes in the same block, as below, with the Vintage engine in `testImplementation` for JUnit 4 tests, which most Android unit tests are:
 
 ```kotlin
 tasks.withType<Test>().configureEach {
     if (name == "testDebugUnitTest") {
+        useJUnitPlatform()
         develocity.testDistribution {
             enabled.set(true)
         }
@@ -229,6 +230,7 @@ tasks.withType<Test>().configureEach {
 ```groovy
 tasks.withType(Test).configureEach {
     if (name == 'testDebugUnitTest') {
+        useJUnitPlatform()
         develocity.testDistribution {
             enabled = true
         }

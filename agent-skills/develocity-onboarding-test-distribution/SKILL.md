@@ -178,11 +178,11 @@ To run the tests on agents whenever there are some, set `remoteExecutionPreferre
    - With local executors 0, no test can run without agents: skip verification from now on instead.
 3. A task with `usageStatus` `disabled` has a configuration problem, and `unavailable` an old plugin or extension or an error in the output: fix it and run again. A task that is missing from the test performance, or ran fewer test classes than in the baseline (`tests.testClassesCount`, 0 included), is broken, e.g. by the JUnit Platform change: fix it and run again. If it cannot be fixed, revert TD on the task (skipped).
 4. If a test fails, fix it using the [troubleshooting guide](https://docs.develocity.ai/test-distribution/#dealing_with_common_problems), mainly [classes sharing static state](https://docs.develocity.ai/test-distribution/#classes-sharing-static-state) and [tests reading files from `src/test/resources`](https://docs.develocity.ai/test-distribution/#tests_reading_files_from_src_test_resources), or your best judgement. If it cannot be fixed, add the class to the task's `localOnly` patterns. If most of a task's classes end up `localOnly`, revert TD on it (skipped). Run again, at most 3 times per task: then make the classes still failing `localOnly`, or revert TD on the task when most of them would be (skipped).
-5. Read the test performance as in step 5.3.2. For each task the skill enabled TD on, those of previous iterations included, compare `wallClockExecutionTime` with the baseline: the difference in %, next to the time TD reports it saved (`testAcceleration.testDistribution.wallClockSavings`). Leave out a task whose `remoteTestClassesCount` is 0 or null in this build, after the checks of 5.3.3: it ran locally, so it is not verified, and TD stays on it. If a task saves less than 5% of its baseline time, revert all changes made on it, tell the user, and stop the iterations.
+5. Read the test performance as in step 5.3.2. For each task the skill enabled TD on, those of previous iterations included, compare `wallClockExecutionTime` with the baseline: the difference in %, next to the time TD reports it saved (`testAcceleration.testDistribution.wallClockSavings`). Leave out a task whose `remoteTestClassesCount` is 0 or null in this build, after the checks of 5.3.3: it ran locally, so it is not verified, and TD stays on it. If the difference is below 5% of its baseline time (the difference decides, not `wallClockSavings`), revert all changes made on it, tell the user, and stop the iterations.
 
 ### 5.4 Share the results
 
-Show every task processed so far, across all iterations: status (TD enabled, not verified (busy pool, capability mismatch, or no agent), skipped with the reason, reverted because of a timeout or less than 5% saved), wall clock time, difference with the baseline and TD savings, `n/a` when there is no value.
+Show every task processed so far, across all iterations: status (TD enabled, not verified (busy pool, capability mismatch, or no agent), skipped with the reason, reverted because of a timeout or a difference below 5%), wall clock time, difference with the baseline and TD savings, `n/a` when there is no value.
 
 ## 6. Pull request
 
@@ -194,7 +194,7 @@ The description has:
 - a table of the tasks with TD enabled: name, baseline serial execution time, test class count (only when a subset of the classes is distributed); `n/a` where there is no value
 - the other changes: plugin or extension upgrade, JUnit Platform, test class fixes, `localOnly` entries
 - the decisions taken: the CI variable of the enable condition and where it comes from, tasks reverted and why, the iteration size, Quarkus, verification skipped and why
-- the number of iterations and why they stopped: scope done, `<MAX_ITERATIONS>` reached, a timeout or less than 5% saved on a task (reverted), or the user asked to stop
+- the number of iterations and why they stopped: scope done, `<MAX_ITERATIONS>` reached, a timeout or a difference below 5% on a task (reverted), or the user asked to stop
 - the results of step 5.4, folded, with the Build Scan links:
 
   ```
