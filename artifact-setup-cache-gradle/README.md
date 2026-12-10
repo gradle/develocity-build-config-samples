@@ -56,7 +56,7 @@ The cache activity shows in the job summary, and in the Build Scan through the `
 
 There is no Artifact Cache integration for GitLab CI/CD, so the job runs the [Artifact Cache CLI][cli] itself.
 Copy [`.gitlab-ci.yml`](.gitlab-ci.yml), or merge its `default`, `variables`, `include`, `.artifact-cache` anchor and `build` job into an existing one, and set `AC_EDGE_HOST` and `DV_SERVER`.
-The job takes the access key from the entry for `DV_SERVER` in `DEVELOCITY_ACCESS_KEY`, the masked CI/CD variable the build publishes Build Scans with, so the key's user also needs the permission to read and write Build Cache data.
+The job takes the access key from `DEVELOCITY_ACCESS_KEY`, the masked CI/CD variable the build publishes Build Scans with: its entry for `AC_EDGE_HOST`, or else for `DV_SERVER`, so one `<develocity-host>=<key>` entry covers both. The key's user also needs the permission to read and write Build Cache data.
 
 - The job downloads the CLI from the Edge, runs `restore` in `before_script`, and `store` in `after_script` only when the job succeeds.
   Cache problems never fail the job: the CLI exits 0 on cache errors, and the job runs without the cache when the download fails or the CLI cannot run.

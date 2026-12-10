@@ -1,6 +1,7 @@
 # Develocity Artifact Cache and Setup Cache for a Gradle build on GitLab CI/CD.
-# Takes the Develocity access key from the masked CI/CD variable DEVELOCITY_ACCESS_KEY, in <develocity-host>=<key> form,
-# which the build publishes Build Scans with. Its user also needs the permission to read and write Build Cache data.
+# Takes the Develocity access key from the masked CI/CD variable DEVELOCITY_ACCESS_KEY, which the build publishes Build
+# Scans with: its entry for the Edge host, or else for the Develocity server, as in <develocity-host>=<key>. The key's
+# user also needs the permission to read and write Build Cache data.
 
 default:
   image: eclipse-temurin:21-jdk # the Artifact Cache CLI needs Java 21 or later
@@ -24,8 +25,9 @@ include:
 # or the CLI could not run.
 .artifact-cache: &artifact-cache
   - |
-    # The key of the DEVELOCITY_ACCESS_KEY entry for the Develocity server
-    ac_key=$(printf '%s' "${DEVELOCITY_ACCESS_KEY:-}" | tr ';' '\n' | sed -n "s/^${DV_SERVER#*://}=//p")
+    # The key of the DEVELOCITY_ACCESS_KEY entry for the Edge, or else for the Develocity server
+    key_for() { printf '%s' "${DEVELOCITY_ACCESS_KEY:-}" | tr ';' '\n' | sed -n "s/^$1=//p"; }
+    ac_key=$(key_for "$AC_EDGE_HOST"); ac_key=${ac_key:-$(key_for "${DV_SERVER#*://}")}
     artifact_cache() {
       if [ -z "$ac_key" ] || [ ! -f "$AC_JAR" ]; then return 0; fi
       # --dv-edge needs an access key entry for the Edge host
