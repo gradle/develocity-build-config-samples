@@ -71,7 +71,7 @@ The first line of a file, relative to the build's root directory for a project f
     }
 ```
 
-A command's output, run in the build's root directory (the same `rootDirectory` field), with a timeout so a hanging command never holds the build:
+A command's output, run in the build's root directory, with the same `rootDirectory` field and constructor argument as `firstLine` (add them when the action has no file source), with a timeout so a hanging command never holds the build:
 
 ```java
     private String commandOutput(String... command) {

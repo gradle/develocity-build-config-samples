@@ -59,8 +59,8 @@ plugins {
 maven {
     url = uri("<publication repository>")
     credentials {
-        username = providers.environmentVariable("<READ_USERNAME_VAR>").orNull
-        password = providers.environmentVariable("<READ_PASSWORD_VAR>").orNull
+        username = System.getenv("<READ_USERNAME_VAR>")
+        password = System.getenv("<READ_PASSWORD_VAR>")
     }
 }
 ```
@@ -69,7 +69,7 @@ maven {
 
 For Gradle 6.2 to 6.8, use a static version (`1.0.0`) instead of `1.+`: dynamic plugin versions need 6.9.
 
-For Gradle 5.0 to 6.1, which have no `exclusiveContent` and no `providers.environmentVariable`, list the repository plainly, with a static version:
+For Gradle 5.0 to 6.1, which have no `exclusiveContent`, list the repository plainly, with a static version:
 
 ```kotlin
 pluginManagement {
@@ -164,13 +164,13 @@ projectId=payments
 
 ## Building
 
-JDK 17 or newer.<For Gradle: The Gradle wrapper downloads Gradle from services.gradle.org<, or the organization's copy>, and the build downloads a JDK 8 for its toolchain from the vendor when the machine has none.>
+JDK 17 or newer.<For Gradle: The Gradle wrapper downloads Gradle from services.gradle.org<, or the organization's copy>, and the build downloads a JDK 8 for its toolchain from the vendor when the machine has none.> <For Maven: The Maven wrapper downloads Maven from Maven Central<, or the organization's mirror>; `MVNW_REPOURL` points it at another repository on one machine.>
 
 ```bash
 <build command>
 ```
 
-`examples/` holds <a Gradle build | a Maven build | a Gradle and a Maven build> that apply<ies> the <plugin | extension> from the local Maven repository:
+`examples/` holds <a Gradle build | a Maven build | a Gradle and a Maven build> that apply<ies> the <plugin | extension> from the workspace's `.m2/repository`, where the build command installs it, so the unreleased version never reaches `~/.m2/repository`:
 
 ```bash
 <examples command>

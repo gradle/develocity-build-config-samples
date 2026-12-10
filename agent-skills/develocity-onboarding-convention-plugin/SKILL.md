@@ -122,7 +122,7 @@ Pass `-Dmaven.repo.local=<scratch dir>/m2` to every command below, including the
 3. The build cache checks of `references/build-cache.md`, for the chosen build cache, off included: they read the configuration the build resolved. With a cache, they also prove the CI variable is read. With the cache off, the local and CI ways look the same: say that the CI variable is not checked locally.
 4. The extra Build Scan data is for the user to check: give them the Build Scan links of both runs, and what each should show (e.g. `Team=verify`, a tag and a link on both; `Cost center` on the local one only). A file or command source the machine does not have shows nothing: say so.
 5. The `develocity.properties` check of `references/develocity-properties.md`, and the release checks of `references/release.md`.
-6. No sample or template leftovers: this finds nothing. Its last two patterns match every template marker (a capitalized word followed by a space or a colon, such as `<With a build cache:>` or `<Both:>`) and every unfilled placeholder such as `<Develocity URL>` or `<CI_VAR>`, without matching Java generics:
+6. No sample or template leftovers: this finds nothing. Its last two patterns match every template marker (a capitalized word followed by a space or a colon, such as `<With a build cache:>` or `<Both:>`) and the unfilled placeholders that start with a capital letter, such as `<Develocity URL>` or `<CI_VAR>`, without matching Java generics. Lowercase placeholders such as `<group ID>` are not matched: check the files for them by reading:
 
    ```bash
    grep -rIl -E 'myorg|CHANGE ME|develocity-samples|<(CI|[A-Z][A-Za-z]*)( [A-Za-z(`<]|:)|<(Organization|Feature|[A-Z_]+_(VAR|ENV))>' <target directory>
