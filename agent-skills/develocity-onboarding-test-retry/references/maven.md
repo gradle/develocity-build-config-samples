@@ -22,7 +22,7 @@ The version used is the one in the effective POM, which comes from Maven's super
 ./mvnw -B -q help:effective-pom -Doutput=/dev/stdout | grep -A1 -E 'maven-(surefire|failsafe)-plugin</artifactId>' | grep -v -- '^--$' | tr -d ' ' | paste - - | sort -u
 ```
 
-Below the minimum, skip the build tool and say which version unblocks it (SKILL.md step 2): never upgrade the plugin as part of this change.
+Below the minimum, skip the build and say which version unblocks it (SKILL.md step 2): never upgrade the plugin as part of this change.
 
 ## Existing retry mechanisms
 
@@ -56,7 +56,7 @@ In the parent POM every module inherits from (the root `pom.xml` in most builds)
 </profiles>
 ```
 
-On Windows, Maven upper-cases the names of `env.*` properties, so a `<CI_VAR>` with lowercase letters (Bamboo's `bamboo_resultsUrl`) never activates the profile there. When the CI agents run Windows, use the upper-case name (`env.BAMBOO_RESULTSURL`); when they run both, or their OS is unknown, keep the name and say in the pull request that the retry does not apply on Windows agents. A verify on macOS or Linux cannot catch it.
+On Windows, Maven upper-cases the names of `env.*` properties, so a `<CI_VAR>` with lowercase letters (Bamboo's `bamboo_resultsUrl`) never activates the profile there. When the CI agents run Windows, use the upper-case name (`env.BAMBOO_RESULTSURL`); when they run both, or their OS is unknown, add a second profile on the upper-case name, as for several CI variables below. A verify on macOS or Linux cannot catch it: say in the pull request that the Windows activation is not verified.
 
 When fail on flaky tests is asked for, add to the same `<properties>`:
 
