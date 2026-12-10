@@ -69,6 +69,7 @@ jobs:
         run: |
           # The action never fails the build, so check the restore metrics it had the CLI write: no failures, and on the
           # second run, the image the first run stored. The store runs in the action's post step, after the last step.
+          jq . "$RUNNER_TEMP"/develocity-artifact-cache-*/restore-metrics.json
           jq -e --arg run "$RUN" '.errorMessage == null and .failedImagesCount == 0
             and (.artifactCacheMetrics.failedArtifactsCount // 0) == 0
             and (.setupCacheMetrics.failedArtifactsCount // 0) == 0
