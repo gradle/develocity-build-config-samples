@@ -18,13 +18,9 @@ jobs:
     name: Verification with GitHub Actions (${{ matrix.run }} run)
     runs-on: ubuntu-latest
     if: ${{ !github.event.pull_request.head.repo.fork }} # a pull request from a fork gets no OIDC token
-    env:
-      # A branch of each workflow run's own, which is also its base branch, so the second run can restore only what the
-      # first one stored, not an image of an earlier run or of the default branch. The image name also includes the job.
-      DEVELOCITY_ARTIFACT_CACHE_BRANCH_NAME: verification-${{ github.run_id }}
-      DEVELOCITY_ARTIFACT_CACHE_BASE_BRANCH_NAME: refs/heads/verification-${{ github.run_id }}
     strategy:
-      # The second run restores what the first one stored
+      # The second run restores the image of this job and ref, which the first run, or an earlier push, stored. The
+      # action never fails on a store, so the gitlab job, which checks the CLI's store output, verifies the store.
       max-parallel: 1
       matrix:
         run: [ first, second ]
@@ -71,7 +67,7 @@ jobs:
           RUN: ${{ matrix.run }}
         run: |
           # The action never fails the build, so check the restore metrics it had the CLI write: no failures, and on the
-          # second run, the image the first run stored. The store runs in the action's post step, after the last step.
+          # second run, a restored image with content. The store runs in the action's post step, after the last step.
           jq . "$RUNNER_TEMP"/develocity-artifact-cache-*/restore-metrics.json
           jq -e --arg run "$RUN" '.errorMessage == null and .failedImagesCount == 0
             and (.artifactCacheMetrics.failedArtifactsCount // 0) == 0
