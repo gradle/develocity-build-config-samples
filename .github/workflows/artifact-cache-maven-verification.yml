@@ -75,4 +75,4 @@ jobs:
         uses: ./.github/actions/verify-gitlab-ci
         with:
           directory: artifact-cache-maven
-          stored-content: Storing Maven repository content
+          stored-content: Storing Maven home content
