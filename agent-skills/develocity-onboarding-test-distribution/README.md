@@ -53,7 +53,7 @@ The inputs, their defaults and examples are listed in [`SKILL.md`](SKILL.md#inpu
 4. Iterate on the tasks, `<TASKS_TO_INTEGRATE_PER_ITERATION>` at a time, up to `<MAX_ITERATIONS>`. Each iteration:
    - shows its tasks and goes on without asking
    - enables Test Distribution on them
-   - runs the verification build preferring agents for the tests (until the pull request), fixes failing tests or makes them `localOnly`, and compares each task that ran on agents to the baseline. A task saving less than 5%, or an iteration running over 3 times the baseline plus 30 seconds per task with TD (the time TD waits for an agent), is reverted and the iterations stop. If no agent can run the tests of an iteration, the time check is skipped from then on, but the tests still run with Test Distribution on local executors
+   - runs the verification build preferring agents for the tests (until the pull request), fixes failing tests or makes them `localOnly`, and compares each task that ran on agents to the baseline. A task saving less than 5%, or an iteration running over 3 times the baseline plus the time TD may wait for an agent on each task with TD (`waitTimeout`, 30 seconds by default), is reverted and the iterations stop. If no agent can run the tests of an iteration, the time check is skipped from then on, but the tests still run with Test Distribution on local executors
    - shows the results so far: status, wall clock time, difference with the baseline and the time TD reports it saved
 
 When nothing is left to change, no task kept Test Distribution and the plugin or extension was not upgraded, the skill says so and prepares no pull request.

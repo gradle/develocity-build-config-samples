@@ -100,7 +100,7 @@ tasks.test {
 
 Check that the task runs as many test classes as in the baseline.
 
-A TestNG task (`useTestNG()`) runs on the JUnit Platform through the TestNG engine, which needs TestNG 6.14.3 or newer. Without it, the task runs no test. Add it with the latest version, and carry TestNG groups over as tags, as the engine exposes each group as one:
+A TestNG task (`useTestNG()`) runs on the JUnit Platform through the [TestNG engine](https://github.com/junit-team/testng-engine), which supports TestNG 6.14.3 and newer: add it with its latest version, or the task runs no test. Carry the `useTestNG { }` options over as the engine's configuration parameters, set as system properties of the task: groups as `testng.groups` and `testng.excludedGroups` (which, unlike tags, keep `@BeforeGroups` and wildcards working), listeners as `testng.listeners`, parallel execution as `testng.parallel` and `testng.threadCount`.
 
 ```kotlin
 dependencies {
@@ -108,14 +108,13 @@ dependencies {
 }
 
 tasks.test {
-    useJUnitPlatform {
-        includeTags("fast")      // was useTestNG { includeGroups("fast") }
-        excludeTags("broken")    // was excludeGroups("broken")
-    }
+    useJUnitPlatform()
+    systemProperty("testng.groups", "fast")           // was useTestNG { includeGroups("fast") }
+    systemProperty("testng.excludedGroups", "broken") // was excludeGroups("broken")
 }
 ```
 
-Other `useTestNG { }` options (suites, listeners, parallel) have no tag equivalent: when a task uses them, skip it (skipped: TestNG options).
+The engine does not run `testng.xml` suites: skip a task that uses them (skipped: TestNG suites). Its README names the JUnit Platform versions it is built against: with a newer JUnit than that, check it is supported. The class count check of step 5.3.3 catches a task that runs fewer tests than before.
 
 ## TD configuration
 

@@ -43,7 +43,7 @@ The scope is the set of tasks considered for Test Distribution. Without a baseli
 
 Every verification build has its own tag: `td-<run>-baseline-<k>` and `td-<run>-exp<n>-<k>`, where `<run>` is unique to this run of the skill (e.g. `date +%s` at its start), so another run on the same server never matches, and `<k>` counts the runs of that build from 1 (a rerun after a fix, after turning PTS off, or to check a one-task iteration), so a rerun never reads the previous one. Find each build through the API by its tag (`references/develocity.md`), never from the build output, which may hold no Build Scan link or result: take whether it failed from `hasFailed`, its duration from `buildDuration`, and the test performance by its ID. The output only adds the TD errors it logs (authentication, missing "Use Test Distribution" permission, WebSocket connection, no matching executor).
 
-When a build cannot be found, or an API call stops answering 200 (e.g. a key revoked during the run):
+When a build cannot be found, or an API call still does not answer 200 after the retries of `references/develocity.md` (e.g. a key revoked during the run):
 - the baseline: fall back to the Tasks input, else all test tasks, and skip verification from now on, with "build not found" or the status code as the reason
 - a verification build: the tasks of its iteration keep TD, "not verified (build not found)", verification is skipped from now on, and the rest of the scope is enabled in one last iteration (5); say so in the pull request
 
@@ -142,7 +142,7 @@ Inspect the code to verify the requirements on each task, skip the task if any o
 
 If the task already has a TD configuration, skip it (skipped): never remove or change it.
 
-Set up the JUnit Platform if not already done, as shown in `references/<tool>.md`.
+Set up the JUnit Platform if not already done, as shown in `references/<tool>.md`, TestNG tasks included.
 
 Enable TD on the task with the following settings:
 - `enabled` set to `true` (Maven: through the `td.enabled` property, see `references/maven.md`)
@@ -156,7 +156,7 @@ Configure each task in its own project or module, never in a place shared with o
 Classes annotated with `io.quarkus.test.junit.QuarkusIntegrationTest` are not distributed: add the annotation to `localOnly`, by its fully qualified class name.
 Remote Quarkus execution needs Quarkus 3.31.1+ and the plugin or extension version in the Quarkus section of `references/<tool>.md`: below either, make the `@QuarkusTest` classes `localOnly` too, and say so in the pull request.
 
-Reverting TD on a task undoes every change the skill made for it: its TD configuration, `remoteExecutionPreferred`, the PTS setting of step 3, and the JUnit Platform change with the engines added, unless a task that keeps TD needs them.
+Reverting TD on a task undoes every change the skill made for it: its TD configuration, `remoteExecutionPreferred`, and the JUnit Platform change with the engines added, unless a task that keeps TD needs them. The PTS settings of step 3 stay until step 6, which removes them from every task.
 
 ### 5.3 Verify
 
@@ -164,15 +164,21 @@ Skip this when verification is skipped, or when TD was enabled on no task of thi
 The checks below only cover the tasks TD was enabled on in this iteration, and in previous ones for the time comparison.
 To run the tests on agents whenever there are some, set `remoteExecutionPreferred` to `true` on these tasks while verifying (`references/<tool>.md`), unless they already set it. Step 6 removes it.
 
-1. Run the verification build tagged `td-<run>-exp<n>-<k>`, with `n` the iteration number. Stop it when it runs longer than 3 times the baseline build (`buildDuration`) plus 30 seconds per task TD is enabled on, those of previous iterations included: TD waits up to 30 seconds for an agent before a task falls back to local executors, and Maven runs its goals one by one. Do not run it again: tests hung or ran too slowly. Revert TD on the tasks of this iteration (reverted: timeout), tell the user, stop the iterations and go to 5.4.
-2. Find the build and read its test performance (`references/<tool>.md`). A task TD was enabled on in this iteration, with classes left to distribute (not all `localOnly`) and `usageStatus` `enabled`, ran on agents when its `remoteTestClassesCount` is above 0, else locally. For a task that ran locally, tell why from the agent pools (`references/develocity.md`, agent configuration): no pool with capacity has its requirements plus `jdk=<major>` (capability mismatch: tell the user which capability is missing), or one has them and was busy (not verified). When the pools cannot be read, take a TD error in the output, or every task of the iteration running locally, as no agent; in a one-task iteration, run the build once more first: a second local run means no agent, a remote one a busy pool. A task that ran on agents keeps every check, the time check included.
-   When no task of the iteration ran on agents and no agent can run them (no pool can serve any of them, or a TD error), it is no agent. A task that no pool serves while another task of the iteration ran on agents is a capability mismatch of that task only.
+1. Run the verification build tagged `td-<run>-exp<n>-<k>`, with `n` the iteration number. Stop it when it runs longer than 3 times the baseline build (`buildDuration`) plus the wait for agents of each task TD is enabled on, those of previous iterations included: TD waits up to the task's `waitTimeout`, 30 seconds by default, before a task falls back to local executors, and Maven runs its goals one by one. Do not run it again: tests hung or ran too slowly. Revert TD on the tasks of this iteration (reverted: timeout), tell the user, stop the iterations and go to 5.4.
+2. Find the build and read its test performance (`references/<tool>.md`). A task that is missing from it, or ran fewer test classes than in the baseline, is handled in 5.3.3 only. Any other task TD was enabled on in this iteration, with classes left to distribute (not all `localOnly`) and `usageStatus` `enabled`, ran on agents when its `remoteTestClassesCount` is above 0, else locally. A task that ran on agents keeps every check, the time check included. For a task that ran locally, tell why from the agent pools (`references/develocity.md`, agent configuration):
+   - no pool has capacity, or the output shows a TD error (authentication, permission, connection): no agent
+   - pools have capacity but none has the task's requirements plus `jdk=<major>`: capability mismatch of that task (tell the user which capability is missing), even when every task of the iteration has one; the next iterations are verified as usual
+   - a pool with capacity has them: busy pool (not verified)
+
+   When the pools cannot be read, take a TD error in the output, or every task of the iteration running locally, as no agent; in a one-task iteration, run the build once more first: a second local run means no agent, a remote one a busy pool.
+
+   When it is no agent:
    - Tell the user that no agent ran the tests and why, and share the available agents and their capabilities when they could be read.
    - From now on, skip the time check (5.3.5) and leave `remoteExecutionPreferred` out, so the tests run on local executors at once. The verification builds still run, with 5.3.3 and 5.3.4: TD stays on the tasks of this iteration, and the rest of the scope is enabled in one more iteration, verified the same way. These tasks are "not verified (no agent)".
    - With local executors 0, no test can run without agents: skip verification from now on instead.
 3. A task with `usageStatus` `disabled` has a configuration problem, and `unavailable` an old plugin or extension or an error in the output: fix it and run again. A task that is missing from the test performance, or ran fewer test classes than in the baseline (`tests.testClassesCount`, 0 included), is broken, e.g. by the JUnit Platform change: fix it and run again. If it cannot be fixed, revert TD on the task (skipped).
 4. If a test fails, fix it using the [troubleshooting guide](https://docs.develocity.ai/test-distribution/#dealing_with_common_problems), mainly [classes sharing static state](https://docs.develocity.ai/test-distribution/#classes-sharing-static-state) and [tests reading files from `src/test/resources`](https://docs.develocity.ai/test-distribution/#tests_reading_files_from_src_test_resources), or your best judgement. If it cannot be fixed, add the class to the task's `localOnly` patterns. If most of a task's classes end up `localOnly`, revert TD on it (skipped). Run again, at most 3 times per task: then make the classes still failing `localOnly`, or revert TD on the task when most of them would be (skipped).
-5. Read the test performance as in step 5.3.2. For each task the skill enabled TD on, those of previous iterations included, compare `wallClockExecutionTime` with the baseline: the difference in %, next to the time TD reports it saved (`testAcceleration.testDistribution.wallClockSavings`). Leave out a task whose `remoteTestClassesCount` is 0 or null in this build: it ran locally, so it is not verified, and TD stays on it. If a task saves less than 5% of its baseline time, revert all changes made on it, tell the user, and stop the iterations.
+5. Read the test performance as in step 5.3.2. For each task the skill enabled TD on, those of previous iterations included, compare `wallClockExecutionTime` with the baseline: the difference in %, next to the time TD reports it saved (`testAcceleration.testDistribution.wallClockSavings`). Leave out a task whose `remoteTestClassesCount` is 0 or null in this build, after the checks of 5.3.3: it ran locally, so it is not verified, and TD stays on it. If a task saves less than 5% of its baseline time, revert all changes made on it, tell the user, and stop the iterations.
 
 ### 5.4 Share the results
 
@@ -180,9 +186,7 @@ Show every task processed so far, across all iterations: status (TD enabled, not
 
 ## 6. Pull request
 
-When no task kept TD, no plugin or extension was upgraded in step 2, and `git status` shows no change left after the reverts, tell the user that nothing was changed and why, and stop without a pull request.
-
-Remove the `remoteExecutionPreferred` settings added in step 5.3, and the PTS settings added in step 3. Replace `enabled` = `true` with the enable condition, when one was given (Maven: in the `td.enabled` property, see `references/maven.md`). When TD ended up on every test task with a similar configuration, move the common part to the shared place shown in `references/<tool>.md`, and keep what differs in the project or module of the task. Then run the load check from `references/<tool>.md`.
+First remove the `remoteExecutionPreferred` settings added in step 5.3, and the PTS settings added in step 3. When no task kept TD, no plugin or extension was upgraded in step 2, and `git status` then shows no change left, tell the user that nothing was changed and why, and stop without a pull request. Replace `enabled` = `true` with the enable condition, when one was given (Maven: in the `td.enabled` property, see `references/maven.md`). When TD ended up on every test task with a similar configuration, move the common part to the shared place shown in `references/<tool>.md`, and keep what differs in the project or module of the task. Then run the load check from `references/<tool>.md`.
 Never commit on the default or integration branch. Use the repository's branch naming, else `enable-test-distribution`. Title, also the commit subject: `Enable Develocity Test Distribution`. Read the target's pull request template, `CONTRIBUTING.md`, `AI_POLICY.md`, `AGENTS.md` and `CLAUDE.md` first, with the documents they point to, and follow them, e.g. a DCO sign-off (`git commit -s`) or a tracker link in the commit body. The title is often linted: take the rule from a workflow that reads the pull request title (`amannn/action-semantic-pull-request`, a `pr-title` or `lint-pr` workflow) rather than from the template's examples. If the template or the contributing guide requires a linked issue or ticket, use the tracking reference. When none was given, offer to file one: show its exact title and body, and let the user create it as written, edit it first, or give an existing reference instead; non-interactive, file nothing and say in the description that a reference is required. Cite a given tracking reference where the template asks for it, else in the description; for a GitHub issue, with a closing keyword: `Fixes #123`.
 
 The description has:
