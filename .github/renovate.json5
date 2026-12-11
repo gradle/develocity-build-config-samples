@@ -18,7 +18,45 @@
     "**/tests/**",
     "**/__fixtures__/**"
   ],
+  // Release index of Develocity components that no registry lists
+  // https://docs.develocity.ai/current/operations/tracking-component-releases/
+  "customDatasources": {
+    "develocity": {
+      "defaultRegistryUrlTemplate": "https://docs.develocity.ai/downloads/releases/{{packageName}}.json"
+    }
+  },
   "customManagers": [
+    {
+      "customType": "regex",
+      "fileMatch": ["artifact-(setup-)?cache-[^/]+/\\.gitlab-ci\\.yml"],
+      "matchStrings": [
+        "AC_CLI_VERSION: \"(?<currentValue>\\d+\\.\\d+(\\.\\d+)?)\""
+      ],
+      "depNameTemplate": "develocity-artifact-cache-cli",
+      "datasourceTemplate": "custom.develocity",
+      "versioningTemplate": "loose"
+    },
+    {
+      // The Develocity GitLab templates, pinned to a commit of main
+      "customType": "regex",
+      "fileMatch": ["artifact-(setup-)?cache-[^/]+/\\.gitlab-ci\\.yml"],
+      "matchStrings": [
+        "develocity-gitlab-templates/(?<currentDigest>[0-9a-f]{40})/"
+      ],
+      "depNameTemplate": "develocity-gitlab-templates",
+      "packageNameTemplate": "https://github.com/gradle/develocity-gitlab-templates",
+      "currentValueTemplate": "main",
+      "datasourceTemplate": "git-refs"
+    },
+    {
+      "customType": "regex",
+      "fileMatch": ["\\.github/actions/verify-gitlab-ci/action\\.yml"],
+      "matchStrings": [
+        "gitlab-ci-local@(?<currentValue>\\d+\\.\\d+\\.\\d+)"
+      ],
+      "depNameTemplate": "gitlab-ci-local",
+      "datasourceTemplate": "npm"
+    },
     {
       "customType": "regex",
       "fileMatch": ["custom-maven-distribution/create-custom-maven-distribution\\.sh"],
