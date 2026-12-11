@@ -37,6 +37,8 @@ The samples can be grouped into the following categories:
 
 [`develocity-onboarding-test-retry`](agent-skills/develocity-onboarding-test-retry) is an [agent skill][agent-skills] that opens a pull request to enable test retry on a repository already onboarded to Develocity, so flaky tests show up there. See its [README](agent-skills/develocity-onboarding-test-retry/README.md) for installation and usage.
 
+[`develocity-onboarding-test-distribution`](agent-skills/develocity-onboarding-test-distribution) enables Test Distribution on a Gradle or Maven project already connected to Develocity, and opens a pull request. See its [README](agent-skills/develocity-onboarding-test-distribution/README.md).
+
 ## Learn more
 
 Visit our website to learn more about [Develocity][develocity].
