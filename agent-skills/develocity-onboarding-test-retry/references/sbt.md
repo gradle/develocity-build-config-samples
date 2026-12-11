@@ -32,7 +32,7 @@ A ScalaTest `Retries` trait or `@Retryable` tag on specific suites is not a buil
 
 ## Configuration
 
-In `build.sbt`, at the top level. When `build.sbt` already has a `ThisBuild / develocityConfiguration ~=` block, add `.withTestRetry(...)` to its chain instead of a second block. When it already defines `isCI`, with or without such a block, reuse it and add no second `val isCI`: sbt refuses to load a duplicate. Make sure it covers `<CI_VAR>`:
+In `build.sbt`, at the top level. When `build.sbt` already has a `ThisBuild / develocityConfiguration ~=` block, add `.withTestRetry(...)` to its chain instead of a second block. When it already defines `isCI`, with or without such a block, reuse it and add no second `val isCI`: sbt refuses to load a duplicate. Never edit it, since other settings read it (background upload, the build cache): when it misses a CI variable, OR that in the retry's own condition only, `.withMaxRetries(if (isCI || sys.env.contains("JENKINS_URL")) 2 else 0)`. Without one:
 
 ```scala
 val isCI = sys.env.contains("<CI_VAR>")

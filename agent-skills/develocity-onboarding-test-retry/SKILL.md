@@ -41,7 +41,7 @@ When not interactive (non-interactive), never ask the user or wait for an answer
 
 If a Git URL was given, clone it into a scratch directory and work there. If a folder was given, work in it, but look up to the repository root for the CI pipelines (step 4) and the contribution rules (step 6).
 
-Before any edit, record the tree as it is: `git stash create` prints a commit holding the uncommitted changes to tracked files, and nothing on a clean tree, where `HEAD` is used instead. That commit is the base of the check for failures the change did not cause (step 5.2), so a test broken by the user's work in progress is not blamed on the change.
+Before any edit, record the tree as it is: `git stash create` prints a commit holding the uncommitted changes to tracked files, and nothing on a clean tree, where `HEAD` is used instead. That commit is the base of the check for failures the change did not cause (step 5.2), with the untracked files, `git ls-files --others --exclude-standard`, listed at the same time, so a test broken by the user's work in progress is not blamed on the change.
 
 Look for these markers at the root, then in sub-directories (skip `node_modules`, `build`, `target`, `bazel-*`, `.venv` and other generated directories):
 
@@ -88,7 +88,7 @@ Stop without a pull request when no build is left, and tell the user why.
 
 Retries only happen on CI. Unless given as an input, reuse the environment variable the Develocity configuration already checks, e.g. the one behind `isCI` in `settings.gradle.kts`, in `backgroundBuildScanUpload` in `.mvn/develocity.xml`, in `isCI` in `build.sbt`, or in the CI tag of `develocity.config.js`. Reuse the variable name, not the value: a `val` in a settings file cannot be read from a build script.
 
-In every case, also infer the CI providers from the repository (`.github/workflows/`, `Jenkinsfile`, `.gitlab-ci.yml`, `.teamcity/`, `bamboo-specs/`, ...). When the check reused is the generic `CI`, or misses a provider found, OR in that provider's variable from `references/ci-providers.md`, and say in the pull request which variables were added: a Jenkins or Bamboo build never sets `CI`, so it would never retry.
+When reusing the project's check, also infer the CI providers from the repository (`.github/workflows/`, `Jenkinsfile`, `.gitlab-ci.yml`, `.teamcity/`, `bamboo-specs/`, ...). When the check reused is the generic `CI`, or misses a provider found, OR in that provider's variable from `references/ci-providers.md`, in the retry's own condition only, never by editing the project's check, which other settings may read, and say in the pull request which variables were added: a Jenkins or Bamboo build never sets `CI`, so it would never retry.
 Bazel has no variable: CI is whatever passes `--config=test-retry` (`references/bazel.md`).
 
 When there is none, take the variables of the providers found from `references/ci-providers.md`. With several providers, the check is an OR of their variables.
@@ -129,6 +129,8 @@ Run the tests of that module, as shown in `references/<tool>.md`. The temporary 
 
 Running the CI way on a developer machine must neither store in the shared remote build cache, which often stores whenever the CI variable is set, nor take test results from a cache, which would prove nothing. Turn the build cache off for every CI-way run, the final one included: `--no-build-cache` for Gradle, `-Ddevelocity.cache.local.enabled=false -Ddevelocity.cache.remote.enabled=false` for Maven, and for sbt the session setting in `references/sbt.md`. npm, Python and Bazel's `test-retry` config read and store nothing.
 
+With several CI variables, `<CI_VAR>=true` below means one of them, and `env -u <CI_VAR>` all of them (`env -u A -u B`). Run the CI way once per variable, each alone, so that every branch of the condition is exercised: at least the check that is quickest for the tool (the profile list for Maven), the full CI-way run with one of them.
+
 Running "the CI way" means with `<CI_VAR>` set, plus what the configuration needs on top of it or instead: `--config=test-retry` for Bazel, `--retries <max retries>` for a Mocha JSON or YAML config, and the `-D` retry properties for Maven next to an `activeByDefault` profile (with `<CI_VAR>` still set, as the temporary test needs it).
 
 1. The CI way: the test is retried and reported as flaky. The build passes, or fails when fail on flaky tests is on. Take the Build Scan link from the output.
@@ -138,7 +140,7 @@ When fail on flaky tests is on, both runs fail: tell them apart with the lines g
 
 The evidence is local: the test report and the console, as `references/<tool>.md` shows, plus the same test passing with `<CI_VAR>` and failing without it. No Develocity API call is needed. The Build Scan link of the CI run goes in the pull request, so the reviewer can see the test as FLAKY in Develocity; when no Build Scan was published (no access key), say so.
 
-When a run does not behave as expected, fix the configuration and run again. A failure the change did not cause is not fixed: a test that fails the same way without the change (run it in `git worktree add --detach <scratch dir>/base <base>`, with the base recorded in step 1, after installing the dependencies there, then `git worktree remove` it), an environment problem (a missing service, a port in use, a network error), or, with fail on flaky tests on, an existing flaky test now failing the build, which is the feature working. Name the test and why, tell the user, and list it in the pull request. When the build tool is not available locally, use the project's wrapper, or a launcher that installs nothing in the project (`npx --yes @bazel/bazelisk`, which honours `.bazelversion`); when none works, say so in the pull request instead of claiming it was checked.
+When a run does not behave as expected, fix the configuration and run again. A failure the change did not cause is not fixed: a test that fails the same way without the change (run it in `git worktree add --detach <scratch dir>/base <base>`, with the base recorded in step 1, after copying there the untracked files listed in step 1, which the base commit does not hold, and installing the dependencies, then `git worktree remove` it), an environment problem (a missing service, a port in use, a network error), or, with fail on flaky tests on, an existing flaky test now failing the build, which is the feature working. Name the test and why, tell the user, and list it in the pull request. When the build tool is not available locally, use the project's wrapper, or a launcher that installs nothing in the project (`npx --yes @bazel/bazelisk`, which honours `.bazelversion`); when none works, say so in the pull request instead of claiming it was checked.
 
 Then, before moving to the next build tool, delete the files you created (the temporary test, and its build outputs when they are not git-ignored), each by its path inside the repository, never with a wildcard or a recursive delete, and restore the tracked files you edited only for the test (e.g. a Bazel `BUILD` file) to the content they had before: with `git checkout -- <path>` when it had no uncommitted change, else from its copy in the scratch directory. Then check `git status`: only the files step 6 commits are left (configuration, CI pipeline files, test dependencies and their lock file), and the user's own changes are untouched.
 
@@ -188,6 +190,8 @@ These paths have not been run by the skill's authors. When the run takes one, sa
 - Bazel next to `flaky = True` targets (at least 3 attempts)
 - restoring a file edited for the temporary test that had uncommitted changes
 - pytest with no `conftest.py` in the rootdir (a new one is created)
+- CI providers ORed into a reused check that misses them
+- the retry added to an existing settings-file `gradle.allprojects` block
 
 ## Rules
 

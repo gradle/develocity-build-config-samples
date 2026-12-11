@@ -27,7 +27,7 @@ pytest-retry `@pytest.mark.flaky` markers on a few tests, without a build-wide s
 
 ## Configuration
 
-Add `pytest-retry`, pinned the way pytest is (take the latest version from `python3 -m pip index versions pytest-retry`, or let `uv add`/`poetry add` pick it), where the project declares its test dependencies, next to pytest: `requirements-dev.txt`, `requirements-test.txt`, the `test`/`dev` extra or dependency group of `pyproject.toml`, `tox.ini` `deps`, ... With a lock file (`poetry.lock`, `uv.lock`, `Pipfile.lock`), add it with the project's tool, which updates the lock without upgrading the other dependencies, and commit both: `poetry add --group <group> pytest-retry`, `uv add --group <group> pytest-retry` (or `--optional <extra>`), `pipenv install --dev pytest-retry`. Never run `poetry lock` (Poetry 1.x upgrades every dependency without `--no-update`) or `pipenv lock`, which re-resolve the whole project. Whatever the version, check the lock diff afterwards: only `pytest-retry` and the dependencies it brings may appear. When another locked version changed, restore the lock and the declaration, and say in the pull request that the dependency must be added by hand.
+Add `pytest-retry`, pinned the way pytest is (take the latest version from `python3 -m pip index versions pytest-retry`, or let `uv add`/`poetry add` pick it), where the project declares its test dependencies, next to pytest: `requirements-dev.txt`, `requirements-test.txt`, the `test`/`dev` extra or dependency group of `pyproject.toml`, `tox.ini` `deps`, ... Before adding it, copy the declaration file and the lock file to the scratch directory. With a lock file (`poetry.lock`, `uv.lock`, `Pipfile.lock`), add it with the project's tool, which updates the lock without upgrading the other dependencies, and commit both: `poetry add --group <group> pytest-retry`, `uv add --group <group> pytest-retry` (or `--optional <extra>`), `pipenv install --dev pytest-retry`. Never run `poetry lock` (Poetry 1.x upgrades every dependency without `--no-update`) or `pipenv lock`, which re-resolve the whole project. Whatever the version, check the lock diff afterwards: only `pytest-retry` and the dependencies it brings may appear. When another locked version changed, restore the lock and the declaration from those copies, never with `git checkout`, which would drop the user's uncommitted changes, and say in the pull request that the dependency must be added by hand.
 
 Turn it on for CI only in the `conftest.py` of the rootdir: the directory of the pytest configuration file (`pytest.ini`, `pyproject.toml` with `[tool.pytest.ini_options]`, `tox.ini`, `setup.cfg`), else the project root. Create it when it does not exist. A `conftest.py` deeper down is loaded only for the tests under it, so it would miss the others:
 
@@ -36,11 +36,11 @@ import os
 
 
 def pytest_configure(config):
-    if "<CI_VAR>" in os.environ and not config.getoption("retries", default=0):
+    if "<CI_VAR>" in os.environ and config.getoption("retries", default=None) is None:
         config.option.retries = 2
 ```
 
-In an existing `conftest.py`, add `import os` to the imports. When it already defines `pytest_configure`, add the two lines at the start of that function's body, with its own parameter name, instead of a second definition, which would replace it. Else add the function at the end. With several CI variables: `any(v in os.environ for v in ("A", "B"))`. A `--retries` given on the command line wins.
+In an existing `conftest.py`, add `import os` to the imports. When it already defines `pytest_configure`, add the two lines at the start of that function's body, with its own parameter name, instead of a second definition, which would replace it. Else add the function at the end. With several CI variables: `any(v in os.environ for v in ("A", "B"))`. A `--retries` given on the command line wins, `--retries 0` included.
 
 ## Temporary flaky test
 

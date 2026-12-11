@@ -76,6 +76,8 @@ The skill says so in the pull request when it takes one of these paths:
 - Bazel next to `flaky = True` targets (at least 3 attempts)
 - restoring a file edited for the temporary test that had uncommitted changes
 - pytest with no `conftest.py` in the rootdir (a new one is created)
+- CI providers ORed into a reused check that misses them
+- the retry added to an existing settings-file `gradle.allprojects` block
 
 ## Output
 

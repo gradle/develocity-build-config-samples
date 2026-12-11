@@ -56,6 +56,8 @@ if (process.env['<CI_VAR>'] !== undefined) {
 setupFilesAfterEnv: ['<rootDir>/jest.retry.js'],
 ```
 
+`<rootDir>` is the config's directory unless the config sets `rootDir` (e.g. `rootDir: 'src'`, the NestJS default): then give the path from that directory, `'<rootDir>/../jest.retry.js'`, or Jest fails on every run with "Module <rootDir>/jest.retry.js in the setupFilesAfterEnv option was not found".
+
 With a multi-project config (`projects` in the Jest config), the root `setupFilesAfterEnv` does not reach the projects: add the entry to each project that runs tests, with a path that resolves from that project's `rootDir`, e.g. `'<rootDir>/../../jest.retry.js'` for a project in `packages/app`, keeping its existing entries.
 
 In native ES modules, Jest never injects `jest` as a global, whatever `injectGlobals` says: start the file with `import { jest } from '@jest/globals';`. A project is in native ES modules when `package.json` has `"type": "module"` or Jest runs with `--experimental-vm-modules`; with CommonJS around ESM tests, name the file `jest.retry.mjs`. When `@jest/globals` is not a dependency of the project yet, add it to `devDependencies` at the project's Jest version and update the lock file: it only resolves through npm's hoisting otherwise, not with pnpm or Yarn Plug'n'Play. With several CI variables: `['A', 'B'].some(v => process.env[v] !== undefined)`.
