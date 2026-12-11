@@ -1,0 +1,55 @@
+# Develocity Artifact Cache and Setup Cache for a Gradle build on GitLab CI/CD.
+# Takes the Develocity access key from the masked CI/CD variable DEVELOCITY_ACCESS_KEY, which the build publishes Build
+# Scans with: its entry for the Edge host, or else for the Develocity server, as in <develocity-host>=<key>. The key's
+# user also needs the permission to read and write Build Cache data.
+
+default:
+  image: eclipse-temurin:21-jdk # the Artifact Cache CLI needs Java 21 or later
+
+variables:
+  DV_SERVER: "https://develocity.example.com" # adjust to your Develocity server
+  AC_CLI_VERSION: "1.11.0" # 1.11.0 or later names the cache images on GitLab CI/CD
+  AC_EDGE_HOST: "edge.example.com" # adjust to your Develocity Edge
+  AC_EDGE_URL: "https://${AC_EDGE_HOST}"
+  AC_JAR: "${CI_PROJECT_DIR}/develocity-artifact-cache-cli.jar"
+
+include:
+  # Pinned to a commit of main, which Renovate updates
+  - remote: 'https://raw.githubusercontent.com/gradle/develocity-gitlab-templates/2be2982da527d9f82bb4a47e137d6cd6b77a5672/develocity-gradle.yml'
+    inputs:
+      url: ${DV_SERVER}
+      copyInitScriptToGradleUserHome: 'true'
+
+# Defined in both before_script and after_script, as they run in separate shells.
+# Cache problems never fail the job: the CLI exits 0 on cache errors, and the job skips it when the download failed
+# or the CLI could not run.
+.artifact-cache: &artifact-cache
+  - |
+    # The key of the DEVELOCITY_ACCESS_KEY entry for the Edge, or else for the Develocity server
+    key_for() { printf '%s' "${DEVELOCITY_ACCESS_KEY:-}" | tr ';' '\n' | sed -n "s/^$1=//p"; }
+    ac_key=$(key_for "$AC_EDGE_HOST"); ac_key=${ac_key:-$(key_for "${DV_SERVER#*://}")}
+    artifact_cache() {
+      if [ -z "$ac_key" ] || [ ! -f "$AC_JAR" ]; then return 0; fi
+      # --dv-edge needs an access key entry for the Edge host
+      DEVELOCITY_ACCESS_KEY="${AC_EDGE_HOST}=${ac_key}" java -jar "$AC_JAR" "$@" --dv-edge="$AC_EDGE_URL" ||
+        echo "Could not run the Artifact Cache CLI, running without the Artifact Cache"
+    }
+
+build:
+  before_script:
+    - *artifact-cache # before the Develocity template exchanges DEVELOCITY_ACCESS_KEY for a token
+    - !reference [ .injectDevelocityForGradle ]
+    - >
+      curl --fail --silent --show-error --location
+      --connect-timeout 5 --max-time 120 --retry 3 --retry-delay 3 --retry-max-time 180
+      --header "Authorization: Bearer ${ac_key}"
+      --output "$AC_JAR"
+      "${AC_EDGE_URL}/edge/assets/artifact-cache-cli/${AC_CLI_VERSION}"
+      || { rm -f "$AC_JAR"; echo "Could not download the Artifact Cache CLI, running without the Artifact Cache"; }
+    - artifact_cache restore
+  script:
+    - ./gradlew build
+  after_script:
+    - *artifact-cache
+    # after_script also runs for failed and canceled jobs, whose content must not be stored
+    - if [ "$CI_JOB_STATUS" = success ]; then artifact_cache store; fi

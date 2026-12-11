@@ -1,0 +1,92 @@
+name: Verify Artifact Cache Maven Sample
+
+permissions:
+  contents: read
+  id-token: write
+
+on:
+  push:
+    branches: [ main ]
+    paths: [ 'artifact-cache-maven/**', '.github/workflows/**', '.github/actions/**' ]
+  pull_request:
+    branches: [ main ]
+    paths: [ 'artifact-cache-maven/**', '.github/workflows/**', '.github/actions/**' ]
+  workflow_dispatch:
+
+jobs:
+  github-actions:
+    name: Verification with GitHub Actions (${{ matrix.run }} run)
+    runs-on: ubuntu-latest
+    if: ${{ !github.event.pull_request.head.repo.fork }} # a pull request from a fork gets no OIDC token
+    strategy:
+      # The second run restores the image of this job and ref, which the first run, or an earlier push, stored. The
+      # action never fails on a store, so the gitlab job, which checks the CLI's store output, verifies the store.
+      max-parallel: 1
+      matrix:
+        run: [ first, second ]
+    defaults:
+      run:
+        working-directory: artifact-cache-maven
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Verify README snippet
+        uses: ./.github/actions/verify-readme-snippet
+        with:
+          readme: artifact-cache-maven/README.md
+          workflow: .github/workflows/artifact-cache-maven-verification.yml
+          placeholders: |
+            https://edge.example.com=https://usw2-edge.solutions-team.gradle.com
+            https://develocity.example.com=https://solutions.develocity.cloud
+            secrets.DEVELOCITY_ACCESS_KEY=steps.develocity-oidc.outputs.token-access-key
+      - name: Configure Develocity Solutions instance
+        run: sed -i 's/develocity.example.com/solutions.develocity.cloud/' .mvn/develocity.xml
+      - name: Get Develocity access token
+        id: develocity-oidc
+        uses: ./.github/actions/develocity-access-token
+        with:
+          exchange: true
+      # The steps below are the README snippet, which the 'Verify README snippet' step keeps in sync
+      - name: Set up JDK 21
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6
+        with:
+          java-version: '21'
+          distribution: 'temurin' # no cache input: the Artifact Cache replaces it
+      - name: Set up Develocity Artifact Cache
+        uses: gradle/develocity-artifact-cache-github-action@c05b80035f5701ba9526c9dd66cf84b7e9d85200 # v1.3.0
+        with:
+          develocity-edge-url: https://usw2-edge.solutions-team.gradle.com
+          develocity-auth: workload-identity
+          develocity-oidc-audience: https://solutions.develocity.cloud
+      - name: Build with Maven
+        run: ./mvnw verify -B
+        env:
+          DEVELOCITY_ACCESS_KEY: ${{ steps.develocity-oidc.outputs.token-access-key }}
+      - name: Verify the Artifact Cache restored
+        env:
+          RUN: ${{ matrix.run }}
+        run: |
+          # The action never fails the build, so check the restore metrics it had the CLI write: no failures, and on the
+          # second run, a restored image with content. The store runs in the action's post step, after the last step.
+          jq . "$RUNNER_TEMP"/develocity-artifact-cache-*/restore-metrics.json
+          jq -e --arg run "$RUN" '.errorMessage == null and .failedImagesCount == 0
+            and (.artifactCacheMetrics.failedArtifactsCount // 0) == 0
+            and (.setupCacheMetrics.failedArtifactsCount // 0) == 0
+            and ($run == "first" or (.restoredImagesCount == 1
+              and .artifactCacheMetrics.restoredArtifactsCount > 0))' "$RUNNER_TEMP"/develocity-artifact-cache-*/restore-metrics.json
+
+  gitlab:
+    name: Verification with GitLab CI/CD
+    runs-on: ubuntu-latest
+    if: ${{ !github.event.pull_request.head.repo.fork }} # a pull request from a fork gets no OIDC token
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Configure Develocity Solutions instance
+        working-directory: artifact-cache-maven
+        run: sed -i 's/develocity.example.com/solutions.develocity.cloud/' .mvn/develocity.xml
+      - name: Run the .gitlab-ci.yml build job
+        uses: ./.github/actions/verify-gitlab-ci
+        with:
+          directory: artifact-cache-maven
+          stored-content: Storing Maven home content

@@ -1,0 +1,46 @@
+# Develocity Artifact Cache for an npm build on GitLab CI/CD.
+# Add a masked CI/CD variable AC_ACCESS_KEY holding a Develocity access key with the permission to read and write Build
+# Cache data.
+
+default:
+  image: node:24-trixie
+
+variables:
+  AC_CLI_VERSION: "1.11.0" # 1.11.0 or later names the cache images on GitLab CI/CD
+  AC_EDGE_HOST: "edge.example.com" # adjust to your Develocity Edge
+  AC_EDGE_URL: "https://${AC_EDGE_HOST}"
+  AC_JAR: "${CI_PROJECT_DIR}/develocity-artifact-cache-cli.jar"
+
+# Defined in both before_script and after_script, as they run in separate shells.
+# Cache problems never fail the job: the CLI exits 0 on cache errors, and the job skips it when the download failed
+# or the CLI could not run.
+.artifact-cache: &artifact-cache
+  - |
+    artifact_cache() {
+      if [ ! -f "$AC_JAR" ]; then return 0; fi
+      # --dv-edge needs an access key entry for the Edge host
+      DEVELOCITY_ACCESS_KEY="${AC_EDGE_HOST}=${AC_ACCESS_KEY}" java -jar "$AC_JAR" "$@" --dv-edge="$AC_EDGE_URL" ||
+        echo "Could not run the Artifact Cache CLI, running without the Artifact Cache"
+    }
+
+build:
+  before_script:
+    # The Artifact Cache CLI needs Java 21 or later, and runs without it when the install fails
+    - apt-get update -qq && apt-get install -y -qq openjdk-21-jre-headless ||
+      echo "Could not install Java for the Artifact Cache CLI"
+    - >
+      curl --fail --silent --show-error --location
+      --connect-timeout 5 --max-time 120 --retry 3 --retry-delay 3 --retry-max-time 180
+      --header "Authorization: Bearer ${AC_ACCESS_KEY}"
+      --output "$AC_JAR"
+      "${AC_EDGE_URL}/edge/assets/artifact-cache-cli/${AC_CLI_VERSION}"
+      || { rm -f "$AC_JAR"; echo "Could not download the Artifact Cache CLI, running without the Artifact Cache"; }
+    - *artifact-cache
+    - artifact_cache restore
+  script:
+    - npm ci
+    - npm run build
+  after_script:
+    - *artifact-cache
+    # after_script also runs for failed and canceled jobs, whose content must not be stored
+    - if [ "$CI_JOB_STATUS" = success ]; then artifact_cache store; fi
