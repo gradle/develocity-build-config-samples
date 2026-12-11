@@ -107,14 +107,14 @@ Surefire runs the tests in the module directory, so the marker lands in its `tar
 
 ## Verify
 
-With the profile, check that it only adds itself to the active ones. Before adding it, save both lists; after, list them again:
+With the profile, check that it only adds itself to the active ones. Take the lists before the change in a worktree of the base recorded in step 1 (`git worktree add --detach <scratch dir>/base <base>`, as in SKILL.md step 5.2, then `git worktree remove` it), and the lists after in the repository, with the same commands. With several CI variables, run the CI-way list once per variable, with only that one set, on both sides:
 
 ```
 <CI_VAR>=true ./mvnw -B -q help:active-profiles -Doutput=/dev/stdout
 env -u <CI_VAR> ./mvnw -B -q help:active-profiles -Doutput=/dev/stdout
 ```
 
-Per module, the CI list after is the CI list before plus the `ci-test-retry*` profiles, and the local list is unchanged. Any other difference is a failure. Comparing with the lists before, not the CI list with the local one, keeps a profile that `<CI_VAR>` turns on or off (`pts-off-on-<provider>`, a `!env.<CI_VAR>` local profile, a displaced `activeByDefault`) out of the way. Profiles from the user's `settings.xml` (`source: external`) show up in both, which is expected.
+Per module, the CI list after is the CI list before plus the `ci-test-retry*` profile of that variable only, and the local list is unchanged. Any other difference is a failure. Comparing with the lists before, not the CI list with the local one, keeps a profile that `<CI_VAR>` turns on or off (`pts-off-on-<provider>`, a `!env.<CI_VAR>` local profile, a displaced `activeByDefault`) out of the way. Profiles from the user's `settings.xml` (`source: external`) show up in both, which is expected.
 
 ```
 <CI_VAR>=true ./mvnw -B -pl <module> -am test -Dtest=TemporaryFlakyTest -Dsurefire.failIfNoSpecifiedTests=false -Ddevelocity.cache.local.enabled=false -Ddevelocity.cache.remote.enabled=false

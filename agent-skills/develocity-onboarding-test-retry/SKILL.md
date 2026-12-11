@@ -86,9 +86,9 @@ Stop without a pull request when no build is left, and tell the user why.
 
 ## 4. CI condition
 
-Retries only happen on CI. Unless given as an input, reuse the environment variable the Develocity configuration already checks, e.g. the one behind `isCI` in `settings.gradle.kts`, in `backgroundBuildScanUpload` in `.mvn/develocity.xml`, in `isCI` in `build.sbt`, or in the CI tag of `develocity.config.js`. Reuse the variable name, not the value: a `val` in a settings file cannot be read from a build script.
+Retries only happen on CI. Unless the CI condition was given as an input, infer the CI providers from the repository (`.github/workflows/`, `Jenkinsfile`, `.gitlab-ci.yml`, `.teamcity/`, `bamboo-specs/`, ...), and reuse the environment variable the Develocity configuration already checks, e.g. the one behind `isCI` in `settings.gradle.kts`, in `backgroundBuildScanUpload` in `.mvn/develocity.xml`, in `isCI` in `build.sbt`, or in the CI tag of `develocity.config.js`. Reuse the variable name, not the value: a `val` in a settings file cannot be read from a build script.
 
-When reusing the project's check, also infer the CI providers from the repository (`.github/workflows/`, `Jenkinsfile`, `.gitlab-ci.yml`, `.teamcity/`, `bamboo-specs/`, ...). When the check reused is the generic `CI`, or misses a provider found, OR in that provider's variable from `references/ci-providers.md`, in the retry's own condition only, never by editing the project's check, which other settings may read, and say in the pull request which variables were added: a Jenkins or Bamboo build never sets `CI`, so it would never retry.
+When the check reused is the generic `CI`, or misses a provider found, OR in that provider's variable from `references/ci-providers.md`, in the retry's own condition only, never by editing the project's check, which other settings may read, and say in the pull request which variables were added: a Jenkins or Bamboo build never sets `CI`, so it would never retry.
 Bazel has no variable: CI is whatever passes `--config=test-retry` (`references/bazel.md`).
 
 When there is none, take the variables of the providers found from `references/ci-providers.md`. With several providers, the check is an OR of their variables.
