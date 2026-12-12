@@ -4,7 +4,7 @@
 # user also needs the permission to read and write Build Cache data.
 
 default:
-  image: eclipse-temurin:21-jdk # the Artifact Cache CLI needs Java 21 or later
+  image: eclipse-temurin:25-jdk # the Artifact Cache CLI needs Java 21 or later
 
 variables:
   DV_SERVER: "https://develocity.example.com" # adjust to your Develocity server
