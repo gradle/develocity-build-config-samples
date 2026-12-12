@@ -3,7 +3,7 @@
 # Cache data.
 
 default:
-  image: node:24-trixie
+  image: node:26-trixie
 
 variables:
   AC_CLI_VERSION: "1.11.0" # 1.11.0 or later names the cache images on GitLab CI/CD
