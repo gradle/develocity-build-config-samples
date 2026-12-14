@@ -164,6 +164,8 @@ projectId=payments
 
 <With a build cache:> `true` never turns on a cache the conventions keep off, and the remote cache is still written by CI builds with an access key only.
 
+<With a build cache:> A value other than `true` or `false` fails a Gradle build, naming the key.<For Maven: A Maven build logs `Error executing a DevelocityListener callback` instead and goes on without any of the conventions, Build Scan configuration included: check the log after editing the file.>
+
 ## Building
 
 JDK 17 or newer.<For Gradle: The Gradle wrapper downloads Gradle from services.gradle.org<, or the organization's copy>, and the build downloads a JDK 8 for its toolchain from the vendor when the machine has none.> <For Maven: The Maven wrapper downloads Maven from Maven Central<, or the organization's mirror>; `MVNW_REPOURL` points it at another repository on one machine.>

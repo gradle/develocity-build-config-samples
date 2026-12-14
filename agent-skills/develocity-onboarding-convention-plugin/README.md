@@ -52,7 +52,7 @@ The skill asks for each one that was not given. With `Interactive: no` (non-inte
 | Develocity URL         | asked                              | `https://develocity.acme.com`               |
 | Develocity version     | asked (recent, non-interactive)    | `2025.3`, for a self-hosted server          |
 | CI provider            | asked                              | GitHub Actions, GitLab CI, Jenkins          |
-| CI variable            | one per CI provider the organization's builds run on | `GITHUB_ACTIONS`, `JENKINS_URL` |
+| CI variable            | one per CI provider the organization's builds run on (the CI provider's, non-interactive) | `GITHUB_ACTIONS`, `JENKINS_URL` |
 | Extra Build Scan data  | asked (none, non-interactive)      | the team, from `ACME_TEAM`                  |
 | Build cache            | asked, off pre-selected (off, non-interactive) | off, CI only, or CI and local builds |
 | Publication repository | asked                              | `https://repo.acme.com/releases`            |

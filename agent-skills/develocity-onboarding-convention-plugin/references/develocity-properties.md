@@ -112,7 +112,7 @@ Load the file once, from the build's root directory, and pass it where the serve
 | ------- | ----------------------------------------------------------------------------------------------------------------- |
 | Gradle  | `settings.getSettingsDir()`, and `project.getRootDir()` in the Gradle 5 path                                      |
 | Maven   | `rootDirectory(session)`, below                                                                                   |
-| Both    | the same, in the Gradle plugin and the Maven listener, passed to `new DevelocityConventions(context, properties)`, and as its third argument when an extra Build Scan item reads a file or runs a command (`references/build-scan-data.md`) |
+| Both    | the same, in the Gradle plugin and the Maven listener, passed to `new DevelocityConventions(context, properties, rootDirectory)`: `properties` for this file, `rootDirectory` for the extra Build Scan items that read a file or run a command (`references/build-scan-data.md`); without such an item, leave the third argument out |
 
 The Maven listener gets a null `session` when the build fails very early, and the Build Scan of that failure still needs the configuration: never dereference it unchecked.
 

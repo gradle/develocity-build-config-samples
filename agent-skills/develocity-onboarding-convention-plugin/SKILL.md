@@ -23,7 +23,7 @@ The result is a new local Git repository with one commit. The skill never pushes
 | Develocity URL         | asked                                                | `https://develocity.acme.com`                                           |
 | Develocity version     | asked (recent, non-interactive)                      | `2025.3`, for a self-hosted server                                      |
 | CI provider            | asked                                                | GitHub Actions, GitLab CI, Jenkins                                      |
-| CI variable            | the variable of each CI provider the organization's builds run on, from `references/ci-providers.md` | `GITHUB_ACTIONS`, or `GITHUB_ACTIONS` and `JENKINS_URL` |
+| CI variable            | the variable of each CI provider the organization's builds run on, from `references/ci-providers.md` (the CI provider's alone, non-interactive) | `GITHUB_ACTIONS`, or `GITHUB_ACTIONS` and `JENKINS_URL` |
 | Extra Build Scan data  | asked (none, non-interactive)                        | team from `ACME_TEAM`, cost center from a system property               |
 | Build cache            | asked, off pre-selected (off, non-interactive)       | off (Build Scans only), CI only, or CI and local builds                 |
 | Publication repository | asked                                                | `https://repo.acme.com/artifactory/libs-release-local`                  |
@@ -40,7 +40,7 @@ Never ask for, read or write a credential or an access key: the project only nam
 
 When not interactive (non-interactive), never ask the user or wait for an answer:
 
-- Step 1: when an input without a default is missing, stop before creating anything and list the missing inputs. Extra Build Scan data defaults to none, the build cache to off, and the Develocity version to one recent enough for the samples' versions, which the hand-over says. A CI provider that is not in `references/ci-providers.md` gives no CI variable default: without the variable, stop and list it as missing.
+- Step 1: when an input without a default is missing, stop before creating anything and list the missing inputs. Extra Build Scan data defaults to none, the build cache to off, and the Develocity version to one recent enough for the samples' versions, which the hand-over says. The CI variable defaults to the CI provider input's variable alone, and the hand-over says it is the only one checked. A CI provider that is not in `references/ci-providers.md` gives no CI variable default: without the variable, stop and list it as missing.
 - Step 8: show the summary, then stop.
 
 ## 1. Collect the inputs
