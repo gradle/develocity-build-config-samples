@@ -164,7 +164,7 @@ projectId=payments
 
 <With a build cache:> `true` never turns on a cache the conventions keep off, and the remote cache is still written by CI builds with an access key only.
 
-<With a build cache:> A value other than `true` or `false` fails a Gradle build, naming the key.<For Maven: A Maven build logs `Error executing a DevelocityListener callback` instead and goes on without any of the conventions, Build Scan configuration included: check the log after editing the file.>
+A file that cannot be read, e.g. with a malformed `\uXXXX` escape<With a build cache: , or a value other than `true` or `false`,> fails a Gradle build, naming the file<With a build cache: or the key>.<For Maven: A Maven build logs a warning instead, naming the file<With a build cache: or the key>, and uses the defaults: check the log after editing the file.>
 
 ## Building
 
