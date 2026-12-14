@@ -57,7 +57,7 @@ A value that is not there is left out, without an error. A command's error outpu
 
 With the configuration cache, Gradle 7.4 and newer track the action's `System.getenv` and `System.getProperty` reads as configuration inputs. Gradle 6.6 to 7.3 do not: there, a changed value is only picked up once the cached configuration is invalidated. When the organization has such builds and uses the configuration cache, say so in the README.
 
-The first line of a file, relative to the build's root directory for a project file, or absolute. A relative path is resolved against the root directory, never the working directory, which differs when a build runs from a subproject, with `-p` or with `-f`: pass the root directory to the action's constructor, from where it is created, as `references/develocity-properties.md` loads it, and keep it in a `private final File rootDirectory` field.
+The first line of a file, relative to the build's root directory for a project file, or absolute. A relative path is resolved against the root directory, never the working directory, which differs when a build runs from a subproject, with `-p` or with `-f`: pass the root directory to the action's constructor, from where it is created, as `references/develocity-properties.md` loads it, and keep it in a `private final File rootDirectory` field. In the both layout the action is created in `DevelocityConventions`, in the common module: the Gradle plugin and the Maven listener pass the root directory to its constructor too, `new DevelocityConventions(context, properties, rootDirectory)`, which keeps it in a field for the action.
 
 ```java
     private String firstLine(String path) {
@@ -71,27 +71,37 @@ The first line of a file, relative to the build's root directory for a project f
     }
 ```
 
-A command's output, run in the build's root directory, with the same `rootDirectory` field and constructor argument as `firstLine` (add them when the action has no file source), with a timeout so a hanging command never holds the build:
+A command's first output line, run in the build's root directory, with the same `rootDirectory` field and constructor argument as `firstLine` (add them when the action has no file source), with a timeout so a hanging command never holds the build. The output goes to a temporary file, never a pipe: a command that writes more than the pipe holds would block until the timeout, and its value would be lost.
 
 ```java
     private String commandOutput(String... command) {
+        java.io.File output = null;
         try {
+            output = java.io.File.createTempFile("build-scan-data", ".txt");
             Process process = new ProcessBuilder(command)
                     .directory(rootDirectory)
+                    .redirectOutput(output)
                     .redirectError(ProcessBuilder.Redirect.appendTo(new java.io.File(System.getProperty("os.name").startsWith("Windows") ? "NUL" : "/dev/null")))
                     .start();
             if (!process.waitFor(10, java.util.concurrent.TimeUnit.SECONDS)) {
                 process.destroyForcibly();
                 return null;
             }
-            try (java.io.BufferedReader reader = new java.io.BufferedReader(new java.io.InputStreamReader(process.getInputStream(), java.nio.charset.StandardCharsets.UTF_8))) {
-                return process.exitValue() == 0 ? reader.readLine() : null;
+            if (process.exitValue() != 0) {
+                return null;
+            }
+            try (java.io.BufferedReader reader = java.nio.file.Files.newBufferedReader(output.toPath(), java.nio.charset.StandardCharsets.UTF_8)) {
+                return reader.readLine();
             }
         } catch (java.io.IOException e) {
             return null;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             return null;
+        } finally {
+            if (output != null) {
+                output.delete();
+            }
         }
     }
 ```

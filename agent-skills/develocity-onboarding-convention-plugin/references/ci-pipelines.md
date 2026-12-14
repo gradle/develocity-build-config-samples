@@ -75,6 +75,7 @@ jobs:
   release:
     runs-on: ubuntu-latest
     if: github.ref_name == github.event.repository.default_branch
+    environment: release
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -102,7 +103,9 @@ jobs:
 
 The release job builds and runs the examples again before publishing: a manual workflow cannot wait for the build workflow of the same commit, so it checks the commit itself.
 
-With GitHub Packages, `permissions` adds `packages: write`, and the publish step's environment is `<USERNAME_ENV>: ${{ github.actor }}` and `<PASSWORD_ENV>: ${{ github.token }}`, with no secret to define.
+The `if` only skips the job: a workflow pushed on any branch can still read the repository's secrets. The `release` environment keeps the credentials to the default branch, once the user creates it before the first release, in *Settings > Environments*: deployment branches limited to the default branch, and `<USERNAME_VAR>` and `<PASSWORD_VAR>` as secrets of that environment, not of the repository. GitHub creates a missing environment on the first run, unprotected. The hand-over and the README say so.
+
+With GitHub Packages, `permissions` adds `packages: write`, and the publish step's environment is `<USERNAME_ENV>: ${{ github.actor }}` and `<PASSWORD_ENV>: ${{ github.token }}`, with no secret to define. The environment does not protect GitHub Packages: any workflow of the repository can ask for `packages: write` and publish. Say so in the hand-over and the README, with branch protection and reviews on workflow changes as what limits it.
 
 ## GitLab CI
 
@@ -149,7 +152,7 @@ create-release:
   rules:
     - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
   script:
-    - test -n "$RELEASE_VERSION" || { echo "The release job failed: nothing to create"; exit 1; }
+    - 'test -n "$RELEASE_VERSION" || { echo "The release job failed, nothing to create"; exit 1; }'
     - echo "Releasing $RELEASE_VERSION"
   release:
     tag_name: v$RELEASE_VERSION
@@ -158,13 +161,15 @@ create-release:
     description: release-notes.md
 ```
 
-`allow_failure: true` keeps the default branch's pipelines from showing as blocked while nobody releases. The images are pinned, like the GitHub Actions: update them on purpose. `<USERNAME_VAR>` and `<PASSWORD_VAR>` are masked and protected CI/CD variables of the project. For Maven, `<USERNAME_ENV>` is `<USERNAME_VAR>`: drop the two mapping lines.
+`allow_failure: true` keeps the default branch's pipelines from showing as blocked while nobody releases. The images are pinned, like the GitHub Actions: update them on purpose. `<USERNAME_VAR>` and `<PASSWORD_VAR>` are masked and protected CI/CD variables of the project: protected variables reach the pipelines of protected branches only, so the default branch must be protected, and no other branch. For Maven, `<USERNAME_ENV>` is `<USERNAME_VAR>`: drop the two mapping lines.
+
+A script line that holds `: ` (a colon and a space) must be quoted, as the `test` line is: unquoted, YAML reads it as a mapping, and GitLab rejects the whole file, so no job runs. Step 7 checks it (see "Check the pipelines" below).
 
 ## Jenkins
 
 Not run by the skill's authors yet: say so when handing over.
 
-`Jenkinsfile`, with the credentials as a Jenkins "Username with password" credential with the ID `organization-repository`, which the hand-over and the README tell the user to create:
+`Jenkinsfile`, with two Jenkins "Username with password" credentials, which the hand-over and the README tell the user to create: `organization-repository`, the publication credentials, and `organization-git`, a user and token that may push tags to the project's Git repository:
 
 ```groovy
 pipeline {
@@ -184,18 +189,55 @@ pipeline {
                 expression { params.RELEASE && (env.GIT_BRANCH ?: '').replaceFirst('^origin/', '') == 'main' }
             }
             steps {
-                sh 'git fetch --tags'
+                withCredentials([gitUsernamePassword(credentialsId: 'organization-git', gitToolName: 'Default')]) {
+                    sh 'git fetch --tags'
+                }
                 withCredentials([usernamePassword(credentialsId: 'organization-repository', usernameVariable: '<USERNAME_ENV>', passwordVariable: '<PASSWORD_ENV>')]) {
                     sh './release.sh'
                 }
-                sh 'git tag "v$(cat release-version.txt)" && git push origin "v$(cat release-version.txt)"'
+                withCredentials([gitUsernamePassword(credentialsId: 'organization-git', gitToolName: 'Default')]) {
+                    sh 'git tag "v$(cat release-version.txt)" && git push origin "v$(cat release-version.txt)"'
+                }
             }
         }
     }
 }
 ```
 
-`GIT_BRANCH` is `main` in a Multibranch Pipeline and `origin/main` in a Pipeline job from SCM: the expression works in both, where `when { branch 'main' }` only works in a Multibranch Pipeline. `main` is the branch the skill creates: use the repository's default branch if it differs. Pushing the tag needs the job's Git credentials to allow it. The release notes stay in `CHANGELOG.md`: Jenkins has no release page.
+`GIT_BRANCH` is `main` in a Multibranch Pipeline and `origin/main` in a Pipeline job from SCM: the expression works in both, where `when { branch 'main' }` only works in a Multibranch Pipeline. `main` is the branch the skill creates: use the repository's default branch if it differs. The release notes stay in `CHANGELOG.md`: Jenkins has no release page.
+
+`gitUsernamePassword` (Git plugin) gives `git` the credential over HTTPS, which the checkout credentials do not: without it, a private remote fails the fetch before `release.sh`, or publishes and then fails to push the tag. With an SSH remote, use `sshagent(['organization-git'])` (SSH Agent plugin) instead, with `organization-git` an SSH key that may push.
+
+The `when` only skips the stage: in a Multibranch Pipeline, every branch's Jenkinsfile runs in the same folder and can use a credential of that folder, so a pushed branch could read `organization-repository`. To keep it to `main`, release from a separate Pipeline job from SCM that builds `main` only, in a folder of its own that holds the two credentials, and keep the Multibranch Pipeline, without them, for the builds. The hand-over and the README say so.
+
+## Check the pipelines
+
+After filling the templates, in step 7, parse each YAML pipeline and check that every `script`, `before_script` and `after_script` line (GitLab) and every `run` (GitHub Actions) is a string. A parse alone does not catch an unquoted `: `, which parses as a mapping:
+
+```bash
+ruby -ryaml -e '
+  bad = []
+  check = lambda do |node, path|
+    case node
+    when Hash
+      node.each do |key, value|
+        if %w[script before_script after_script run].include?(key.to_s)
+          (value.is_a?(Array) ? value : [value]).each_with_index { |line, i| bad << "#{path}#{key}[#{i}]" unless line.is_a?(String) }
+        else
+          check.(value, "#{path}#{key}.")
+        end
+      end
+    when Array
+      node.each_with_index { |value, i| check.(value, "#{path}#{i}.") }
+    end
+  end
+  ARGV.each { |file| check.(YAML.safe_load(File.read(file), aliases: true), "#{file}: ") }
+  puts bad
+  exit(bad.empty? ? 0 : 1)
+' <pipeline files>
+```
+
+It prints nothing and exits 0, or names each line that is not a string. Without Ruby, run the same check with another YAML parser (Python with PyYAML, `yq`); with none, report the pipelines as not parsed. The Jenkinsfile is Groovy: not checked.
 
 ## Other providers
 

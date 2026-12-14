@@ -1,6 +1,6 @@
 # Publishing, versioning and release notes
 
-Builds apply the plugin with `1.+` (Gradle) or the extension with `(,2.0.0)` (Maven), so a release reaches all of them without a change on their side. So only the release pipeline publishes there, never a developer or the build pipeline: anything else published there reaches every build too.
+Builds apply the plugin with `1.+` (Gradle) or the extension with `(,2.0.0)` (Maven), so a release reaches all of them without a change on their side. So only the release pipeline publishes there, never a developer or the build pipeline: anything else published there reaches every build too. The pipelines keep the publication credentials to the default branch only where the CI provider can (`references/ci-pipelines.md`: a GitHub environment, protected GitLab variables, a separate Jenkins release job); the repository's own permissions decide who else may publish.
 
 ## Version
 
@@ -142,7 +142,7 @@ version=$(./mvnw -B -q help:evaluate -Dexpression=project.version -DforceStdout)
 
 The tag check needs the tags: the pipeline fetches them.
 
-The pipeline tags after publishing, so a failed publish leaves no tag behind. When the tag or the release fails after a successful publish, a rerun stops at the publish, which the repository refuses for an existing version: tag the commit `v<version>` by hand (and create the release with the notes of `CHANGELOG.md`). The README's "Releasing" section says so.
+The pipeline tags after publishing, so a failed publish leaves no tag behind. When the tag or the release fails after a successful publish, tag the commit `v<version>` by hand (and create the release with the notes of `CHANGELOG.md`) rather than rerunning. A rerun stops at the publish only when the repository refuses redeploys of a release version: GitHub Packages does; a Nexus release repository with the deployment policy "Disable redeploy" does; Artifactory does when the publishing user has no Delete/Overwrite permission; GitLab's Package Registry accepts Maven duplicates by default, until "Allow duplicates" is turned off for Maven in the group's *Settings > Packages and registries*. Where redeploys are allowed, a rerun publishes the same version again, and builds that already resolved it keep the old one in their caches. The README's "Releasing" section says so, and the hand-over says how to block redeploys for the publication repository.
 
 ## Verify
 

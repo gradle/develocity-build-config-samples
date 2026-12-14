@@ -8,6 +8,8 @@ The build cache input decides what the plugin or extension does with the Develoc
 | CI only              | on CI only   | read on CI; written on CI with an access key               | Gradle: `--build-cache` on the CI commands; Maven: `clean` on them   |
 | CI and local builds  | on           | read by every build; written on CI with an access key      | Gradle: `org.gradle.caching=true`; Maven: `clean` on the CI commands |
 
+The remote cache is the Develocity server's built-in one: the conventions do not turn Edge discovery on. An organization that serves its cache from Develocity Edge or a Build Cache Node configures that in `configureBuildCache` itself, from the Develocity user manual: say so in the hand-over.
+
 Off is what a build gets from the Develocity onboarding: Build Scans only. A Gradle build keeps whatever cache it sets up itself, and gets no Develocity remote cache from the plugin. The Maven extension, which turns its caches on by default, gets both turned off. Every build of the organization takes the cache at once when the plugin turns it on, so a team starts with CI only and opens it to local builds once CI fills the remote cache.
 
 A CI build writes to the remote cache only when `DEVELOCITY_ACCESS_KEY` is set and not empty: a fork's build, or a CI job without the secret, reads only instead of logging a refused store on every build. The key CI provides must belong to a user with the "Read and write Build Cache data" permission, or every store is refused and the remote cache stays empty; the checks below use a dummy key and cannot catch that. CI provides it as the `DEVELOCITY_ACCESS_KEY` environment variable: `hasAccessKey()` reads only that, not `keys.properties` or `gradle.properties`.
@@ -29,15 +31,71 @@ With a cache, in `configureBuildCache`, with `ci` = `isCi()` and `accessKey` = `
 
 With CI only, a local build uses no cache at all, Maven included, even when it sets `org.gradle.caching=true` or passes `--build-cache`.
 
-The store setter is `setPush` (Gradle), `setStoreEnabled` (Maven, both). Read the key the way the project reads `<CI_VAR>`:
+The store setter is `setPush` (Gradle), `setStoreEnabled` (Maven, both). Keep `accessKey` in a private `hasAccessKey()` method next to `isCi()`.
 
-| Project | `accessKey`                                                                                   |
-| ------- | --------------------------------------------------------------------------------------------- |
-| Gradle  | `environmentVariable("DEVELOCITY_ACCESS_KEY").filter(key -> !key.trim().isEmpty()).isPresent()` |
+On Gradle, never read the key the way `<CI_VAR>` is read: the configuration cache would keep the key's value in its fingerprint, unencrypted before Gradle 8.1, and drop the cached configuration whenever the key changes. A value source keeps only whether it is set. Add `NonBlankEnvironmentVariable.java` next to the plugin's sources (Gradle), or in the Gradle plugin module's `configurable/` package (both):
+
+```java
+package <package>; // both: <package>.configurable
+
+import org.gradle.api.provider.Property;
+import org.gradle.api.provider.Provider;
+import org.gradle.api.provider.ProviderFactory;
+import org.gradle.api.provider.ValueSource;
+import org.gradle.api.provider.ValueSourceParameters;
+
+/**
+ * Whether an environment variable is set and not blank. As a value source, only this answer reaches the
+ * configuration cache, never the variable's value.
+ */
+public abstract class NonBlankEnvironmentVariable implements ValueSource<Boolean, NonBlankEnvironmentVariable.Parameters> {
+
+    public interface Parameters extends ValueSourceParameters {
+        Property<String> getVariableName();
+    }
+
+    /** Only call on Gradle 6.6 and newer: older versions have no value sources. */
+    static Provider<Boolean> of(ProviderFactory providers, String name) {
+        return providers.of(NonBlankEnvironmentVariable.class, spec -> spec.getParameters().getVariableName().set(name));
+    }
+
+    @Override
+    public Boolean obtain() {
+        String value = System.getenv(getParameters().getVariableName().get());
+        return value != null && !value.trim().isEmpty();
+    }
+
+}
+```
+
+And read it only on Gradle 6.6 and newer, which have the configuration cache: the class must not load on older versions, which have no `ValueSource` before 6.1. Keep `providers.of` in that class, never in the plugin: Gradle inspects the plugin class when it creates it, and a lambda there that takes a `ValueSourceSpec` fails Gradle 6.0 with `Could not generate a decorated class`. Make the sample's `forUseAtConfigurationTime` generic (`private static <T> Provider<T> forUseAtConfigurationTime(Provider<T> provider)`, and the cast `(Provider<T>)`), so that Gradle 6.6 to 7.3 accept the read:
+
+```java
+    private boolean hasAccessKey() { // both: not in the plugin, the caller is DevelocityConventions
+        return hasEnvironmentVariable("DEVELOCITY_ACCESS_KEY");
+    }
+
+    private boolean hasEnvironmentVariable(String name) { // both: public, with @Override, in GradleExecutionContext
+        if (isGradle66OrNewer()) {
+            // Gradle stores only whether the variable is set in the configuration cache, never its value.
+            return forUseAtConfigurationTime(NonBlankEnvironmentVariable.of(providers, name)).get();
+        }
+        String value = System.getenv(name);
+        return value != null && !value.trim().isEmpty();
+    }
+
+    private static boolean isGradle66OrNewer() {
+        return GradleVersion.current().compareTo(GradleVersion.version("6.6")) >= 0;
+    }
+```
+
+| Project | `accessKey`                                                                                                   |
+| ------- | ------------------------------------------------------------------------------------------------------------- |
+| Gradle  | `hasAccessKey()` above, in the plugin                                                                         |
 | Maven   | `System.getenv("DEVELOCITY_ACCESS_KEY") != null && !System.getenv("DEVELOCITY_ACCESS_KEY").trim().isEmpty()` |
-| Both    | `context.environmentVariable("DEVELOCITY_ACCESS_KEY").filter(key -> !key.trim().isEmpty()).isPresent()` |
+| Both    | `context.hasEnvironmentVariable("DEVELOCITY_ACCESS_KEY")`: add `boolean hasEnvironmentVariable(String name)` to `ExecutionContext`, implemented as above in `GradleExecutionContext` and with `System.getenv` in `MavenExecutionContext` |
 
-Keep it in a private `hasAccessKey()` method next to `isCi()`. With a cache, `develocity.properties` can still turn either cache off (`references/develocity-properties.md`): `enabled` is the value above and the file's key. With the cache off, leave the cache keys out of the class and the file.
+With a cache, `develocity.properties` can still turn either cache off (`references/develocity-properties.md`): `enabled` is the value above and the file's key. With the cache off, leave the cache keys out of the class and the file.
 
 On Gradle 5, the plugin cannot configure the build cache: say so when the cache is on.
 

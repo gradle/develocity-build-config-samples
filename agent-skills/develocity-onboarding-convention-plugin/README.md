@@ -42,7 +42,7 @@ server https://develocity.acme.com, GitHub Actions, published to https://repo.ac
 
 ## Inputs
 
-The skill asks for each one that was not given. With `Interactive: no` (non-interactive), it stops and lists the missing ones.
+The skill asks for each one that was not given. With `Interactive: no` (non-interactive), it uses the defaults below, and stops and lists the missing inputs only when one without a default is missing: extra Build Scan data defaults to none, and the build cache to off.
 
 | Input                  | Default                            | Example                                     |
 | ---------------------- | ---------------------------------- | ------------------------------------------- |
@@ -50,10 +50,11 @@ The skill asks for each one that was not given. With `Interactive: no` (non-inte
 | Group ID               | asked                              | `com.acme`                                  |
 | Artifact ID            | asked                              | `acme-develocity-conventions`               |
 | Develocity URL         | asked                              | `https://develocity.acme.com`               |
+| Develocity version     | asked (recent, non-interactive)    | `2025.3`, for a self-hosted server          |
 | CI provider            | asked                              | GitHub Actions, GitLab CI, Jenkins          |
-| CI variable            | the CI provider's                  | `GITHUB_ACTIONS`                            |
-| Extra Build Scan data  | asked                              | the team, from `ACME_TEAM`                  |
-| Build cache            | asked, off pre-selected            | off, CI only, or CI and local builds        |
+| CI variable            | one per CI provider the organization's builds run on | `GITHUB_ACTIONS`, `JENKINS_URL` |
+| Extra Build Scan data  | asked (none, non-interactive)      | the team, from `ACME_TEAM`                  |
+| Build cache            | asked, off pre-selected (off, non-interactive) | off, CI only, or CI and local builds |
 | Publication repository | asked                              | `https://repo.acme.com/releases`            |
 | Credential variables   | asked                              | `ACME_REPO_USERNAME`, `ACME_REPO_PASSWORD`  |
 | Repository mirrors     | the public repositories            | the organization's mirror of Maven Central  |

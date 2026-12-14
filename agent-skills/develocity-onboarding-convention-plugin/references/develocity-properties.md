@@ -16,7 +16,7 @@ projectId=payments
 
 With the build cache off (`references/build-cache.md`), leave the two cache keys out: of the file, the class, the README and the CHANGELOG. With a cache, the conventions' rules stay: `true` never turns on a cache the conventions keep off (local builds with CI only), and the remote cache is written on CI with an access key only. On Gradle 5, the plugin cannot configure the build cache, so the two cache keys have no effect there.
 
-A value other than `true` or `false` fails the build with the key's name, so that a typo never turns a cache off silently.
+A value other than `true` or `false` fails a Gradle build with the key's name, so that a typo never turns a cache off silently. The Maven extension catches the listener's exception instead: it logs `Error executing a DevelocityListener callback`, and the build goes on without any of the conventions. Say so in the README's "Adjusting a build" section.
 
 ## The class
 
@@ -111,8 +111,19 @@ Load the file once, from the build's root directory, and pass it where the serve
 | Project | Root directory                                                                                                    |
 | ------- | ----------------------------------------------------------------------------------------------------------------- |
 | Gradle  | `settings.getSettingsDir()`, and `project.getRootDir()` in the Gradle 5 path                                      |
-| Maven   | `session.getRequest().getMultiModuleProjectDirectory()`                                                           |
-| Both    | the same, in the Gradle plugin and the Maven listener, passed to `new DevelocityConventions(context, properties)` |
+| Maven   | `rootDirectory(session)`, below                                                                                   |
+| Both    | the same, in the Gradle plugin and the Maven listener, passed to `new DevelocityConventions(context, properties)`, and as its third argument when an extra Build Scan item reads a file or runs a command (`references/build-scan-data.md`) |
+
+The Maven listener gets a null `session` when the build fails very early, and the Build Scan of that failure still needs the configuration: never dereference it unchecked.
+
+```java
+private static File rootDirectory(MavenSession session) {
+    if (session != null && session.getRequest().getMultiModuleProjectDirectory() != null) {
+        return session.getRequest().getMultiModuleProjectDirectory();
+    }
+    return new File(System.getProperty("maven.multiModuleProjectDirectory", "."));
+}
+```
 
 Then, where the server is set:
 
@@ -127,7 +138,7 @@ And, with a build cache, in the build cache configuration: the local cache's `en
 
 ## Verify
 
-After the runs of SKILL.md step 7, with a build cache, write `remoteCacheEnabled=false` in the example build's `develocity.properties` and run the CI check of `references/build-cache.md` once more: Gradle no longer logs `Using remote Develocity build cache`, and Maven logs `Remote build cache was not enabled in the configuration of the build.` Then add `localCacheEnabled=false`, keeping `remoteCacheEnabled=false` so that no remote entry can answer, and run the cache hit check: the second run no longer loads from the cache. Then `localCacheEnabled=maybe`: the build fails, naming the key. Delete the file afterwards. With the cache off, write `tags=properties-check` instead, a value no extra Build Scan item uses, and give the user the Build Scan of one more local run, which should show that tag.
+After the runs of SKILL.md step 7, with a build cache, write `remoteCacheEnabled=false` in the example build's `develocity.properties` and run the CI check of `references/build-cache.md` once more: Gradle no longer logs `Using remote Develocity build cache`, and Maven logs `Remote build cache was not enabled in the configuration of the build.` Then add `localCacheEnabled=false`, keeping `remoteCacheEnabled=false` so that no remote entry can answer, and run the cache hit check: the second run no longer loads from the cache. Then `localCacheEnabled=maybe`: the Gradle build fails, naming the key; the Maven build logs `Error executing a DevelocityListener callback` and passes. Delete the file afterwards. With the cache off, write `tags=properties-check` instead, a value no extra Build Scan item uses, and give the user the Build Scan of one more local run, which should show that tag.
 
 ## README
 
