@@ -16,7 +16,7 @@ projectId=payments
 
 With the build cache off (`references/build-cache.md`), leave the two cache keys out: of the file, the class, the README and the CHANGELOG. With a cache, the conventions' rules stay: `true` never turns on a cache the conventions keep off (local builds with CI only), and the remote cache is written on CI with an access key only. On Gradle 5, the plugin cannot configure the build cache, so the two cache keys have no effect there.
 
-A value other than `true` or `false` fails a Gradle build with the key's name, so that a typo never turns a cache off silently, and so does a file `Properties` cannot read, e.g. a malformed `\uXXXX` escape. The Maven listener must never throw: the extension catches the exception, logs `Error executing a DevelocityListener callback`, and the build goes on without any of the conventions, server and cache rules included, so that a local cache the conventions keep off comes back on. The Maven listener loads the file with a warning callback instead: the build logs a warning naming the key, or the file, and keeps the conventions with that key's default, or every key's default when the file cannot be read. Say so in the README's "Adjusting a build" section.
+A value other than `true` or `false` fails a Gradle build with the key's name, so that a typo never turns a cache off silently, and so do a `projectId` with whitespace or over 256 characters, which the plugin and the extension refuse, and a file `Properties` cannot read, e.g. a malformed `\uXXXX` escape. The Maven listener must never throw: the extension catches the exception, logs `Error executing a DevelocityListener callback`, and the build goes on without any of the conventions, server and cache rules included, so that a local cache the conventions keep off comes back on. The Maven listener loads the file with a warning callback instead: the build logs a warning naming the key, or the file, and keeps the conventions with that key's default (no project for `projectId`), or every key's default when the file cannot be read: the warning says that `projectId` and `tags` are dropped, and the Build Scans go out without them. Say so in the README's "Adjusting a build" section.
 
 ## The class
 
@@ -67,7 +67,7 @@ public final class DevelocityProperties {
                 if (warning == null) {
                     throw new IllegalStateException(message, e);
                 }
-                warning.accept(message + " (using the defaults)");
+                warning.accept(message + " (ignoring the whole file, projectId and tags included)");
                 properties = new Properties();
             }
         }
@@ -84,8 +84,24 @@ public final class DevelocityProperties {
             }
         }
         this.tags = Collections.unmodifiableList(tags);
-        String projectId = properties.getProperty("projectId", "").trim();
-        this.projectId = projectId.isEmpty() ? null : projectId;
+        this.projectId = projectId(properties, warning);
+    }
+
+    /** The extension and the plugin refuse a project ID with whitespace or over 256 characters, dropping every convention. */
+    private static String projectId(Properties properties, Consumer<String> warning) {
+        String value = properties.getProperty("projectId", "").trim();
+        if (value.isEmpty()) {
+            return null;
+        }
+        if (value.length() <= 256 && value.chars().noneMatch(Character::isWhitespace)) {
+            return value;
+        }
+        String message = FILE_NAME + ": projectId must have no whitespace and at most 256 characters, not '" + value + "'";
+        if (warning == null) {
+            throw new IllegalArgumentException(message);
+        }
+        warning.accept(message + " (using no project)");
+        return null;
     }
 
     private static boolean booleanProperty(Properties properties, String key, Consumer<String> warning) {
@@ -165,7 +181,18 @@ And, with a build cache, in the build cache configuration: the local cache's `en
 
 ## Verify
 
-After the runs of SKILL.md step 7, with a build cache, write `remoteCacheEnabled=false` in the example build's `develocity.properties` and run the CI check of `references/build-cache.md` once more: Gradle no longer logs `Using remote Develocity build cache`, and Maven logs `Remote build cache was not enabled in the configuration of the build.` Then add `localCacheEnabled=false`, keeping `remoteCacheEnabled=false` so that no remote entry can answer, and run the cache hit check: the second run no longer loads from the cache. Then `localCacheEnabled=maybe`: the Gradle build fails, naming the key; the Maven build logs a warning naming the key, never `Error executing a DevelocityListener callback`, and the local-way cache check gives the same result as without the file. Then `tags=\u00zz`, a malformed escape: the Gradle build fails, naming the file; the Maven build logs a warning naming the file, with the same cache check result. Delete the file afterwards. With the cache off, write `tags=properties-check` instead, a value no extra Build Scan item uses, and give the user the Build Scan of one more local run, which should show that tag.
+After the runs of SKILL.md step 7, in the example builds. Write each `develocity.properties` below with the file tool or `printf '%s\n' '<line>' > develocity.properties`, never `echo`: zsh's `echo` turns `\u00zz` into a NUL byte, and the check then fails for the wrong reason.
+
+With a build cache, write `remoteCacheEnabled=false` and run the CI check of `references/build-cache.md` once more: Gradle no longer logs `Using remote Develocity build cache`, and Maven logs `Remote build cache was not enabled in the configuration of the build.` Then add `localCacheEnabled=false`, keeping `remoteCacheEnabled=false` so that no remote entry can answer, and run the cache hit check: the second run no longer loads from the cache.
+
+Then, with or without a build cache, replace the file with each of these lines alone, and run the local-way cache check of `references/build-cache.md` for each:
+- `localCacheEnabled=maybe`, with a build cache only;
+- `projectId=payments team`;
+- `tags=\u00zz`, a malformed escape.
+
+The Gradle build fails each time, naming the key, or the file for the escape. The Maven build logs a warning naming the same, never `Error executing a DevelocityListener callback`, ends with `BUILD SUCCESS`, and the cache check gives the same result as without the file: a Maven listener that calls the Gradle `load(rootDirectory)` fails this check. Delete the file afterwards.
+
+With the cache off, then write `tags=properties-check`, a value no extra Build Scan item uses, and give the user the Build Scan of one more local run, which should show that tag.
 
 ## README
 

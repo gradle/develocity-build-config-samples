@@ -164,7 +164,7 @@ projectId=payments
 
 <With a build cache:> `true` never turns on a cache the conventions keep off, and the remote cache is still written by CI builds with an access key only.
 
-A file that cannot be read, e.g. with a malformed `\uXXXX` escape<With a build cache: , or a value other than `true` or `false`,> fails a Gradle build, naming the file<With a build cache: or the key>.<For Maven: A Maven build logs a warning instead, naming the file<With a build cache: or the key>, and uses the defaults: check the log after editing the file.>
+<For Gradle: An invalid value fails a Gradle build, naming the key: a `projectId` with whitespace or over 256 characters<With a build cache: , or a cache key other than `true` or `false`>. So does a file that cannot be read, e.g. with a malformed `\uXXXX` escape, naming the file.><For Maven: An invalid value makes a Maven build log a warning naming the key, and the build goes on with the key's default (<With a build cache: `true` for a cache key, >no project for `projectId`). When the file cannot be read, e.g. with a malformed `\uXXXX` escape, the warning names the file and the build ignores the whole file: its Build Scans go out without the `projectId` and the `tags`. Check the log after editing the file.>
 
 ## Building
 
