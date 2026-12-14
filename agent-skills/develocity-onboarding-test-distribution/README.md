@@ -41,7 +41,7 @@ Enable Test Distribution on https://github.com/acme/widget, only on CI, with at 
 
 ## Inputs
 
-All optional. The skill shows a short summary of the values it will use and lets you change them before Test Distribution is enabled. Once the iterations start, it runs them without asking, so you do not have to wait for questions during the long part. With `Interactive: no` (non-interactive), it never asks: it shows the values, goes on, and stops before pushing anything.
+All optional. Before any edit, the skill asks you to commit or stash uncommitted changes to tracked files (non-interactive, it stops). It shows a short summary of the values it will use and lets you change them before Test Distribution is enabled. Once the iterations start, it runs them without asking, so you do not have to wait for questions during the long part. With `Interactive: no` (non-interactive), it never asks: it shows the values, goes on, and stops before pushing anything.
 
 The inputs, their defaults and examples are listed in [`SKILL.md`](SKILL.md#inputs).
 
