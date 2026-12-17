@@ -1,1 +1,3 @@
 *.bat           text eol=crlf
+agent-skills/**/*.sh text eol=lf
+agent-skills/**/*.jq text eol=lf

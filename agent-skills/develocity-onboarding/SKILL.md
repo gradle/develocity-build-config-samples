@@ -2,7 +2,7 @@
 name: develocity-onboarding
 description: Onboards a repository to Develocity Build Scans. Detects the build tool (Maven, Gradle, npm, sbt, Bazel), adapts the official configuration sample, wires the access key into CI, checks the build still loads, and opens a pull request. Leaves the build cache off; the develocity-onboarding-build-cache skill turns it on. Use when asked to onboard a project or repository to Develocity, integrate a build with a Develocity server, or add Build Scan configuration.
 license: Apache-2.0
-compatibility: Needs git and network access. The GitHub CLI (gh) is optional; it is only used for GitHub repositories.
+compatibility: Needs git and network access. The GitHub CLI (gh) is optional; it is only used for GitHub repositories. Needs the develocity-onboarding-shared folder installed next to it.
 ---
 
 # Develocity onboarding
@@ -22,8 +22,12 @@ Reference files (read only the ones the run needs):
 
 - `references/<tool>.md`: the modifications, merge rules and checks for one build tool: `maven.md`,
   `gradle.md`, `sbt.md`, `npm.md`, `bazel.md`
-- `references/ci-providers.md`: CI provider to the environment variable that identifies it
+- `shared/references/ci-providers.md`: CI provider to the environment variable that identifies it
 - `references/gradle-enterprise-migration.md`: for a build that still uses Gradle Enterprise
+
+## Shared
+
+This skill uses the shared folder `develocity-onboarding-shared`, installed next to this skill's directory: `shared/<file>` below means `../develocity-onboarding-shared/<file>` from this skill's directory. If it is missing, stop and give the install command of this skill's README. Read `shared/references/rules.md` before the first step: its rules hold throughout. When a step points to a shared file, read that file before doing the step: the step is not done without it.
 
 ## Inputs
 
@@ -81,7 +85,7 @@ Unless the provider was given as an input, infer it from the repository: `.githu
 `Jenkinsfile`, `.gitlab-ci.yml`, `.teamcity/`, `.circleci/`, `azure-pipelines.yml`, `.buildkite/`,
 `bitbucket-pipelines.yml`, `.travis.yml`, `bitrise.yml`, `bamboo-specs/`.
 
-Read the provider's environment variable out of `references/ci-providers.md`. If the provider is not
+Read the provider's environment variable out of `shared/references/ci-providers.md`. If the provider is not
 listed there, search the web for its predefined environment variables, pick one that is always set
 and unique to it, and tell the user the row to add, with a link to the vendor's page. Do not edit
 the reference file yourself: it usually sits in a shared checkout.
@@ -243,37 +247,7 @@ a branch this skill created, an issue key say, rename it with `git branch -m` be
 
 ## 9. Prepare and open the pull request
 
-Read the target's own rules before writing anything: `.github/pull_request_template.md`,
-`.github/PULL_REQUEST_TEMPLATE/`, `CONTRIBUTING.md` and `AI_POLICY.md`. The template is the least of
-them: `CONTRIBUTING.md` is usually where the binding requirement lives: a tracker the template never
-mentions, a branch named after the issue key, a commit trailer. Follow all of them.
-Use the repository's own branch naming; do not carry over conventions from elsewhere. If there is no push access, fork and open the PR from the fork (see *Rules*: the fork is shown and confirmed first).
-
-**The title is often linted.** Look for a workflow that reads `github.event.pull_request.title`
-(`pr-title-check.yml`, `lint-pr.yml`, or a step using `amannn/action-semantic-pull-request`) and take
-the rule from its configuration rather than from the examples in the template: the regex it greps, or
-its `types`, `scopes` and `requireScope` inputs. `Module: Description`, `[#123] fix(core): subject`
-and conventional commits with a mandatory scope are all in use, and a title that fails the check is a
-red pull request on arrival.
-
-**If the project has an AI policy, follow it.** State plainly what was used and what it did: the
-configuration adapted from the official samples, the pipeline edited, the check run, the description
-written. Where the policy asks for something that cannot be produced here, an independent review pass
-or a signed declaration, write that it was not done instead of ticking the box. Every checklist item
-is either answered truthfully or left unticked with the reason beside it.
-
-If the template or the contributing guide requires a linked issue or ticket, use the **tracking reference** input. 
-If none was given, offer to file one: show the exact title and body you would create, and give three choices:
-- create it as written
-- edit it first
-- supply an existing reference instead
-
-Wait for the answer. Do not open a pull request that fails the target's own rules on arrival, and do not file anything the user has not seen.
-When a tracking reference was given and the template has no field for it, cite it in the description.
-
-For a GitHub issue, write a closing keyword: `Fixes #123`. 
-
-Keep the description short: what was added, what changes for the people building the project, and
+Open the pull request as `shared/references/pull-request.md` says. Keep the description short: what was added, what changes for the people building the project, and
 what the reviewer still has to do:
 
 ```
@@ -312,74 +286,28 @@ and what it showed, including a check that could not run.
 Mention `allowUntrusted` only when it was set. Leaving it out is the normal case and needs no line in the description. 
 Add anything that was guessed, and nothing else.
 
-**Then stop and confirm before anything leaves the machine.** Show the user the diff, the branch
-name, the target (upstream or fork), the title and the description, and wait. Push and open the pull
-request only on their go-ahead: a pushed branch and an opened pull request are visible to the
-target's maintainers and cannot be taken back quietly. Apply any edits they ask for and show the
-result again.
-
 ## 10. Follow the checks
 
-The pull request is not finished when it is opened. Wait for its checks and read any failure.
-Opening a red pull request and walking away hands the reviewer your homework.
-
-On GitHub:
-
-```
-gh pr checks <n> --watch
-gh run view --job <job id> --log-failed
-```
-
-The triage below holds on any forge; only the commands are GitHub's. On GitLab, Bitbucket, Azure
-Repos or a self-hosted forge, use that forge's CLI or API (`glab ci status`, the Bitbucket
-pipelines API, `az pipelines runs show`). If the result cannot be read from here, say the checks were
-not seen rather than reporting a pull request as green.
-
-Every failure falls into one of three buckets, and they are handled differently:
-
-- **The change broke the build.** Configuration that does not parse, a pipeline edit that is wrong
-  for that provider, a lockfile that no longer matches. Fix it.
-- **The change broke the build only because there is no access key yet.** This is still the change's
-  fault. Nothing about onboarding may make a build fail before the secret exists (see *Rules*). Fix
-  the configuration so the missing key degrades to a warning; do not answer it by asking for the
-  secret to be created.
-- **The repository's own gate, which the change cannot satisfy.** A contributor licence agreement or
-  DCO sign-off, a required approval, a fork with no access to secrets, a commit-signing rule, a
-  codeowner review. These are not defects in the configuration and cannot be fixed by editing it.
-  Say in the pull request exactly which gate is red and what unblocks it (a CLA is signed by the
-  author, a DCO needs `git commit -s`, secrets are unavailable to pull requests from forks by design)
-  and tell the user, since most of these need a human.
-
-**A fix-up is confirmed like the pull request was.** The step 9 approval covered that diff, not the
-next one. Show the user each fix-up's diff and the failure it answers, and push only on their
-go-ahead. Add commits rather than force-pushing over what maintainers may already have read.
-
-Before calling any failure unrelated, pre-existing or flaky, **check the base branch**: look at its
-own recent runs for the same job. A failure that is already red on the base is not yours; one that is
-green there is, whatever it looks like. Never assert this without having looked.
-
-Report the final state plainly: green, or red with which bucket and why. For a Gradle, Maven, sbt
-or Bazel build, name the next step: the `develocity-onboarding-build-cache` skill turns on the
-build cache once the secret exists and Build Scans arrive.
+Follow the checks as `shared/references/checks.md` says. Then, for a Gradle, Maven, sbt or Bazel
+build, name the next step: the `develocity-onboarding-build-cache` skill turns on the build cache
+once the secret exists and Build Scans arrive.
 
 ## Rules
 
+The rules of `shared/references/rules.md` hold, and:
+
 - **Never commit an access key**, in any file, including `.bazelrc`.
-- **Nothing is created in someone's tracker without them seeing it first.** An issue, a ticket, a
-  fork, a branch or a commit pushed to a shared remote, anything the skill has to produce: show the
-  content, offer to create it as written or to edit it, and wait. This holds for every such step,
-  not only the linked issue and the pull request in step 9.
+- **Every step that produces something remote is confirmed**, not only the linked issue and the pull
+  request in step 9: an issue, a ticket, a fork, a branch or a commit pushed to a shared remote.
 - **Existing infrastructure is never replaced silently.** Another build event backend means stop
   and ask (step 2).
-- **CI is detected by the provider's own environment variable**, not `CI`. Jenkins, TeamCity,
-  Bamboo and GoCD do not set `CI`, so the samples' `CI` check leaves those builds looking local,
-  uploading Build Scans in the background. Conversely a developer who exports `CI` locally would
-  look like CI. The build cache skill reuses this check for its store gate.
+- **CI is detected by the provider's own environment variable**, not `CI`: the samples' `CI` check
+  leaves Jenkins, TeamCity, Bamboo and GoCD builds looking local, uploading Build Scans in the
+  background. The build cache skill reuses this check for its store gate.
 - **The build cache stays off.** Turning it on is the `develocity-onboarding-build-cache` skill's
   job, so a maintainer reviewing this pull request only has Build Scans to decide on. A Gradle
   Enterprise migration keeps the cache the build already had
   (`references/gradle-enterprise-migration.md`).
-- **A missing access key must never fail the build.** The Gradle plugin and Maven extension already
-  warn and carry on; Bazel does not, hence `--bes_upload_mode=nowait_for_upload_complete` and the
-  key-gated `--bes_header`. Check this
-  on the pull request's own CI run, which is the first build to execute with no secret configured.
+- **A missing access key must never fail the build.** Bazel does not degrade on its own, hence
+  `--bes_upload_mode=nowait_for_upload_complete` and the key-gated `--bes_header`. Check this on the
+  pull request's own CI run, which is the first build to execute with no secret configured.

@@ -41,6 +41,8 @@ The samples can be grouped into the following categories:
 
 [`develocity-onboarding-test-distribution`](agent-skills/develocity-onboarding-test-distribution) enables Test Distribution on a Gradle or Maven project already connected to Develocity, and opens a pull request. See its [README](agent-skills/develocity-onboarding-test-distribution/README.md).
 
+The skills share [`develocity-onboarding-shared`](agent-skills/develocity-onboarding-shared), which must be installed next to them. [`agent-skills/README.md`](agent-skills/README.md) installs them all at once.
+
 ## Learn more
 
 Visit our website to learn more about [Develocity][develocity].

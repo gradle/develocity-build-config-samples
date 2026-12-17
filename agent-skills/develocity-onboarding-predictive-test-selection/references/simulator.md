@@ -7,7 +7,7 @@ often would PTS have caught a failing run, and how much test time would it have 
 ## Fetch the numbers
 
 ```
-<skill dir>/scripts/pts-simulation.sh <server url> <project> > <scratch>/simulation.json
+bash <skill dir>/scripts/pts-simulation.sh <server url> <project> > <scratch>/simulation.json
 jq -r -f <skill dir>/scripts/pts-readiness.jq <scratch>/simulation.json
 ```
 
@@ -26,15 +26,16 @@ The script calls `<server>/predictive-test-selection/info/simulation-performance
 the Simulator page. It is not part of the documented API and may change: if the response does not
 have `"type": "simulation-performance"` and a `content` list, fall back below.
 
-**Authentication.** The script uses the user's own key for the server host, from
-`DEVELOCITY_ACCESS_KEY` or the Gradle or Maven `keys.properties`, and never prints it. Without one it
-asks anonymously. The key needs **View Build Scans** on current servers (older ones, before about
-2025.1, ask for **Use Predictive Test Selection**), and results cover only projects the user may see.
+**Authentication.** The script calls the server through `shared/scripts/develocity-api.sh`, with the
+user's own key, checked in SKILL.md step 1. The key needs **View Build Scans** on current servers
+(older ones, before about 2025.1, ask for **Use Predictive Test Selection**), and results cover only
+projects the user may see.
 
 | Status | Means | Next |
 | --- | --- | --- |
 | 200, empty `content` | the project has no simulated builds in the window: wrong name, no scans with tests, or the Simulator is new | check the name with `""`; otherwise no PTS activity yet |
-| 401, 403 | no key, or no permission | the user provisions a key (`./gradlew provisionDevelocityAccessKey`, `./mvnw com.gradle:develocity-maven-extension:provision-access-key`) and reruns; else fall back |
+| 401 | the key was rejected since step 1 | stop: the user provisions a new key (`shared/references/access-key.md`) and reruns |
+| 403 | the key's user lacks the permission above | tell the user which permission a Develocity administrator grants, and fall back |
 | 404, 503 | neither the Simulator nor PTS is enabled on the license, or the server has no such endpoint | the Develocity administrator or Solutions Engineer enables the Simulator; else fall back |
 
 ## What the numbers say
@@ -78,10 +79,12 @@ Add `&predictive-test-selection.testTarget=<project>%20%E2%80%BA%20<task path>` 
 ## Fallback: the public API
 
 When the endpoint above is unavailable, the documented Builds API carries the same simulation per
-build, for a key with **Access build data via the API**:
+build, for a key with **Access build data via the API**, which step 1 checked. Call it as
+`shared/references/develocity-api.md` says:
 
 ```
-GET <server>/api/builds?query=project:<project>&fromInstant=<epoch ms>&models=gradle-test-performance
+bash <shared folder>/scripts/develocity-api.sh <server> /api/builds --data-urlencode query=project:<project> \
+  --data-urlencode fromInstant=<epoch ms> --data-urlencode models=gradle-test-performance
 ```
 
 (`maven-test-performance` for Maven; page with `fromBuild=<last id>` until a page is empty.) For each

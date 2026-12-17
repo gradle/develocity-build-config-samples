@@ -2,7 +2,7 @@
 name: develocity-onboarding-artifact-setup-cache
 description: Turns on the Develocity Artifact Cache and Setup Cache in CI for a repository that already uses Develocity. Finds the CI jobs and the tools they run (Gradle, Maven, npm, pip, Playwright, Cypress, SonarScanner, Docker images), checks the server, Edge and runner prerequisites, wires the cache into each job on any CI (the GitHub Action, the Jenkins plugin, or the CLI's restore and store on GitLab and every other CI that runs shell commands), opens a pull request, and confirms from CI output and Build Scans that the caches are populated and hit. Use when asked to enable, set up, roll out, review or fix the Artifact Cache, the Setup Cache, dependency caching or Docker image caching on CI. Also reviews an Artifact Cache or Setup Cache wiring that is already there.
 license: Apache-2.0
-compatibility: Needs git and network access. The GitHub CLI (gh) is optional; it is only used for GitHub repositories. actionlint and shellcheck are used when installed.
+compatibility: Needs git and network access. The GitHub CLI (gh) is optional; it is only used for GitHub repositories. actionlint and shellcheck are used when installed. Needs the develocity-onboarding-shared folder installed next to it.
 ---
 
 # Develocity Artifact Cache and Setup Cache
@@ -64,6 +64,10 @@ Reference files (read only the ones the run needs):
 - `references/generic-ci.md`: the CLI's restore and store on GitLab and every other CI, with a table of providers
 - `references/image-names.md`: generated and explicit image names, matrix jobs, older CLI versions
 - `references/verification.md`: reading the restore and store results from CI and Build Scans
+
+## Shared
+
+This skill uses the shared folder `develocity-onboarding-shared`, installed next to this skill's directory: `shared/<file>` below means `../develocity-onboarding-shared/<file>` from this skill's directory. If it is missing, stop and give the install command of this skill's README. Read `shared/references/rules.md` before the first step: its rules hold throughout. When a step points to a shared file, read that file before doing the step: the step is not done without it.
 
 ## Inputs
 
@@ -378,25 +382,7 @@ pushing.
 
 ## 7. Prepare and open the pull request
 
-Read the target's own rules before writing anything: `.github/pull_request_template.md`,
-`.github/PULL_REQUEST_TEMPLATE/`, `CONTRIBUTING.md` and `AI_POLICY.md`. `CONTRIBUTING.md` is usually
-where the binding requirement lives: a tracker the template never mentions, a branch named after the
-issue key, a commit trailer. Follow all of them. Use the repository's own branch naming. If there is
-no push access, fork and open the pull request from the fork (see *Rules*: the fork is shown and
-confirmed first).
-
-**The title is often linted.** Look for a workflow that reads `github.event.pull_request.title`
-(`pr-title-check.yml`, `lint-pr.yml`, or a step using `amannn/action-semantic-pull-request`) and take
-the rule from its configuration rather than from the template's examples.
-
-**If the project has an AI policy, follow it.** State plainly what was used and what it did. Where
-the policy asks for something that cannot be produced here, write that it was not done instead of
-ticking the box.
-
-If the template or the contributing guide requires a linked issue or ticket, use the **tracking
-reference**. If none was given, offer to file one: show the exact title and body, and offer to create
-it as written, edit it first, or take an existing reference instead. Wait for the answer. For a GitHub
-issue, write a closing keyword: `Fixes #123`.
+Open the pull request as `shared/references/pull-request.md` says, with the description below.
 
 Keep the description short:
 
@@ -423,10 +409,8 @@ one bullet.
 
 Add anything that was guessed, and anything *Not tested yet* covers, and nothing else.
 
-**Then stop and confirm before anything leaves the machine.** Show the user the diff, the branch
-name, the target repository and base branch, the title and the description, and wait. Push and open
-the pull request only on their go-ahead. Pass the target explicitly: in a fork's clone, `gh pr
-create` defaults to the parent repository.
+When confirming, name the target repository and its base branch too, and pass the target explicitly
+when creating it: in a fork's clone, `gh pr create` defaults to the parent repository.
 
 ```
 gh pr create --repo <owner>/<name> --base <base branch> --head <fork owner>:<branch> --title "…" --body-file <file>
@@ -437,34 +421,11 @@ gh pr create --repo <owner>/<name> --base <base branch> --head <fork owner>:<bra
 
 ## 8. Follow the checks and verify the caches
 
-The pull request is not finished when it is opened. Wait for its checks and read any failure:
-
-```
-gh pr checks <n> --repo <owner>/<name> --watch
-gh run view <run id> --repo <owner>/<name> --log-failed
-```
-
-On another forge, use its CLI or API (`glab ci status`, the Bitbucket pipelines API,
-`az pipelines runs show`). If the result cannot be read from here, say the checks were not seen.
-
-Every failure falls into one of three buckets:
-
-- **The change broke the build.** A pipeline edit that is wrong for that provider, a step out of
-  order, a removed cache something else relied on. Fix it.
-- **The change broke the build only because something is not there yet**: the secret, an
-  entitlement, Java 21, the Jenkins plugin. Still the change's fault: nothing in this change may
-  fail a build before the prerequisites exist (see *Rules*). Fix it so the missing piece degrades to
-  a warning. The Jenkins plugin is the exception that cannot degrade: see `references/jenkins.md`.
-- **The repository's own gate**, which the change cannot satisfy: a CLA or DCO sign-off, a required
-  approval, a fork without secrets, a signing rule. Say in the pull request which gate is red and
-  what unblocks it, and tell the user.
-
-**A fix-up is confirmed like the pull request was.** Show each fix-up's diff and the failure it
-answers, and push only on the user's go-ahead. Add commits rather than force-pushing.
-
-Before calling any failure unrelated, pre-existing or flaky, **check the base branch**: look at its
-own recent runs of the same job. A failure that is red there is not yours; one that is green there
-is. Never assert this without having looked.
+Follow the checks as `shared/references/checks.md` says. In a fork's clone, pass the target
+explicitly (`gh pr checks <n> --repo <owner>/<name> --watch`, `gh run view <run id> --repo
+<owner>/<name> --log-failed`). Here, a prerequisite not there yet can also be an entitlement, Java 21
+or the Jenkins plugin; the Jenkins plugin is the exception that cannot degrade: see
+`references/jenkins.md`.
 
 **Then verify the caches**, following `references/verification.md`: the first run misses and
 stores, a re-run of the same job restores. Re-running is visible to the maintainers, so ask first.
@@ -488,10 +449,11 @@ yet.
 
 ## Rules
 
-- **Never read, ask for, write or log an access key**, and never create a secret or a credential.
-  Derived key values are masked or kept out of logs.
-- **Nothing is created in someone's tracker or CI without them seeing it first**: an issue, a fork,
-  a pushed branch, a pull request, a re-run, an edit to the pull request. Show it, and wait.
+The rules of `shared/references/rules.md` hold, and:
+
+- **Never read an access key**, and never create a secret or a credential. Derived key values are
+  masked or kept out of logs.
+- **A re-run of a CI job is shown and confirmed first**, like the pull request.
 - **A cache problem never fails a build.** The CLI exits 0 on cache errors; everything this skill
   adds around it (the CLI download, a Java install, the key derivation, the token exchange, the
   store) must degrade the same way. Two things stop the job by design: a downloaded CLI that does

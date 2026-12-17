@@ -2,7 +2,7 @@
 name: develocity-onboarding-test-distribution
 description: Enables Develocity Test Distribution on a Gradle or Maven project that is already connected to Develocity. Picks the test tasks or goals worth distributing from a baseline Build Scan, enables Test Distribution on them iteratively, a few at a time, checks the time saved after each step, and eventually opens a pull request. Use when asked to enable or set up Test Distribution.
 license: Apache-2.0
-compatibility: Needs git, curl and network access to the Develocity server. The GitHub CLI (gh) is optional; it is only used for GitHub repositories.
+compatibility: Needs git, bash (Git Bash or WSL on Windows), curl and network access to the Develocity server, with an access key that can access build data via the API. The GitHub CLI (gh) is optional; it is only used for GitHub repositories. Needs the develocity-onboarding-shared folder installed next to it.
 ---
 
 # Develocity Test Distribution
@@ -12,9 +12,12 @@ Enable Test Distribution (TD) on a project and hand the result over as a pull re
 Manual: https://docs.develocity.ai/test-distribution/
 
 Build tool specifics live in `references/<tool>.md` (`gradle.md`, `maven.md`). Read only the one the project needs.
-`references/ci-providers.md` maps a CI provider to the environment variable that identifies it.
-Develocity API access lives in `references/develocity.md`: make every API call as shown in its "Call the API" section.
+Make every API call as `shared/references/develocity-api.md` says; the TD calls are in `references/develocity.md`.
 The snippets in `references/` are examples: never copy their comments into the project.
+
+## Shared
+
+This skill uses the shared folder `develocity-onboarding-shared`, installed next to this skill's directory: `shared/<file>` below means `../develocity-onboarding-shared/<file>` from this skill's directory. If it is missing, stop and give the install command of this skill's README. Read `shared/references/rules.md` before the first step: its rules hold throughout. When a step points to a shared file, read that file before doing the step: the step is not done without it.
 
 ## Inputs
 
@@ -38,52 +41,45 @@ The snippets in `references/` are examples: never copy their comments into the p
 "Task" below means a Gradle test task or a Maven Surefire/Failsafe goal execution.
 The verification build runs the verification task with the build cache disabled, as shown in `references/<tool>.md`, plus the tasks of the Tasks input it does not run.
 
-With the enable condition `only on CI`, `<CI_VAR>` is the environment variable the Develocity configuration already checks (e.g. behind `isCI` in `settings.gradle.kts`, or in `backgroundBuildScanUpload` in `.mvn/develocity.xml`), else the variable of the CI provider found in the repository (`.github/workflows/`, `Jenkinsfile`, `.gitlab-ci.yml`, ...), from `references/ci-providers.md`, an OR of them with several providers. For a provider not in that file, take a variable from its predefined-variables documentation that is always set and unique to it. When no provider can be identified, ask the user before step 4; fall back to `CI` when they do not know, and say in the pull request that it is a guess. Test for presence, never for a value, and name the variable in the pull request.
+With the enable condition `only on CI`, `<CI_VAR>` is the environment variable the Develocity configuration already checks (e.g. behind `isCI` in `settings.gradle.kts`, or in `backgroundBuildScanUpload` in `.mvn/develocity.xml`), else the variable of the CI provider found in the repository (`.github/workflows/`, `Jenkinsfile`, `.gitlab-ci.yml`, ...), from `shared/references/ci-providers.md`, an OR of them with several providers. For a provider not in that file, take a variable from its predefined-variables documentation that is always set and unique to it. When no provider can be identified, ask the user before step 4; fall back to `CI` when they do not know, and say in the pull request that it is a guess. Test for presence, never for a value, and name the variable in the pull request.
 The scope is the set of tasks considered for Test Distribution. Without a baseline, it falls back to the Tasks input, else all test tasks.
 
 Every verification build has its own tag: `td-<run>-baseline-<k>` and `td-<run>-exp<n>-<k>`, where `<run>` is unique to this run of the skill (e.g. `date +%s` at its start), so another run on the same server never matches, and `<k>` counts the runs of that build from 1 (a rerun after a fix, after turning PTS off, or to check a one-task iteration), so a rerun never reads the previous one. Find each build through the API by its tag (`references/develocity.md`), never from the build output, which may hold no Build Scan link or result: take whether it failed from `hasFailed`, its duration from `buildDuration`, and the test performance by its ID. The output only adds the TD errors it logs (authentication, missing "Use Test Distribution" permission, WebSocket connection). A "No matching primary executors found, falling back to local executors" line, or a "Wait timeout ... exceeded while waiting for test executors" failure, is not one: it means the task ran locally, for a reason 5.3.2 tells from the pools.
 
-When a build cannot be found, or an API call still does not answer 200 after the retries of `references/develocity.md` (e.g. a key revoked during the run):
-- the baseline: fall back to the Tasks input, else all test tasks, and skip verification from now on, with "build not found" or the status code as the reason
-- a verification build that failed (non-zero exit code) on a test: handle it as a failing test (5.3.4), from the output; a test still failing after that reverts TD on the tasks of its iteration (skipped: build failed)
-- a verification build that failed with no failing test (e.g. a lint failure the baseline did not have): revert TD on the tasks of its iteration (skipped: build failed)
-- when a fixed test lets the rerun be found, verification goes on as usual; else, after either, verification is skipped from now on, and the rest of the scope is enabled in one last iteration (5); say so in the pull request
-- a verification build that passed: a task of its iteration that the skill moved to TestNG's engine or whose JUnit 4 categories it converted is reverted (skipped: needs verification), since its class count cannot be checked; the others keep TD, "TD enabled, not verified (build not found)", verification is skipped from now on, and the rest of the scope is enabled in one last iteration (5); say so in the pull request
+When a build the skill looks up cannot be found (`references/develocity.md` says how long to look), or a call for it (its lookup or its test performance) still does not answer 200 after the retries of `shared/references/develocity-api.md` (e.g. a key revoked during the run), as follows. A verification build stopped for its time (5.3.1) is not looked up and keeps its own outcome, and other calls, such as the agent pools, keep their own handling.
+- the baseline: stop and say why, and that the upgrade of step 2, if any, is left uncommitted for the user to keep or drop: with "build not found", the Build Scan did not reach the server (the build output says why, e.g. the user's key lacks "Publish Build Scans"); else the status code, with the message of `shared/references/develocity-api.md` for it
+- a verification build: revert TD on the tasks of its iteration, with the changes made for them (skipped: build not found, or the status code), and stop the iterations: the tasks of earlier iterations keep TD, since they were verified, and step 6 goes on with them; in the first iteration no task keeps TD, which step 6 handles as it says. Run the verification build once more to confirm the revert (5.3.4): from now on, its exit code alone tells whether it passed, since the API is not read again. Tell the user why the iterations stopped, as for the baseline, and say it in the pull request
 
 ## Interactive mode
 
 Interactive, ask only until the iterations start: step 4 is the last time the user is asked to choose before step 6. From step 5 until the step 6 confirmation, run every iteration without asking or waiting, showing the progress as it goes; the user can still interrupt to stop. Wherever a step there would ask, apply the non-interactive fallback below instead.
 
-When not interactive (non-interactive), never ask the user or wait for an answer. Wherever the steps below ask or let the user choose, do this instead:
+When not interactive, as `shared/references/interactive-mode.md` says, and:
 
 - Enable condition `only on CI`: when no CI provider can be identified, use `CI` and say in the pull request that it is a guess.
-- Step 2: with uncommitted changes to tracked files, stop and say why. Upgrade when the server version is known, from the API or the request, else keep the current version (stop if it is below the minimum).
-- Run builds and API calls without waiting for agreement.
-- Step 3.3: fall back to the Tasks input, else all test tasks, and skip verification from now on.
-- Step 3.4: when the scope is empty, go to step 6 with the preparation only.
+- Step 2: upgrade without asking.
+- Step 3.2: fall back to the Tasks input, else all test tasks, and skip verification from now on.
+- Step 3.3: when the scope is empty, go to step 6 with the preparation only.
 - Step 4: show the values, then go on without asking or waiting.
 - Rules: when local executors is 0, add no `localOnly` entry. Leave out the `localOnly` patterns input, and revert TD on a task that would need one (skipped). Say so in the pull request.
-- Step 6: commit on a new local branch, with the pull request title as the commit subject and the description as its body. Show the diff, branch, title and description, then stop: push nothing and create no pull request.
 
 ## 1. Check the project requirements
 
 Inspect the code to verify the requirements, stop and say why if any of these is true:
 
-- The project is not connected to Develocity (see `references/<tool>.md`). Point to the `develocity-onboarding` skill.
+- The project is not connected to Develocity, or only to Gradle Enterprise (`shared/references/connected.md`, Gradle or Maven only).
 - The project is connected only through an init script (Gradle). It is not supported.
-- The project uses the Gradle Enterprise plugin or extension instead of Develocity. It is not supported.
 - The build tool or Java version is below what [TD supports](https://docs.develocity.ai/test-distribution/#test-compatibility) (`references/<tool>.md`).
+- The Develocity API cannot be accessed: check it as `shared/references/develocity-api.md` says, with the server URL of the project's configuration. The skill needs it to measure and verify every step. The check also gives the server version, used in step 2.
 
 ## 2. Plugin or extension version
 
-Before any edit, check for uncommitted changes to tracked files (`git status --porcelain --untracked-files=no`): the skill could not tell them from its own edits in a shared file. When there are some, interactive, ask the user to commit or stash them first, or to go on knowing that step 6 stops before the commit when a file holds both; non-interactive, stop and say why.
+Before any edit, check for uncommitted changes as `shared/references/uncommitted-changes.md` says. Going on means that step 6 stops before the commit when a file holds both the user's changes and the skill's.
 
 Then, for step 6, keep a list of every file the skill edits or creates from here on, the upgrade below included. Before its first write to a file that exists, save the file as it is then with `git hash-object -w <file>` and note the blob id (user blob). After each of its writes to the file, save it again the same way (after blob, the latest replaces the previous one); before each later write, compare `git hash-object <file>` with that after blob: a mismatch means the user changed the file in between, handled like a conflict in step 6. Note a file it creates as created. A file of the list holds the user's changes when its user blob differs from its version in `HEAD`, or when it was untracked and the skill edited it (not a file the skill created).
 
-Verify the Develocity API can be accessed, and read the server version (`references/develocity.md`): the version call is open to any authenticated user, so make it even when the access check fails.
-
-If the Develocity plugin or extension is not the latest (`references/<tool>.md`), say an upgrade is recommended, and ask for the Develocity server version when the API did not give it.
-Upgrade to the latest version compatible with it (`references/<tool>.md`).
+If the Develocity plugin or extension is not the latest (`references/<tool>.md`), say an upgrade is recommended.
+Upgrade to the latest version compatible with the server version of step 1 (`references/<tool>.md`).
 
 If the user declines and the version is below the minimum in `references/<tool>.md`, stop.
 
@@ -95,18 +91,15 @@ When verification is skipped, skip this step: the scope falls back to the Tasks 
 
 The baseline is the project as it is before the skill, including any task that already has TD.
 
-1. If the Develocity API could not be accessed in step 2:
-    - tell the user the status code, and that setting the key for this server in `DEVELOCITY_ACCESS_KEY` or the keys file, then running the skill again, brings verification back
-    - do not capture a baseline, fall back to the Tasks input, else all test tasks, and skip verification from now on
-2. Show the user the verification build command, tagged `td-<run>-baseline-<k>`, and run it once they agree.
-3. Find the build (`references/develocity.md`). If it failed and a test failed, or a test task does not run because something it depends on failed (e.g. a module that does not compile, whose tests are then missing from the scan):
+1. Show the user the verification build command, tagged `td-<run>-baseline-<k>`, and run it once they agree.
+2. Find the build (`references/develocity.md`). If it failed and a test failed, or a test task does not run because something it depends on failed (e.g. a module that does not compile, whose tests are then missing from the scan):
    - tell the user what failed
    - ask the user to fix it and to confirm when it is done, then run the verification build command again. If they would rather not, fall back to the Tasks input, else all test tasks, and skip verification from now on.
 
    Other failures, e.g. a lint or static analysis task, do not affect the measurement: go on, and mention them in the pull request.
-4. Otherwise read the test performance of the build (`references/<tool>.md`).
+3. Otherwise read the test performance of the build (`references/<tool>.md`).
    - If it can be read, the scope is the `<ELIGIBLE_TASKS>` tasks, unless a list or all test tasks were given. Leave out tasks that already have TD: `testAcceleration.testDistribution.usageStatus` `enabled`, or a TD configuration in the build (one enabled only on CI reads `disabled` in a local baseline). `serialExecutionTime` is in milliseconds; the class count is `tests.testClassesCount`. Sort them by `serialExecutionTime`, longest first. If the scope is empty, tell the user and ask for a list; without one, go to step 6 with the preparation only.
-   - Else, fall back to the Tasks input, else all test tasks, and skip verification from now on.
+   - Else, stop as for a baseline that cannot be found (above), with "test performance not readable" and the status code as the reason.
    - Predictive Test Selection (PTS) runs a different subset of the tests in each build, which skews both the scope and every comparison. When a task's `testAcceleration.predictiveTestSelection.usage.status` is `enabled`, turn PTS off for every verification build: through the project's own switch when its configuration reads one (a Gradle property, a system property, an environment variable), else by setting it to `false` on those tasks while verifying (`references/<tool>.md`), which step 6 removes. Run the baseline again, and check the status does not read `enabled` in any verification build. When it still does, skip verification from now on, with "PTS could not be turned off" as the reason. `unavailable` (an old plugin or extension, or an error) needs nothing: mention it in the pull request.
 
 ## 4. Share the inputs
@@ -120,7 +113,7 @@ Do not list every input. After a horizontal rule (`---`), show exactly:
 
 With the enable condition `only on CI`, add a line `- Enabling it only when <CI_VAR> is set`.
 
-When the scope is the Tasks input or all test tasks, the first line names them instead of `<ELIGIBLE_TASKS>`, and says why when it fell back to them (verification skipped, API not accessible, failing tests, build not found, test performance not readable).
+When the scope is the Tasks input or all test tasks, the first line names them instead of `<ELIGIBLE_TASKS>`, and says why when it fell back to them (verification skipped, failing tests).
 
 When a baseline was captured, add after another horizontal rule a table of the eligible tasks with their baseline serial execution time, longest first.
 
@@ -198,8 +191,8 @@ Show every task processed so far, across all iterations: status ("TD enabled"; "
 
 ## 6. Pull request
 
-When no task kept TD, undo the skill's changes since step 2, and only those, from the list kept since then: remove the skill's changes since step 2 from each file it edited: write its base and after blobs to temporary files with `git cat-file --filters --path=<file> <blob id>` (which keeps the file's line endings), then run `git merge-file -p <file> <after> <base>`. On exit 0, write the printed result to the file: it keeps what the user changed before and after the skill's edits (e.g. a test fixed in step 3.3), and the upgrade of step 2. Drop each file merged this way from the list, unless step 2 upgraded it. Above 0 (a conflict), or after a mismatch between two writes (step 2), leave the file as it is, name it, tell the user to remove the skill's changes from it, and stop before the commit. Delete each file it created. This removes the PTS settings of step 3 and `remoteExecutionPreferred` too, and only the upgrade of step 2 stays. Else, remove the `remoteExecutionPreferred` settings added in step 5.3, and the PTS settings added in step 3. When no task kept TD, no plugin or extension was upgraded in step 2, and the list is empty once the merged files are dropped and the created files deleted (the user's own changes are not the skill's), tell the user that nothing was changed and why (e.g. TD was enabled on a task, then reverted because it was less than 5% faster), and stop without a pull request. Replace `enabled` = `true` with the enable condition, when one was given (Maven: in the `td.enabled` property, see `references/maven.md`). When TD ended up on every test task with a similar configuration, move the common part to the shared place shown in `references/<tool>.md`, and keep what differs in the project or module of the task. Then run the load check from `references/<tool>.md`.
-Never commit on the default or integration branch. Commit only the files this skill changed, and check `git status` before staging. When a file of the list holds the user's changes (step 2), stop before the commit, name the files, and let the user commit or split them: leaving one out could break the committed build (e.g. a parent POM without `td.enabled`). Use the repository's branch naming, else `enable-test-distribution`. Title, also the commit subject: `Enable Develocity Test Distribution`. Read the target's pull request template, `CONTRIBUTING.md`, `AI_POLICY.md`, `AGENTS.md` and `CLAUDE.md` first, with the documents they point to, and follow them, e.g. a DCO sign-off (`git commit -s`) or a tracker link in the commit body. The title is often linted: take the rule from a workflow that reads the pull request title (`amannn/action-semantic-pull-request`, a `pr-title` or `lint-pr` workflow) rather than from the template's examples. If the template or the contributing guide requires a linked issue or ticket, use the tracking reference. When none was given, offer to file one: show its exact title and body, and let the user create it as written, edit it first, or give an existing reference instead; non-interactive, file nothing and say in the description that a reference is required. Cite a given tracking reference where the template asks for it, else in the description; for a GitHub issue, with a closing keyword: `Fixes #123`.
+When no task kept TD, undo the skill's changes since step 2, and only those, from the list kept since then: remove the skill's changes since step 2 from each file it edited: write its base and after blobs to temporary files with `git cat-file --filters --path=<file> <blob id>` (which keeps the file's line endings), then run `git merge-file -p <file> <after> <base>`. On exit 0, write the printed result to the file: it keeps what the user changed before and after the skill's edits (e.g. a test fixed in step 3.2), and the upgrade of step 2. Drop each file merged this way from the list, unless step 2 upgraded it. Above 0 (a conflict), or after a mismatch between two writes (step 2), leave the file as it is, name it, tell the user to remove the skill's changes from it, and stop before the commit. Delete each file it created. This removes the PTS settings of step 3 and `remoteExecutionPreferred` too, and only the upgrade of step 2 stays. Else, remove the `remoteExecutionPreferred` settings added in step 5.3, and the PTS settings added in step 3. When no task kept TD, no plugin or extension was upgraded in step 2, and the list is empty once the merged files are dropped and the created files deleted (the user's own changes are not the skill's), tell the user that nothing was changed and why (e.g. TD was enabled on a task, then reverted because it was less than 5% faster), and stop without a pull request. Replace `enabled` = `true` with the enable condition, when one was given (Maven: in the `td.enabled` property, see `references/maven.md`). When TD ended up on every test task with a similar configuration, move the common part to the shared place shown in `references/<tool>.md`, and keep what differs in the project or module of the task. Then run the load check from `references/<tool>.md`.
+Open the pull request as `shared/references/pull-request.md` says, with what follows. When a file of the list holds the user's changes (step 2), stop before the commit, name the files, and let the user commit or split them: leaving one out could break the committed build (e.g. a parent POM without `td.enabled`). Default branch name: `enable-test-distribution`. Title, also the commit subject: `Enable Develocity Test Distribution`.
 
 The description has:
 
@@ -224,19 +217,11 @@ The description has:
   - when no agent ran the tests, or verification was skipped: create an access key for a user with the "Use Test Distribution" permission, and make sure an agent with the required capabilities is running
   - when tasks of the scope are left: run this skill again, with them as the Tasks input, so the reverted tasks are not tried again
 
-Show the user the diff, branch, title and description, and create the pull request only once they agree.
-Then wait for the checks (`gh pr checks <n> --watch`, `gh run view --job <job id> --log-failed`, or the forge's own CLI) and read each failure:
-
-- The change broke the build: fix it.
-- The repository's own gate (a CLA, a DCO sign-off, a required approval, secrets unavailable to forks): say in the pull request which gate is red and what unblocks it, and tell the user.
-- Anything you would call unrelated or flaky: first check the same job on the base branch. Red there, it is not this change's; green there, it is.
-
-Show the user each fix-up's diff and push it only once they agree, as a new commit. Report the final state: green, or red with why.
+Then follow the checks as `shared/references/checks.md` says.
 
 ## Rules
 
+The rules of `shared/references/rules.md` hold, and:
+
 - When remote executors is 0, the tests never run on agents: set no `remoteExecutionPreferred`, skip the time check (5.3.5), and do not ask for agents in the pull request. The tasks are "TD enabled, local executors only".
 - When local executors is 0, a `localOnly` entry is an error for TD. Whenever one would be added (input, test fix, Quarkus), tell the user and ask what to change. For the `localOnly` patterns input, ask before step 4.
-- Write build output and other temporary files to a scratch directory of your own (`mktemp -d`), never to a fixed path in `/tmp` that another run could share.
-- Never print an access key or write it to a file.
-- Nothing is pushed or created remotely without the user seeing it first.
