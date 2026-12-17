@@ -47,13 +47,10 @@ jobs:
         with:
           java-version: '21'
           distribution: 'temurin'
-      - name: Get Develocity access token
-        id: develocity-oidc
-        uses: ./.github/actions/develocity-access-token
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
         with:
-          develocity-access-key: ${{ steps.develocity-oidc.outputs.access-key }}
+          develocity-url: https://solutions.develocity.cloud
       - name: Inject data capture script into Gradle build using Groovy DSL
         working-directory: common-develocity-gradle-configuration-groovy
         run: |
