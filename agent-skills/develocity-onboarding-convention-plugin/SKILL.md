@@ -2,7 +2,7 @@
 name: develocity-onboarding-convention-plugin
 description: Creates an organization-wide Develocity convention Gradle plugin, Maven extension, or both, as a standalone project ready to push to the organization's source control. Applies the Develocity and Common Custom User Data plugins with the organization's server, CI detection, extra Build Scan data and, when asked, the build cache, and adds publishing to the organization's repository, versioning, release notes, build and release pipelines, and a README. Use when asked to create a convention plugin or extension that holds an organization's Develocity configuration in one place.
 license: Apache-2.0
-compatibility: Needs git, curl, a JDK 17 or newer, and network access to github.com, Maven Central and the Gradle Plugin Portal (or their mirrors). Gradle projects also download the Gradle distribution from services.gradle.org, and a JDK 8 through the foojay toolchain resolver (api.foojay.io and the JDK vendor's download host) when none is installed. Ruby, when installed, checks the generated YAML pipelines.
+compatibility: Needs git, bash (Git Bash or WSL on Windows), curl, a JDK 17 or newer, and network access to github.com, Maven Central and the Gradle Plugin Portal (or their mirrors). Gradle projects also fetch the Gradle distribution from services.gradle.org, and a JDK 8 through the foojay toolchain resolver (api.foojay.io and the JDK vendor's download host) when none is installed. Ruby, if installed, checks generated YAML pipelines. Needs an API-enabled access key and develocity-onboarding-shared next to it.
 ---
 
 # Develocity convention plugin
@@ -13,6 +13,10 @@ The project starts from the `convention-develocity-*` samples of [develocity-bui
 
 The result is a new local Git repository with one commit. The skill never pushes it: the user pushes it to their organization's source control.
 
+## Shared
+
+This skill uses the shared folder `develocity-onboarding-shared`, installed next to this skill's directory: `shared/<file>` below means `../develocity-onboarding-shared/<file>` from this skill's directory. If it is missing, stop and give the install command of this skill's README. Read `shared/references/rules.md` before the first step: its rules hold throughout. When a step points to a shared file, read that file before doing the step: the step is not done without it.
+
 ## Inputs
 
 | Input                  | Default                                              | Example                                                                 |
@@ -21,9 +25,9 @@ The result is a new local Git repository with one commit. The skill never pushes
 | Group ID               | asked                                                | `com.acme`                                                              |
 | Artifact ID            | asked                                                | `acme-develocity-conventions`                                           |
 | Develocity URL         | asked                                                | `https://develocity.acme.com`                                           |
-| Develocity version     | asked (recent, non-interactive)                      | `2025.3`, for a self-hosted server                                      |
+| Develocity version     | the server's, from the API check of step 1           | `2025.3`, for a self-hosted server                                      |
 | CI provider            | asked                                                | GitHub Actions, GitLab CI, Jenkins                                      |
-| CI variable            | the variable of each CI provider the organization's builds run on, from `references/ci-providers.md` (the CI provider's alone, non-interactive) | `GITHUB_ACTIONS`, or `GITHUB_ACTIONS` and `JENKINS_URL` |
+| CI variable            | the variable of each CI provider the organization's builds run on, from `shared/references/ci-providers.md` (the CI provider's alone, non-interactive) | `GITHUB_ACTIONS`, or `GITHUB_ACTIONS` and `JENKINS_URL` |
 | Extra Build Scan data  | asked (none, non-interactive)                        | team from `ACME_TEAM`, cost center from a system property               |
 | Build cache            | asked, off pre-selected (off, non-interactive)       | off (Build Scans only), CI only, or CI and local builds                 |
 | Publication repository | asked                                                | `https://repo.acme.com/artifactory/libs-release-local`                  |
@@ -34,13 +38,13 @@ The result is a new local Git repository with one commit. The skill never pushes
 | Anonymous Build Scans  | no: publishing needs an access key                   | yes, when the server allows anonymous Build Scan publication            |
 | Interactive            | yes                                                  | no (non-interactive: never asks, see Interactive mode)                  |
 
-Never ask for, read or write a credential or an access key: the project only names the variables that hold them, and CI supplies them.
+Never ask for or write a credential or an access key: the project only names the variables that hold them, and CI supplies them. The user's own key is read only by `shared/scripts/develocity-api.sh`, for the API check of step 1.
 
 ## Interactive mode
 
-When not interactive (non-interactive), never ask the user or wait for an answer:
+When not interactive, as `shared/references/interactive-mode.md` says, and:
 
-- Step 1: when an input without a default is missing, stop before creating anything and list the missing inputs. Extra Build Scan data defaults to none, the build cache to off, and the Develocity version to one recent enough for the samples' versions, which the hand-over says. The CI variable defaults to the CI provider input's variable alone, and the hand-over says it is the only one checked. A CI provider that is not in `references/ci-providers.md` gives no CI variable default: without the variable, stop and list it as missing.
+- Step 1: when an input without a default is missing, stop before creating anything and list the missing inputs. Extra Build Scan data defaults to none, and the build cache to off. The CI variable defaults to the CI provider input's variable alone, and the hand-over says it is the only one checked. A CI provider that is not in `shared/references/ci-providers.md` gives no CI variable default: without the variable, stop and list it as missing.
 - Step 8: show the summary, then stop.
 
 ## 1. Collect the inputs
@@ -49,10 +53,10 @@ Ask for each input that was not given, all in one message, with its example. The
 
 - Group ID: a Maven group ID of dot-separated parts, each a lowercase letter followed by lowercase letters, digits, `-` or `_` (`com.acme`), and no part a Java keyword or `true`, `false` or `null`.
 - Artifact ID: a lowercase letter, then lowercase letters, digits and `-`, not ending with `-`: `acme-` with `com.acme` would give the plugin ID `com.acme.`.
-- Develocity URL: `https://`, no trailing `/`.
-- Develocity version: the server's version, e.g. `2025.3`. The Develocity Gradle plugin and Maven extension the samples pin need a recent enough server ([compatibility](https://docs.develocity.ai/compatibility/)). When the server is older, use the newest plugin and extension versions it supports, in the project and its examples, and say so in the hand-over: an older server refuses the Build Scans of a newer plugin. Never ask for an access key to read the version from the server.
+- Develocity URL: `https://`, no trailing `/`. Check the API access with it, as `shared/references/develocity-api.md` says, and stop when it fails, with the table's message. The example builds of step 7 publish Build Scans to this server with the user's key, whose user also needs the "Publish Build Scans" permission, unless the server allows anonymous Build Scans.
+- Develocity version: the server's version, from the API check, e.g. `2025.3`. The Develocity Gradle plugin and Maven extension the samples pin need a recent enough server ([compatibility](https://docs.develocity.ai/compatibility/)). When the server is older, use the newest plugin and extension versions it supports, in the project and its examples, and say so in the hand-over: an older server refuses the Build Scans of a newer plugin. Never ask for an access key to read the version from the server.
 - CI provider: the provider of this project's pipelines. GitHub Actions, GitLab CI or Jenkins get both pipelines (`references/ci-pipelines.md`). Another provider gets the commands in the README instead, and the user writes the pipeline.
-- CI variable: the organization's builds may run on other CI providers than this project's pipelines. Ask which ones, and take each one's variable from `references/ci-providers.md`; with several, the plugin `||`s them. A provider missing from the table has no default: ask for its variable. A CI build whose variable the plugin does not check is treated as local: its Build Scans upload in the background, and it never writes to the remote build cache.
+- CI variable: the organization's builds may run on other CI providers than this project's pipelines. Ask which ones, and take each one's variable from `shared/references/ci-providers.md`; with several, the plugin `||`s them. A provider missing from the table has no default: ask for its variable. A CI build whose variable the plugin does not check is treated as local: its Build Scans upload in the background, and it never writes to the remote build cache.
 - Credential variables: names only, e.g. `ACME_REPO_USERNAME`: the CI secrets that hold the publication credentials. A Gradle build reads them as Gradle properties, which the release pipeline sets from these secrets (`references/ci-pipelines.md`). With GitHub Packages as the publication repository (`https://maven.pkg.github.com/<owner>/<repo>`), they are `GITHUB_ACTOR` and `GITHUB_TOKEN`, and nothing else is needed.
 - Target directory: it must not exist, or be empty.
 
@@ -156,6 +160,8 @@ Show the user:
 
 ## Rules
 
+The rules of `shared/references/rules.md` hold, and:
+
 - Never push, create a remote repository or publish an artifact: the user does that.
-- Never ask for, print or write a credential or an access key. The dummy key of the build cache checks is the only one typed.
+- Never ask for, print or write a credential. The dummy key of the build cache checks is the only key typed.
 - Keep the Develocity and Common Custom User Data versions the sample pins, unless the Develocity version input needs older ones (step 1).

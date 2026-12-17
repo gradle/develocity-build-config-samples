@@ -1,7 +1,8 @@
 # CI provider environment variables
 
-The variable identifying each provider. Presence is the check, never the value, since providers
-disagree on whether it is `true`, `1` or a URL.
+The variable identifying each provider, and the file that shows the repository uses it. Presence is
+the check, never the value, since providers disagree on whether it is `true`, `1` or a URL. A
+provider without a marker (Hudson, GoCD) is found only by asking.
 
 The *Source* column says where each row comes from. *CCUD* rows match the
 [Common Custom User Data Gradle plugin](https://github.com/gradle/common-custom-user-data-gradle-plugin/blob/main/src/main/java/com/gradle/CiUtils.java),
@@ -31,4 +32,4 @@ in both directions.
 
 To add a provider: find its predefined-variables page, pick a variable that is always set and unique
 to it (a build id or a server URL, not something a user configures) and add a row with the link
-as its source. The skills only propose such a row; a person adds it, here and in the `develocity-onboarding` skill.
+as its source. The skills only propose such a row; a person adds it.

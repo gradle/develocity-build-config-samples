@@ -13,24 +13,27 @@ Maven, Gradle (Groovy and Kotlin DSL), npm, sbt, Bazel.
 
 ## Install
 
-Put the skill directory in your agent's skills directory. The examples use Claude Code's
-(`~/.claude/skills`); other agents read skills from their own location, see their documentation.
+Put the skill directory in your agent's skills directory, with the `develocity-onboarding-shared` directory next to it: the skill reads its shared references and scripts from there. The examples use Claude Code's (`~/.claude/skills`); other agents read skills from their own location, see their documentation. To install all the skills at once, see [`../README.md`](../README.md).
 
-From a clone of this repository, symlink it. The link follows the checkout, so pulling updates the
-skill:
+From a clone of this repository, symlink both. The links follow the checkout, so pulling updates the skill:
 
 ```bash
-ln -s "$(git rev-parse --show-toplevel)/agent-skills/develocity-onboarding" \
-  ~/.claude/skills/develocity-onboarding
+for name in develocity-onboarding develocity-onboarding-shared; do
+  ln -sfn "$(git rev-parse --show-toplevel)/agent-skills/$name" ~/.claude/skills/"$name"
+done
 ```
 
-Without cloning, download just the skill directory. Run it again to update:
+Without cloning, download just these two directories. Run it again to update; a failed download leaves the installed skill as it was:
 
 ```bash
-mkdir -p ~/.claude/skills && rm -rf ~/.claude/skills/develocity-onboarding && \
-  curl -sL https://codeload.github.com/gradle/develocity-build-config-samples/tar.gz/main \
-  | tar -xz -C ~/.claude/skills --strip-components=2 \
-    develocity-build-config-samples-main/agent-skills/develocity-onboarding
+mkdir -p ~/.claude/skills && tmp=$(mktemp -d) && \
+  curl -fsSL https://codeload.github.com/gradle/develocity-build-config-samples/tar.gz/main \
+  | tar -xz -C "$tmp" --strip-components=2 \
+    develocity-build-config-samples-main/agent-skills/develocity-onboarding \
+    develocity-build-config-samples-main/agent-skills/develocity-onboarding-shared && \
+  for name in develocity-onboarding develocity-onboarding-shared; do
+    rm -rf ~/.claude/skills/"$name" && mv "$tmp/$name" ~/.claude/skills/
+  done && rmdir "$tmp"
 ```
 
 ## Use
@@ -87,7 +90,7 @@ differ from the samples:
 
 - **Builds are recognised as CI through the provider's own environment variable** (`GITHUB_ACTIONS`,
   `JENKINS_URL`, …) rather than the generic `CI`, which several providers do not set.
-  `references/ci-providers.md` holds the mapping.
+  `develocity-onboarding-shared/references/ci-providers.md` holds the mapping.
 - **The build cache stays off**, where the samples turn it on: for Maven and sbt, whose cache is on
   by default, the configuration turns it off explicitly. A migration from Gradle Enterprise keeps
   the cache the build already had.

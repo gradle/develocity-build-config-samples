@@ -163,7 +163,7 @@ gradle.allprojects {
 - `isCI` is the CI check the settings file already has (onboarding adds it), testing for the
   variables of the CI providers the repository uses. When there is none, define it from the providers
   SKILL.md step 1 found, testing for presence, as onboarding does:
-  `val isCI = listOf("GITHUB_ACTIONS").any { System.getenv(it) != null }` (`ci-providers.md` lists
+  `val isCI = listOf("GITHUB_ACTIONS").any { System.getenv(it) != null }` (`shared/references/ci-providers.md` lists
   the variables). A build on a CI it does not name counts as local
   and runs PTS: the pull request names the providers it covers.
 - `ptsOnCi` reads the value: `-PptsOnCi` and `-PptsOnCi=true` turn PTS on, `-PptsOnCi=false` does not,

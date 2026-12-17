@@ -2,7 +2,7 @@
 name: develocity-onboarding-build-cache
 description: Turns on the Develocity Build Cache for a repository already onboarded to Develocity. Detects the build tools (Gradle, Maven, sbt, Bazel), reuses the server and CI check the Develocity configuration already has, lets CI write to the remote cache only when it has an access key, checks the cache locally, opens a pull request, and confirms from CI and Build Scans that the remote cache is filled and hit. Also reviews a build cache that is already on. Use when asked to enable, set up, review or fix the Develocity build cache or remote build cache for a project that already publishes Build Scans.
 license: Apache-2.0
-compatibility: Needs git, network access and the project's build tools. The GitHub CLI (gh) is optional; it is only used for GitHub repositories.
+compatibility: Needs git, network access and the project's build tools. The GitHub CLI (gh) is optional; it is only used for GitHub repositories. Needs the develocity-onboarding-shared folder installed next to it.
 ---
 
 # Develocity Build Cache
@@ -17,10 +17,14 @@ Reference files (read only the ones the run needs):
 
 - `references/<tool>.md`: what to look for, the configuration, the merge rules and the checks for
   one build tool: `gradle.md`, `maven.md`, `sbt.md`, `bazel.md`
-- `references/ci-providers.md`: CI provider to the environment variable that identifies it
+- `shared/references/ci-providers.md`: CI provider to the environment variable that identifies it
 - `references/verification.md`: reading stores and hits from CI and Build Scans
 
 The snippets in `references/` are examples: never copy their comments into the project.
+
+## Shared
+
+This skill uses the shared folder `develocity-onboarding-shared`, installed next to this skill's directory: `shared/<file>` below means `../develocity-onboarding-shared/<file>` from this skill's directory. If it is missing, stop and give the install command of this skill's README. Read `shared/references/rules.md` before the first step: its rules hold throughout. When a step points to a shared file, read that file before doing the step: the step is not done without it.
 
 ## Inputs
 
@@ -43,28 +47,26 @@ Notes
 
 ## Interactive mode
 
-When not interactive (non-interactive), never ask the user or wait for an answer. Wherever the
-steps below ask or let the user choose, take the recommended answer, as follows, and say in the pull
-request description what was decided that way:
+As `shared/references/interactive-mode.md` says, and:
 
 - Step 1: on an unpushed onboarding branch, add the cache to that branch.
 - Step 2: leave a cache turned off outside the Develocity configuration as it is; leave a build with
   another remote cache out; for a cache that is already on, list the review findings and change
   nothing.
 - Step 3: replace a check on `CI` with the provider's variable, in the Build Scan upload condition
-  too. Use a provider's variable that is not in `references/ci-providers.md`, and say where it comes
+  too. Use a provider's variable that is not in `shared/references/ci-providers.md`, and say where it comes
   from. When no provider is found, use `CI` and say that it is a guess.
 - Step 4: the built-in cache, or the node a build already uses. Every prerequisite is unknown and
   goes under *Before merging*.
 - Step 5: leave release, publish and deploy commands as they are, and say whether each uses the
   cache.
-- Step 7: file no issue. Commit on a new local branch, or on the onboarding branch, with the pull
-  request title as the commit subject and the description as its body. Show the diff, branch, title
-  and description, then stop: push nothing and create no pull request.
+- Step 7: commit on the onboarding branch when step 1 chose it, else on a new local branch, as
+  `shared/references/pull-request.md` says.
 
 ## 1. Check the repository is onboarded
 
-Look for the Develocity configuration each build already has, as `references/<tool>.md` describes:
+Look for the Develocity configuration each build already has (`shared/references/connected.md`), with
+the details of `references/<tool>.md`:
 
 | Marker | Tool | Reference |
 | --- | --- | --- |
@@ -120,12 +122,12 @@ name, not the value.
 When there is none, or it is the generic `CI`, infer the CI provider from the repository
 (`.github/workflows/`, `Jenkinsfile`, `.gitlab-ci.yml`, `.teamcity/`, `.circleci/`,
 `azure-pipelines.yml`, `.buildkite/`, `bitbucket-pipelines.yml`, `.travis.yml`, `bitrise.yml`,
-`bamboo-specs/`) and take its variable from `references/ci-providers.md`. Several providers can
+`bamboo-specs/`) and take its variable from `shared/references/ci-providers.md`. Several providers can
 match: the check is then an OR of their variables. Jenkins, TeamCity, Bamboo and GoCD do not set
 `CI`, so a store gate on `CI` never fills the cache from them. Offer to replace it, in the Build Scan
 upload condition too, so both agree.
 
-When a provider is not in `references/ci-providers.md`, take a variable from its predefined-variables
+When a provider is not in `shared/references/ci-providers.md`, take a variable from its predefined-variables
 documentation that is always set and unique to it, confirm it with the user, and give the row to add
 with a link to that page. Do not edit the reference file yourself. When no provider can be
 identified, ask; fall back to `CI` only when the user does not know, and say in the pull request
@@ -229,26 +231,7 @@ Commit only the files this skill changed, and check `git status` before staging.
 
 ## 7. Prepare and open the pull request
 
-Read the target's own rules before writing anything: `.github/pull_request_template.md`,
-`.github/PULL_REQUEST_TEMPLATE/`, `CONTRIBUTING.md`, `AI_POLICY.md`, `AGENTS.md`. `CONTRIBUTING.md`
-is usually where the binding requirement lives: a tracker, a branch named after the issue key, a
-commit trailer. Follow all of them. Use the repository's own branch naming. If there is no push
-access, fork and open the pull request from the fork (see *Rules*).
-
-**The title is often linted.** Look for a workflow that reads `github.event.pull_request.title`
-(`pr-title-check.yml`, `lint-pr.yml`, `amannn/action-semantic-pull-request`) and take the rule from
-its configuration rather than from the template's examples.
-
-**If the project has an AI policy, follow it.** State plainly what was used and what it did. Where
-the policy asks for something that cannot be produced here, write that it was not done instead of
-ticking the box.
-
-If the template or contributing guide requires a linked issue or ticket, use the **tracking
-reference**. If none was given, offer to file one: show the exact title and body, and offer to
-create it as written, edit it first, or take an existing reference instead. Wait for the answer. For
-a GitHub issue, write a closing keyword: `Fixes #123`.
-
-Keep the description short. On an onboarding branch (step 1), keep onboarding's description,
+Open the pull request as `shared/references/pull-request.md` says. Keep the description short. On an onboarding branch (step 1), keep onboarding's description,
 including its *Before merging* line for the secret, and add these lines to it:
 
 ```
@@ -278,43 +261,14 @@ State each as what changed, without commentary:
 
 Add anything that was guessed, and nothing else.
 
-**Then stop and confirm before anything leaves the machine.** Show the user the diff, the branch
-name, the target (upstream or fork), the title and the description, and wait. Push and open the pull
-request only on their go-ahead. Apply any edits they ask for and show the result again.
-
 ## 8. Follow the checks and verify the cache
 
-The pull request is not finished when it is opened. Wait for its checks and read any failure:
+Follow the checks as `shared/references/checks.md` says, with this bucket too:
 
-```
-gh pr checks <n> --watch
-gh run view --job <job id> --log-failed
-```
-
-On another forge, use its CLI or API (`glab ci status`, the Bitbucket pipelines API,
-`az pipelines runs show`). If the result cannot be read from here, say the checks were not seen.
-
-Every failure falls into one of four buckets:
-
-- **The change broke the build.** Configuration that does not parse, a `clean` that deletes what a
-  later step needs, a pipeline edit that is wrong for that provider. Fix it.
-- **The change broke the build only because something is not there yet**: the secret, the write
-  permission, the node. Still the change's fault: nothing in it may fail a build before the
-  prerequisites exist. Fix it so the missing piece degrades to a warning.
 - **The cache exposed a build problem**: a task or goal whose cached output is wrong because an
   input is not declared, which shows as a test or compile failure that only happens with the cache.
   Name the task or goal, and turn the cache off for it alone, or leave this build out; ask which.
   Finding why is not this skill's job (`references/verification.md`).
-- **The repository's own gate**, which the change cannot satisfy: a CLA or DCO sign-off, a required
-  approval, a fork without secrets, a signing rule. Say in the pull request which gate is red and
-  what unblocks it, and tell the user.
-
-**A fix-up is confirmed like the pull request was.** Show each fix-up's diff and the failure it
-answers, and push only on the user's go-ahead. Add commits rather than force-pushing.
-
-Before calling any failure unrelated, pre-existing or flaky, **check the base branch**: look at its
-own recent runs of the same job. Red there, it is not this change's; green there, it is. Never
-assert this without having looked.
 
 **Then verify the cache**, following `references/verification.md`: the first green run stores, a
 re-run of the same job hits. Re-running shows on the pull request, so ask first. Report per job what
@@ -333,16 +287,16 @@ When a run takes one of these paths, say in the pull request that it is not test
 
 ## Rules
 
-- **Never read, ask for, write or log an access key**, and never create a secret. The only key this
-  skill types is the literal dummy of step 6.
-- **Nothing is created in someone's tracker or CI without them seeing it first**: an issue, a fork,
-  a pushed branch, a pull request, a re-run, an edit to the pull request. Show it, and wait.
+The rules of `shared/references/rules.md` hold, and:
+
+- **Never read an access key, and never create a secret.** This skill does not call the API: the
+  only key it types is the literal dummy of step 6.
+- **A re-run of a CI job is confirmed too**, like the pull request and any edit to it.
 - **Existing infrastructure is never replaced silently.** Another remote cache means stop and ask
   (step 2), and so does a cache someone turned off outside the Develocity configuration.
-- **CI is detected by the provider's own environment variable**, not `CI` (step 3).
 - **Writing to the remote cache requires CI and an access key.** Reading stays on for everyone,
   except on Bazel.
-- **A missing access key must never fail the build.** The Gradle plugin, Maven extension and sbt
-  plugin warn and go on; Bazel does not, hence its key check in the CI script.
+- **A missing access key must never fail the build.** Bazel does not degrade on its own, hence its
+  key check in the CI script.
 - **Hits are reported as confirmed only with evidence** from a run: task or goal outcomes, or the
   Build Scan's cache figures. Savings are not this skill's claim.

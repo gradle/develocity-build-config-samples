@@ -25,10 +25,6 @@ Take `<release>`.
 
 https://docs.develocity.ai/current/miscellaneous/compatibility/#gradle_plugin_develocity_compatibility
 
-## Keys file
-
-`${GRADLE_USER_HOME:-$HOME/.gradle}/develocity/keys.properties`
-
 ## Test tasks
 
 Every task of type `Test` (subclasses included), Android unit test tasks too (see Android). The baseline scan lists the ones that ran.
@@ -47,7 +43,7 @@ Every task of type `Test` (subclasses included), Android unit test tasks too (se
 GET /api/builds/{id}/gradle-test-performance?availabilityWaitTimeoutSecs=120
 ```
 
-Call it as shown in `references/develocity.md`. The tasks are under `testTasks`.
+Call it as `shared/references/develocity-api.md` says (`references/develocity.md` for the wait). The tasks are under `testTasks`.
 
 ## Load check
 

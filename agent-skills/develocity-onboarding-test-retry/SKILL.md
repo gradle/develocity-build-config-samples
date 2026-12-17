@@ -2,7 +2,7 @@
 name: develocity-onboarding-test-retry
 description: Enables test retry on a project already connected to Develocity, so flaky tests show up in Build Scans and the Tests Dashboard. Detects the build tools (Gradle, Maven, sbt, npm, Python, Bazel), retries failed tests on CI only, checks the retry works with a temporary flaky test, and opens a pull request. Use when asked to enable test retry, retry failed tests, or detect flaky tests with Develocity.
 license: Apache-2.0
-compatibility: Needs git and the project's build tools. The GitHub CLI (gh) is optional; it is only used for GitHub repositories.
+compatibility: Needs git and the project's build tools. The GitHub CLI (gh) is optional; it is only used for GitHub repositories. Needs the develocity-onboarding-shared folder installed next to it.
 ---
 
 # Develocity test retry
@@ -13,8 +13,12 @@ A test that fails, then passes on retry in the same build, is reported as FLAKY 
 Guide: https://docs.develocity.ai/current/guides/flaky-test-detection-guide/
 
 Build tool specifics live in `references/<tool>.md` (`gradle.md`, `maven.md`, `sbt.md`, `npm.md`, `python.md`, `bazel.md`). Read only the ones the project needs.
-`references/ci-providers.md` maps a CI provider to the environment variable that identifies it.
+`shared/references/ci-providers.md` maps a CI provider to the environment variable that identifies it.
 The snippets in `references/` are examples: never copy their comments into the project.
+
+## Shared
+
+This skill uses the shared folder `develocity-onboarding-shared`, installed next to this skill's directory: `shared/<file>` below means `../develocity-onboarding-shared/<file>` from this skill's directory. If it is missing, stop and give the install command of this skill's README. Read `shared/references/rules.md` before the first step: its rules hold throughout. When a step points to a shared file, read that file before doing the step: the step is not done without it.
 
 ## Inputs
 
@@ -31,11 +35,10 @@ Retries only happen on CI. A local build runs each test once, as before.
 
 ## Interactive mode
 
-When not interactive (non-interactive), never ask the user or wait for an answer. Wherever the steps below ask or let the user choose, do this instead:
+As `shared/references/interactive-mode.md` says, and:
 
 - Step 1: configure every build tool detected.
 - Step 4: when no CI provider is found, use `CI` and say in the pull request that it is a guess.
-- Step 6: commit on a new local branch, with the pull request title as the commit subject and the description as its body. Show the diff, branch, title and description, then stop: push nothing and create no pull request.
 
 ## 1. Detect the build tools
 
@@ -88,11 +91,11 @@ Stop without a pull request when no build is left, and tell the user why.
 
 Retries only happen on CI. Unless the CI condition was given as an input, infer the CI providers from the repository (`.github/workflows/`, `Jenkinsfile`, `.gitlab-ci.yml`, `.teamcity/`, `bamboo-specs/`, ...), and reuse the environment variable the Develocity configuration already checks, e.g. the one behind `isCI` in `settings.gradle.kts`, in `backgroundBuildScanUpload` in `.mvn/develocity.xml`, in `isCI` in `build.sbt`, or in the CI tag of `develocity.config.js`. Reuse the variable name, not the value: a `val` in a settings file cannot be read from a build script.
 
-When the check reused is the generic `CI`, or misses a provider found, OR in that provider's variable from `references/ci-providers.md`, in the retry's own condition only, never by editing the project's check, which other settings may read, and say in the pull request which variables were added: a Jenkins or Bamboo build never sets `CI`, so it would never retry.
+When the check reused is the generic `CI`, or misses a provider found, OR in that provider's variable from `shared/references/ci-providers.md`, in the retry's own condition only, never by editing the project's check, which other settings may read, and say in the pull request which variables were added: a Jenkins or Bamboo build never sets `CI`, so it would never retry.
 Bazel has no variable: CI is whatever passes `--config=test-retry` (`references/bazel.md`).
 
-When there is none, take the variables of the providers found from `references/ci-providers.md`. With several providers, the check is an OR of their variables.
-When the provider is not in `references/ci-providers.md`, take a variable from its predefined-variables documentation that is always set and unique to it, and say in the pull request where it comes from; unless non-interactive, confirm it with the user first.
+When there is none, take the variables of the providers found from `shared/references/ci-providers.md`. With several providers, the check is an OR of their variables.
+When the provider is not in `shared/references/ci-providers.md`, take a variable from its predefined-variables documentation that is always set and unique to it, and say in the pull request where it comes from; unless non-interactive, confirm it with the user first.
 When no provider can be identified, ask the user. Fall back to `CI` when they do not know, and say in the pull request that it is a guess.
 
 From here on, `<CI_VAR>` stands for that check. Test for presence, never for a value.
@@ -148,7 +151,11 @@ Finally, run the build's usual test command once the CI way and once the local w
 
 ## 6. Pull request
 
-Never commit on the default or integration branch. Commit only the files this skill changed: configuration, CI pipeline files, test dependencies and their lock file; check `git status` before staging. Use the repository's branch naming, else `enable-test-retry` (`enable-test-retry-<folder>` for a single folder input). Title, also the commit subject: `Enable test retry on CI to detect flaky tests`. Read the target's pull request template, `CONTRIBUTING.md`, `AI_POLICY.md`, `AGENTS.md` and `CLAUDE.md` first, with the documents they point to, and follow them, e.g. a DCO sign-off (`git commit -s`) or a tracker link in the commit body. The title is often linted: take the rule from a workflow that reads the pull request title (`amannn/action-semantic-pull-request`, a `pr-title` or `lint-pr` workflow) rather than from the template's examples. If the template or the contributing guide requires a linked issue or ticket, use the tracking reference. When none was given, offer to file one: show its exact title and body, and let the user create it as written, edit it first, or give an existing reference instead; non-interactive, file nothing and say in the description that a reference is required. Cite a given tracking reference where the template asks for it, else in the description; for a GitHub issue, with a closing keyword: `Fixes #123`.
+Open the pull request as `shared/references/pull-request.md` says, with:
+
+- Files to commit: the configuration, CI pipeline files, test dependencies and their lock file.
+- Default branch name: `enable-test-retry` (`enable-test-retry-<folder>` for a single folder input).
+- Title, also the commit subject: `Enable test retry on CI to detect flaky tests`.
 
 Keep the description short:
 
@@ -169,14 +176,7 @@ Not changed:
 
 Group the builds of a same build tool on one line. Leave out a section with nothing in it. Add what could not be done, e.g. fail on flaky tests not supported by a tool, a build tool not available locally, a CI variable that is a guess, and the failures the change did not cause (step 5.2). Nothing else.
 
-Without push access, fork the repository and open the pull request from the fork. Show the user the diff, branch, title, description and target (upstream or fork), and fork, push and create the pull request only once they agree; non-interactive, none of these.
-Then wait for the checks (`gh pr checks <n> --watch`, `gh run view --job <job id> --log-failed`, or the forge's own CLI) and read each failure:
-
-- The change broke the build: fix it.
-- The repository's own gate (a CLA, a DCO sign-off, a required approval, secrets unavailable to forks): say in the pull request which gate is red and what unblocks it, and tell the user.
-- Anything you would call unrelated or flaky: first check the same job on the base branch. Red there, it is not this change's; green there, it is, unless a test is reported flaky and fail on flaky tests is on: that is the feature working. Name the test in the pull request and tell the user; do not change the test or the configuration.
-
-Show the user each fix-up's diff and push it only once they agree, as a new commit. Report the final state: green, or red with why.
+Follow the checks as `shared/references/checks.md` says, with this case too: a test reported flaky while fail on flaky tests is on, and green on the base branch, is the feature working. Name the test in the pull request and tell the user; do not change the test or the configuration.
 
 ## Not tested yet
 
@@ -195,7 +195,7 @@ These paths have not been run by the skill's authors. When the run takes one, sa
 
 ## Rules
 
+The rules of `shared/references/rules.md` hold, and:
+
 - Never keep the temporary flaky test or its marker in a commit.
 - The retries this skill adds never apply to local builds. A retry the project already has is left as it is, even when it runs locally.
-- Never print an access key or write it to a file, and never read the content of a key file.
-- Nothing is pushed, created or edited remotely, an edit to the pull request included, without the user seeing it first.

@@ -9,25 +9,27 @@ Prerequisite: the project is connected to Develocity. If it is not, use the [`de
 
 ## Install
 
-Put the skill directory in your agent's skills directory. The examples use Claude Code's
-(`~/.claude/skills`); other agents read skills from their own location, see their documentation.
+Put the skill directory in your agent's skills directory, with the `develocity-onboarding-shared` directory next to it: the skill reads its shared references and scripts from there. The examples use Claude Code's (`~/.claude/skills`); other agents read skills from their own location, see their documentation. To install all the skills at once, see [`../README.md`](../README.md).
 
-From a clone of this repository, symlink it. The link follows the checkout, so pulling updates the
-skill:
+From a clone of this repository, symlink both. The links follow the checkout, so pulling updates the skill:
 
 ```bash
-ln -s "$(git rev-parse --show-toplevel)/agent-skills/develocity-onboarding-test-retry" \
-  ~/.claude/skills/develocity-onboarding-test-retry
+for name in develocity-onboarding-test-retry develocity-onboarding-shared; do
+  ln -sfn "$(git rev-parse --show-toplevel)/agent-skills/$name" ~/.claude/skills/"$name"
+done
 ```
 
-Without cloning, download just the skill directory. Run it again to update; a failed download leaves the installed skill as it was:
+Without cloning, download just these two directories. Run it again to update; a failed download leaves the installed skill as it was:
 
 ```bash
 mkdir -p ~/.claude/skills && tmp=$(mktemp -d) && \
   curl -fsSL https://codeload.github.com/gradle/develocity-build-config-samples/tar.gz/main \
   | tar -xz -C "$tmp" --strip-components=2 \
-    develocity-build-config-samples-main/agent-skills/develocity-onboarding-test-retry && \
-  rm -rf ~/.claude/skills/develocity-onboarding-test-retry && mv "$tmp/develocity-onboarding-test-retry" ~/.claude/skills/ && rmdir "$tmp"
+    develocity-build-config-samples-main/agent-skills/develocity-onboarding-test-retry \
+    develocity-build-config-samples-main/agent-skills/develocity-onboarding-shared && \
+  for name in develocity-onboarding-test-retry develocity-onboarding-shared; do
+    rm -rf ~/.claude/skills/"$name" && mv "$tmp/$name" ~/.claude/skills/
+  done && rmdir "$tmp"
 ```
 
 ## Use
