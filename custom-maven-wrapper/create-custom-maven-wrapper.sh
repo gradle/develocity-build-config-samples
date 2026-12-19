@@ -13,7 +13,7 @@
 #
 
 current_dir=$PWD
-maven_version=3.10.2
+maven_version=3.10.3
 
 yellow='\033[1;33m'
 nc='\033[0m'
