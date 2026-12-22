@@ -10,7 +10,7 @@ default:
 variables:
   DOCKER_HOST: tcp://docker:2375
   DOCKER_TLS_CERTDIR: ""
-  AC_CLI_VERSION: "1.11.0" # 1.11.0 or later names the cache images on GitLab CI/CD
+  AC_CLI_VERSION: "1.12.0" # 1.11.0 or later names the cache images on GitLab CI/CD
   AC_EDGE_HOST: "edge.example.com" # adjust to your Develocity Edge
   AC_EDGE_URL: "https://${AC_EDGE_HOST}"
   AC_JAR: "${CI_PROJECT_DIR}/develocity-artifact-cache-cli.jar"
