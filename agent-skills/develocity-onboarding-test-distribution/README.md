@@ -6,25 +6,27 @@ already connected to Develocity, and opens a pull request. It is meant to be run
 
 ## Install
 
-Put the skill directory in your agent's skills directory. The examples use Claude Code's
-(`~/.claude/skills`); other agents read skills from their own location, see their documentation.
+Put the skill directory in your agent's skills directory, with the `develocity-onboarding-shared` directory next to it: the skill reads its shared references and scripts from there. The examples use Claude Code's (`~/.claude/skills`); other agents read skills from their own location, see their documentation. To install all the skills at once, see [`../README.md`](../README.md).
 
-From a clone of this repository, symlink it. The link follows the checkout, so pulling updates the
-skill:
+From a clone of this repository, symlink both. The links follow the checkout, so pulling updates the skill:
 
 ```bash
-ln -s "$(git rev-parse --show-toplevel)/agent-skills/develocity-onboarding-test-distribution" \
-  ~/.claude/skills/develocity-onboarding-test-distribution
+for name in develocity-onboarding-test-distribution develocity-onboarding-shared; do
+  ln -sfn "$(git rev-parse --show-toplevel)/agent-skills/$name" ~/.claude/skills/"$name"
+done
 ```
 
-Without cloning, download just the skill directory. Run it again to update; a failed download leaves the installed skill as it was:
+Without cloning, download just these two directories. Run it again to update; a failed download leaves the installed skill as it was:
 
 ```bash
 mkdir -p ~/.claude/skills && tmp=$(mktemp -d) && \
   curl -fsSL https://codeload.github.com/gradle/develocity-build-config-samples/tar.gz/main \
   | tar -xz -C "$tmp" --strip-components=2 \
-    develocity-build-config-samples-main/agent-skills/develocity-onboarding-test-distribution && \
-  rm -rf ~/.claude/skills/develocity-onboarding-test-distribution && mv "$tmp/develocity-onboarding-test-distribution" ~/.claude/skills/ && rmdir "$tmp"
+    develocity-build-config-samples-main/agent-skills/develocity-onboarding-test-distribution \
+    develocity-build-config-samples-main/agent-skills/develocity-onboarding-shared && \
+  for name in develocity-onboarding-test-distribution develocity-onboarding-shared; do
+    rm -rf ~/.claude/skills/"$name" && mv "$tmp/$name" ~/.claude/skills/
+  done && rmdir "$tmp"
 ```
 
 ## Use
@@ -47,8 +49,8 @@ The inputs, their defaults and examples are listed in [`SKILL.md`](SKILL.md#inpu
 
 ## Process
 
-1. Check the requirements, check the Develocity API can be accessed, and upgrade the Develocity plugin or extension to the latest version compatible with the server
-2. Run the verification build as a baseline. When tests fail or do not run, you fix them, or verification is skipped. Verification is also skipped when the API or the results cannot be read. Without a baseline, the tasks fall back to the Tasks input, else all test tasks
+1. Check the requirements, among them access to the Develocity API: your access key for the server, with the "Access build data via the API" permission. Without it, the skill stops and says what to set up. Then upgrade the Develocity plugin or extension to the latest version compatible with the server
+2. Run the verification build as a baseline. When tests fail or do not run, you fix them, or verification is skipped. When the baseline's Build Scan or test performance cannot be read from the server, the skill stops. When a later verification build cannot be read, the tasks of its iteration are left out and the iterations stop. Without a baseline, the tasks fall back to the Tasks input, else all test tasks
 3. Show the inputs and the tasks in scope, and let you change them or stop (the last question before the pull request)
 4. Iterate on the tasks, `<TASKS_TO_INTEGRATE_PER_ITERATION>` at a time, up to `<MAX_ITERATIONS>`. Each iteration:
    - shows its tasks and goes on without asking

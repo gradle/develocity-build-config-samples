@@ -6,25 +6,27 @@ The result is a standalone project, with publishing, versioning, release notes, 
 
 ## Install
 
-Put the skill directory in your agent's skills directory. The examples use Claude Code's
-(`~/.claude/skills`); other agents read skills from their own location, see their documentation.
+Put the skill directory in your agent's skills directory, with the `develocity-onboarding-shared` directory next to it: the skill reads its shared references and scripts from there. The examples use Claude Code's (`~/.claude/skills`); other agents read skills from their own location, see their documentation. To install all the skills at once, see [`../README.md`](../README.md).
 
-From a clone of this repository, symlink it. The link follows the checkout, so pulling updates the
-skill:
+From a clone of this repository, symlink both. The links follow the checkout, so pulling updates the skill:
 
 ```bash
-ln -s "$(git rev-parse --show-toplevel)/agent-skills/develocity-onboarding-convention-plugin" \
-  ~/.claude/skills/develocity-onboarding-convention-plugin
+for name in develocity-onboarding-convention-plugin develocity-onboarding-shared; do
+  ln -sfn "$(git rev-parse --show-toplevel)/agent-skills/$name" ~/.claude/skills/"$name"
+done
 ```
 
-Without cloning, download just the skill directory. Run it again to update; a failed download leaves the installed skill as it was:
+Without cloning, download just these two directories. Run it again to update; a failed download leaves the installed skill as it was:
 
 ```bash
 mkdir -p ~/.claude/skills && tmp=$(mktemp -d) && \
   curl -fsSL https://codeload.github.com/gradle/develocity-build-config-samples/tar.gz/main \
   | tar -xz -C "$tmp" --strip-components=2 \
-    develocity-build-config-samples-main/agent-skills/develocity-onboarding-convention-plugin && \
-  rm -rf ~/.claude/skills/develocity-onboarding-convention-plugin && mv "$tmp/develocity-onboarding-convention-plugin" ~/.claude/skills/ && rmdir "$tmp"
+    develocity-build-config-samples-main/agent-skills/develocity-onboarding-convention-plugin \
+    develocity-build-config-samples-main/agent-skills/develocity-onboarding-shared && \
+  for name in develocity-onboarding-convention-plugin develocity-onboarding-shared; do
+    rm -rf ~/.claude/skills/"$name" && mv "$tmp/$name" ~/.claude/skills/
+  done && rmdir "$tmp"
 ```
 
 ## Use
@@ -50,7 +52,7 @@ The skill asks for each one that was not given. With `Interactive: no` (non-inte
 | Group ID               | asked                              | `com.acme`                                  |
 | Artifact ID            | asked                              | `acme-develocity-conventions`               |
 | Develocity URL         | asked                              | `https://develocity.acme.com`               |
-| Develocity version     | asked (recent, non-interactive)    | `2025.3`, for a self-hosted server          |
+| Develocity version     | the server's, from the API check   | `2025.3`, for a self-hosted server          |
 | CI provider            | asked                              | GitHub Actions, GitLab CI, Jenkins          |
 | CI variable            | one per CI provider the organization's builds run on (the CI provider's, non-interactive) | `GITHUB_ACTIONS`, `JENKINS_URL` |
 | Extra Build Scan data  | asked (none, non-interactive)      | the team, from `ACME_TEAM`                  |
@@ -63,7 +65,7 @@ The skill asks for each one that was not given. With `Interactive: no` (non-inte
 | Anonymous Build Scans  | no: publishing needs an access key | yes, when the server allows it              |
 | Interactive            | yes                                | no                                          |
 
-The skill never asks for a credential or an access key: the project only names the variables that hold them.
+The skill never asks for a credential or an access key: the project only names the variables that hold them. It checks at the start that your own access key for the server can access build data via the API (the "Access build data via the API" permission), and stops otherwise, saying what to set up.
 
 ## Process
 

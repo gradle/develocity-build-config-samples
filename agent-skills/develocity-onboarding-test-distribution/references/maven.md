@@ -25,10 +25,6 @@ Take `<release>`.
 
 https://docs.develocity.ai/current/miscellaneous/compatibility/#maven_extension_develocity_compatibility
 
-## Keys file
-
-`$HOME/.m2/.develocity/keys.properties`
-
 ## Test goals
 
 Each `surefire:test` and `failsafe:integration-test` execution, per module. The baseline scan lists the ones that ran.
@@ -47,7 +43,7 @@ Each `surefire:test` and `failsafe:integration-test` execution, per module. The 
 GET /api/builds/{id}/maven-test-performance?availabilityWaitTimeoutSecs=120
 ```
 
-Call it as shown in `references/develocity.md`. The tasks are under `testGoals`.
+Call it as `shared/references/develocity-api.md` says (`references/develocity.md` for the wait). The tasks are under `testGoals`.
 
 ## Load check
 

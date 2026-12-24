@@ -6,12 +6,12 @@
 # An empty <project> ("") returns every project the key may see; an empty [tags] means none. [end] is
 # the window's end as YYYY-MM-DDTHH:MM:SSZ, to look back at an earlier period.
 #
-# The access key is taken from DEVELOCITY_ACCESS_KEY (host=key or host1,host2=key entries separated
-# by ';') or from the Gradle or Maven keys.properties for the server's host, and goes only into the
-# request header, through stdin. It is never printed. Without a key the request is anonymous.
+# The request goes through develocity-api.sh of the develocity-onboarding-shared folder, installed
+# next to this skill: it takes the user's access key for the server's host without showing it, and
+# makes no request when there is none.
 #
 # Prints the response body on stdout and "HTTP <status>" on stderr (000 when the server cannot be reached).
-# Exits 1 unless the status is 200.
+# Exits 0 on a 200, 1 on any other status, 2 on a usage error and 3 when no access key is found.
 set -euo pipefail
 
 if [[ $# -lt 2 ]]; then
@@ -26,38 +26,11 @@ profile="${4:-standard}"
 tags="${5:-}"
 end="${6:-$(date -u +%Y-%m-%dT%H:%M:%SZ)}"
 
-host="${server#*://}"
-host="${host%%/*}"
-host="${host%%:*}"
-
-# Reads "host1,host2=key" lines on stdin and prints the key of the first line that names $host.
-key_in() {
-  local line h key
-  local -a hosts
-  while IFS= read -r line || [[ -n "$line" ]]; do
-    [[ "$line" == *=* && "$line" != \#* ]] || continue
-    IFS=',' read -ra hosts <<< "${line%%=*}"
-    for h in "${hosts[@]}"; do
-      if [[ "${h//[[:space:]]/}" == "$host" ]]; then
-        key="${line#*=}"
-        printf '%s' "${key//[[:space:]]/}"
-        return 0
-      fi
-    done
-  done
-  return 1
-}
-
-key_for_host() {
-  local file
-  if [[ -n "${DEVELOCITY_ACCESS_KEY:-}" ]] && tr ';' '\n' <<< "$DEVELOCITY_ACCESS_KEY" | key_in; then
-    return
-  fi
-  for file in "${GRADLE_USER_HOME:-$HOME/.gradle}/develocity/keys.properties" "$HOME/.m2/.develocity/keys.properties"; do
-    [[ -f "$file" ]] && key_in < "$file" && return
-  done
-  return 0
-}
+api="$(dirname "$0")/../../develocity-onboarding-shared/scripts/develocity-api.sh"
+if [[ ! -f "$api" ]]; then
+  echo "develocity-onboarding-shared is not installed next to this skill" >&2
+  exit 2
+fi
 
 # GNU date first, then BSD date (macOS).
 epoch_of() {
@@ -86,19 +59,7 @@ if [[ -n "$tags" ]]; then
   params+=(--data-urlencode "tags=${tags}")
 fi
 
-body="$(mktemp)"
-trap 'rm -f "$body"' EXIT
-
-key="$(key_for_host)"
-if [[ -n "$key" ]]; then
-  status="$(printf 'Authorization: Bearer %s\n' "$key" | curl -sS -G -H @- -o "$body" -w '%{http_code}' \
-    "${params[@]}" "${server}/predictive-test-selection/info/simulation-performance" || true)"
-else
-  status="$(curl -sS -G -o "$body" -w '%{http_code}' \
-    "${params[@]}" "${server}/predictive-test-selection/info/simulation-performance" || true)"
-fi
-unset key
-
-cat "$body"
-echo "HTTP ${status} (window ${start} to ${end}, profile ${profile})" >&2
-[[ "$status" == "200" ]]
+status=0
+bash "$api" "$server" /predictive-test-selection/info/simulation-performance "${params[@]}" || status=$?
+echo "(window ${start} to ${end}, profile ${profile})" >&2
+exit "$status"

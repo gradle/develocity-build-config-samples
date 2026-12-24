@@ -9,24 +9,27 @@ run.
 
 ## Install
 
-Put the skill directory in your agent's skills directory. The examples use Claude Code's
-(`~/.claude/skills`); other agents read skills from their own location, see their documentation.
+Put the skill directory in your agent's skills directory, with the `develocity-onboarding-shared` directory next to it: the skill reads its shared references and scripts from there. The examples use Claude Code's (`~/.claude/skills`); other agents read skills from their own location, see their documentation. To install all the skills at once, see [`../README.md`](../README.md).
 
-From a clone of this repository, symlink it. The link follows the checkout, so pulling updates the
-skill:
+From a clone of this repository, symlink both. The links follow the checkout, so pulling updates the skill:
 
 ```bash
-ln -s "$(git rev-parse --show-toplevel)/agent-skills/develocity-onboarding-predictive-test-selection" \
-  ~/.claude/skills/develocity-onboarding-predictive-test-selection
+for name in develocity-onboarding-predictive-test-selection develocity-onboarding-shared; do
+  ln -sfn "$(git rev-parse --show-toplevel)/agent-skills/$name" ~/.claude/skills/"$name"
+done
 ```
 
-Without cloning, download just the skill directory. Run it again to update:
+Without cloning, download just these two directories. Run it again to update; a failed download leaves the installed skill as it was:
 
 ```bash
-mkdir -p ~/.claude/skills && rm -rf ~/.claude/skills/develocity-onboarding-predictive-test-selection && \
-  curl -sL https://codeload.github.com/gradle/develocity-build-config-samples/tar.gz/main \
-  | tar -xz -C ~/.claude/skills --strip-components=2 \
-    develocity-build-config-samples-main/agent-skills/develocity-onboarding-predictive-test-selection
+mkdir -p ~/.claude/skills && tmp=$(mktemp -d) && \
+  curl -fsSL https://codeload.github.com/gradle/develocity-build-config-samples/tar.gz/main \
+  | tar -xz -C "$tmp" --strip-components=2 \
+    develocity-build-config-samples-main/agent-skills/develocity-onboarding-predictive-test-selection \
+    develocity-build-config-samples-main/agent-skills/develocity-onboarding-shared && \
+  for name in develocity-onboarding-predictive-test-selection develocity-onboarding-shared; do
+    rm -rf ~/.claude/skills/"$name" && mv "$tmp/$name" ~/.claude/skills/
+  done && rmdir "$tmp"
 ```
 
 ## Use
@@ -89,8 +92,9 @@ with little history yet, and records which tests always run and why:
 
 The skill never asks for, prints or stores a key. The build tool and the Simulator script use your
 own key for the server: `DEVELOCITY_ACCESS_KEY`, or the one in `~/.gradle/develocity/keys.properties`
-or `~/.m2/.develocity/keys.properties`. Reading the Simulator needs the **View Build Scans**
-permission; CI's key needs **Use Predictive Test Selection** once PTS is on, or pull request builds
+or `~/.m2/.develocity/keys.properties`. The skill needs it with the **Access build data via the API**
+permission, and stops at the start without it, saying what to set up. Reading the Simulator also
+needs the **View Build Scans** permission; CI's key needs **Use Predictive Test Selection** once PTS is on, or pull request builds
 run every test, and so do developers' own keys (or anonymous access), or local builds run every test.
 
 ## Before you start
