@@ -7,7 +7,7 @@ plugins {
 dependencies {
     compileOnly("org.apache.maven:maven-core:3.10.3")
     implementation("com.gradle:develocity-maven-extension:2.6.2")
-    implementation("com.gradle:common-custom-user-data-maven-extension:2.4.0")
+    implementation("com.gradle:common-custom-user-data-maven-extension:2.4.1")
     implementation(project(":convention-develocity-common"))
 }
 
