@@ -19,7 +19,7 @@
 # ----------------------------------------------------------------------------
 
 # ----------------------------------------------------------------------------
-# Apache Maven Wrapper startup batch script, version 3.4.0
+# Apache Maven Wrapper startup batch script, version 3.4.1
 #
 # Optional ENV vars
 # -----------------
